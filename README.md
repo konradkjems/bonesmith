@@ -21,6 +21,8 @@ The methods are engine-neutral. Engine commands are in one skill, `studio-bones`
 Needs, depending on the skill: Python 3, `ffmpeg`, sculta, Blender 5.x, a
 Bones checkout.
 
+Agents that work in this repository follow [AGENTS.md](AGENTS.md); `CLAUDE.md` points to it.
+
 Install: copy the folders in `skills/` to where your agent reads skills (for Claude Code: `.claude/skills/`).
 
 Status: early. Each skill says what was run and what was not.
