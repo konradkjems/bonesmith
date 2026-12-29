@@ -135,8 +135,11 @@ adds frame generation, and makes the sky in polished surfaces sharp (512 pixels 
   shows blocky edges that are not in the game.
 - **A fast frame time can be a black picture.** A refused shader still "renders". Count `[bones gpu]` lines in the
   log and open the picture before believing a number.
-- With the ray library in place, 11 of the engine's own GPU tests about merged drawing fail (also without the patch);
-  with `BONES_RAYS=0` they pass. Compare pictures with rays on and off. `tools/build-wgpu-rays.sh restore` goes back.
+- Make the rays before anything is placed: `Rays.new` stops the game otherwise. Only then are still things drawn one by one;
+  a game that makes no rays keeps the merged drawing, also with the ray library in place.
+- Compare pictures with rays on and off (`BONES_RAYS=0`). `tools/build-wgpu-rays.sh restore` goes back.
+- Run the engine's tests with `BONES_HEADLESS=1 tools/blood test games/gputest --release`. Without it they open windows, and tests
+  that count steps fail on a fast screen. All 355 pass with the patch.
 - `--env NAME=` works only for names written out in the code as `app.env("NAME")`.
 
 Frame generation (MetalFX, macOS 26 or later):
@@ -151,7 +154,6 @@ Frame generation (MetalFX, macOS 26 or later):
   are shown twice. On a background of exactly black, a trailing edge comes half a step late.
 - Call `k.frame.cut()` when the camera jumps. Check with `tools/blood test gputest -k "between:" --release` (generated
   against truly drawn pictures) and `tools/test-between.sh` (the order on the screen, no window).
-- A game without rays should run with `BONES_RAYS=0` while the ray library is installed, for the merged drawing above.
 
 Not there: DLSS, FSR, and frame generation on Windows or Linux.
 
