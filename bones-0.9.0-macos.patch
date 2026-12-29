@@ -1,0 +1,1130 @@
+diff --git a/engine/app/app.blood b/engine/app/app.blood
+index 7d08127..ff35524 100644
+--- a/engine/app/app.blood
++++ b/engine/app/app.blood
+@@ -42,6 +42,8 @@ pub struct App {
+     away: bool = false
+     pulse: Pulse = Pulse {}
+     beats: Beats = Beats {}
++    /// Pictures always stand for as many beats as fit in a sixtieth of a second, also where there is time for more of them: for `gfx.Frame.generate`, which fills the first half.
++    pub halve: bool = false
+     /// What `plat.Plat.pace` said last.
+     screen: f32 = 0.0
+     max_frames: u64 = 0
+@@ -186,7 +188,7 @@ pub fn App.begin(mut a: App) -> bool needs { plat.Plat } {
+         let now = plat.Plat.frame_ms()
+         a.dt = (a.pulse.step(now) / 60.0).to_f32()
+         a.count_cost(now, hidden)
+-        a.screen = plat.Plat.pace(a.beats.step(a.cost))
++        a.screen = plat.Plat.pace(if a.halve && beats(a.cost.beat) > 1.0 { SIXTY } else { a.beats.step(a.cost) })
+     }
+     a.time += a.dt.to_f64()
+     !a.quit
+diff --git a/engine/app/quality.blood b/engine/app/quality.blood
+index 138a5ac..58062b4 100644
+--- a/engine/app/quality.blood
++++ b/engine/app/quality.blood
+@@ -21,6 +21,8 @@ pub struct Quality {
+     pub auto: bool = true
+     /// The highest tier it climbs to by itself.
+     pub most: u32 = 2
++    /// `App.halve`: never every beat of a fast screen, and what that saves goes into the picture.
++    halve: bool = false
+     /// Films, tests and `BONES_QUALITY` have set the tier: what a player chose in an earlier game counts for nothing.
+     pub fixed: bool = false
+     /// Set it while nobody would see a change: a menu stands in front, the picture fades or jumps. The tier then need not wait for a calm moment.
+@@ -303,6 +305,7 @@ fn Quality.shrink_canvas(mut q: Quality) needs { plat.Plat } {
+ }
+ /// Call it once a frame, after `App.begin`. True when `tier` has changed, by itself or by `hold`.
+ pub fn Quality.tick(mut q: Quality, a: App) -> bool needs { plat.Plat } {
++    q.halve = a.halve
+     if a.w > 0 && a.h > 0 && !a.headless { q.step(a.cost, a.w, a.h) } else if a.w > 0 && (a.w != q.w || a.h != q.h) { q.fit(a.w, a.h) }
+     q.shrink_canvas()
+     // With a tier that the player chose, `App` sees to even pictures.
+@@ -348,6 +351,7 @@ fn Quality.step(mut q: Quality, c: Cost, w: u32, h: u32) {
+         q.m.sixty = false
+         q.m.used = 0.0
+     }
++    if q.halve && !q.m.sixty && beats(q.m.beat) > 1.0 { q.aim_sixty() }
+     // It was learned from few pictures, and is known better with every one.
+     if c.beat > 3.0 && q.m.beat < 13.0 && (c.beat / q.m.beat - 1.0).abs() < 0.1 { q.m.beat += (c.beat - q.m.beat) * 0.05 }
+     q.m.said = c.beat
+@@ -770,7 +774,7 @@ fn Quality.climb(mut q: Quality, goal: f32) {
+     let sure = gpu > 0.0 && gpu < q.m.beat * 0.55 && page < q.m.beat * 0.55
+     let best = q.tier >= q.most && now >= top * 0.97
+     let long = q.m.calm > (if best { 3.0 } else { 12.0 }) && page < q.m.beat * 0.9 && gpu < goal
+-    if q.m.sixty && t >= q.m.full_at && t - q.m.dared > 5.0 && (sure && best || long) {
++    if !q.halve && q.m.sixty && t >= q.m.full_at && t - q.m.dared > 5.0 && (sure && best || long) {
+         q.m.sixty = false
+         q.m.freed = t
+         q.m.slips = 0.0
+diff --git a/engine/app/quality_tests.blood b/engine/app/quality_tests.blood
+index a844330..76f51f3 100644
+--- a/engine/app/quality_tests.blood
++++ b/engine/app/quality_tests.blood
+@@ -865,3 +865,20 @@ test "a slow graphics card is no processor: it keeps the picture of Low" {
+     m.play(mut q, 20.0)
+     assert !q.soft && q.tier == 0 && 0.9216 * q.scale * q.scale > SOFT_LEAST * 3.0
+ }
++test "with halve pictures stand for two beats of a fast screen, however much time there is" {
++    for slow in [0.2f32, 1.0, 1.5] {
++        let (m, q) = (Machine { hz: 120.0, slow }, Quality.at(1))
++        q.halve = true
++        m.play(mut q, 60.0)
++        assert q.m.sixty && (m.gap - 1000.0 / 60.0).abs() < 0.1
++        let uneven = m.uneven
++        m.play(mut q, 60.0)
++        // One late picture is what a try at a higher tier may cost.
++        assert m.uneven <= uneven + 2
++    }
++    // Nothing changes at 60 Hz, where a picture stands for one beat anyway.
++    let (m, q) = (Machine {}, Quality.at(1))
++    q.halve = true
++    m.play(mut q, 60.0)
++    assert !q.m.sixty
++}
+diff --git a/engine/gfx/between.blood b/engine/gfx/between.blood
+new file mode 100644
+index 0000000..38954ed
+--- /dev/null
++++ b/engine/gfx/between.blood
+@@ -0,0 +1,117 @@
++namespace gfx
++
++// Pictures between two that were drawn: `Frame.generate`. This makes what the system's interpolator asks for, and `rhi.between` hands it over.
++
++const BETWEEN_WGSL: str = """
++struct Between { back: mat4x4f, past: mat4x4f, scene: vec4f, jitter: vec4f };
++@group(0) @binding(0) var<uniform> b: Between;
++@group(0) @binding(1) var deep: texture_2d<f32>;
++@group(0) @binding(2) var moved: texture_2d<f32>;
++struct Out { @location(0) motion: vec2f, @builtin(frag_depth) depth: f32 };
++@vertex fn vs(@builtin(vertex_index) i: u32) -> @builtin(position) vec4f { return vec4f(vec2f(f32((i << 1u) & 2u), f32(i & 2u)) * 2.0 - 1.0, 0.0, 1.0); }
++fn on_screen(p: vec4f) -> vec2f { return p.xy / max(p.w, 1e-6) * vec2f(0.5, -0.5) + 0.5; }
++// The finished picture stands still where the scene is jittered, so the scene is read where this place of the picture lies in it.
++@fragment fn fs(@builtin(position) at: vec4f) -> Out {
++  let uv = at.xy * b.scene.zw; let p = clamp(vec2i(floor(at.xy + b.jitter.xy)), vec2i(0), vec2i(b.scene.xy) - 1); let z = textureLoad(deep, p, 0).x;
++  let was = b.back * vec4f(uv * vec2f(2, -2) + vec2f(-1, 1), z, 1); var motion = vec2f(0); if (was.w > 0.0) { motion = on_screen(was) - uv; }
++  if (b.jitter.z > 0.5) { let own = textureLoad(moved, p, 0); if (own.w > 0.0 && own.w > z * 0.98) { motion = on_screen(b.past * vec4f(own.xyz, 1)) - (vec2f(p) + 0.5 - b.jitter.xy) * b.scene.zw; } }
++  return Out(motion, z);
++}
++"""
++struct Between {
++    /// Whether this machine can: asked once, with the first picture that wants it.
++    asked: bool = false
++    can: bool = false
++    pipe: rhi.Pipeline = rhi.Pipeline {}
++    layout: rhi.Layout = rhi.Layout {}
++    uni: rhi.Buffer = rhi.Buffer {}
++    group: rhi.Group = rhi.Group {}
++    /// What the group holds, and the sizes of the scene and the picture.
++    of: [u32; 2] = [0, 0]
++    size: [u32; 4] = [0, 0, 0, 0]
++    /// This picture and the one before, by turns, without the interface.
++    color: [rhi.Texture; 2] = [rhi.Texture {}, rhi.Texture {}]
++    turn: u64 = 0
++    depth: rhi.Texture = rhi.Texture {}
++    motion: rhi.Texture = rhi.Texture {}
++    /// The camera of the last picture that was told, if that was the picture before.
++    was: Option<Camera> = Option.None
++    cut: bool = true
++    told: bool = false
++    made: rhi.Texture = rhi.Texture {}
++}
++/// The generated picture that goes before the last finished one, once that has been presented; id 0 when there is none.
++pub fn Frame.generated(f: Frame) -> rhi.Texture { f.mid.made }
++/// Whether they are generated: asked for, and possible here. Known from the first `begin` on.
++pub fn Frame.generates(f: Frame) -> bool { f.generate && f.mid.can }
++/// Whether pictures are generated here: natively on a Mac with macOS 26 or later, with the wgpu-native of tools/build-wgpu-rays.sh.
++fn Frame.wants_between(mut f: Frame) -> bool needs { rhi.Host } {
++    if !f.generate { return false }
++    if !f.mid.asked {
++        f.mid.asked = true
++        f.mid.can = rhi.can_between()
++        if !f.mid.can { rhi.Host.say("frame generation is not there on this machine: every picture is drawn") }
++    }
++    // shortcut: no parallel cameras and no split screen, until a game of that kind asks for it.
++    f.mid.can && f.camera.wide <= 0.0 && f.eyes.len() < 2
++}
++/// Keeps how the camera moved, after `start_track`. `shift` is the jitter in pixels of the scene.
++fn Frame.tell_between(mut f: Frame, aspect: f32, shift: (f32, f32)) needs { rhi.Host } {
++    f.mid.made = rhi.Texture {}
++    f.mid.told = f.wants_between()
++    if !f.mid.told {
++        f.mid.was = .None
++        return
++    }
++    if f.mid.uni.id == 0 {
++        let fs = rhi.FRAGMENT
++        f.mid.uni = rhi.buffer(160, rhi.BUF_UNIFORM | rhi.BUF_COPY_DST)
++        f.mid.layout = rhi.layout([rhi.Slot.uniform(0, fs), rhi.Slot.texture_raw(1, fs, .D2), rhi.Slot.texture_raw(2, fs, .D2)])
++        let s = rhi.shader(BETWEEN_WGSL)
++        f.mid.pipe = rhi.pipeline(rhi.PipelineDesc { vs: s, fs: s, layouts: [f.mid.layout], cull: .None, depth_format: DEPTH, depth_cmp: .Always, targets: [rhi.Target { format: rhi.Format.RG16F }] })
++    }
++    let past = f.mid.was ?? f.camera
++    f.mid.cut = f.mid.was.is_none() || !f.track.has || is_cut(f.camera, past)
++    f.mid.was = .Some(f.camera)
++    let u: Vec<f32> = Vec.with_capacity(40)
++    push_mat(mut u, between_views(f.camera, past, aspect))
++    push_mat(mut u, f.track.vp)
++    for v in [f.w.to_f32(), f.h.to_f32(), 1.0 / f.w.to_f32(), 1.0 / f.h.to_f32(), shift.0, shift.1, 1.0, 0.0] { u.push(v) }
++    rhi.write_f32(f.mid.uni, 0, u)
++}
++/// Keeps the picture that stands on the screen, before the interface comes over it, and draws depth and motion. `moves`: something was drawn into `was_map`.
++fn Frame.record_between(mut f: Frame, mut c: rhi.Cmd, moves: bool) needs { rhi.Host } {
++    // `labels` may ask for another size.
++    if !f.mid.told || f.track.w != f.w || f.track.h != f.h { return }
++    if !moves { rhi.write_f32(f.mid.uni, 152, [0.0f32]) }
++    let size = [f.w, f.h, f.out_w, f.out_h]
++    if size != f.mid.size {
++        for t in [f.mid.color[0], f.mid.color[1], f.mid.depth, f.mid.motion] { if t.id != 0 { rhi.destroy_texture(t) } }
++        let to = rhi.TextureDesc { w: f.w, h: f.h, format: DEPTH, usage: rhi.TEX_RENDER | rhi.TEX_BIND }
++        f.mid.depth = rhi.texture(to)
++        f.mid.motion = rhi.texture(rhi.TextureDesc { format: rhi.Format.RG16F, ..to })
++        let whole = rhi.TextureDesc { w: f.out_w, h: f.out_h, format: rhi.Format.BGRA8, usage: rhi.TEX_BIND | rhi.TEX_COPY_DST }
++        f.mid.color = [rhi.texture(whole), rhi.texture(whole)]
++        f.mid.size = size
++        f.mid.cut = true
++    }
++    let of = [f.scene_depth.id, f.track.was.id]
++    if of != f.mid.of {
++        if f.mid.group.id != 0 { rhi.destroy_group(f.mid.group) }
++        rhi.heed(f.scene_depth, .None)
++        f.mid.group = rhi.group(f.mid.layout, [rhi.Bind.buffer(0, f.mid.uni), rhi.Bind.texture(1, f.scene_depth), rhi.Bind.texture(2, f.track.was)])
++        rhi.heed(f.scene_depth, .Depth)
++        f.mid.of = of
++    }
++    c.render([rhi.Color { view: f.mid.motion.view(), clear: .Some((0.0f32, 0.0f32, 0.0f32, 0.0f32)) }], .Some(rhi.Depth { view: f.mid.depth.view(), clear: .Some(0.0f32) }), 0)
++    c.pipeline(f.mid.pipe)
++    c.group(0, f.mid.group)
++    c.draw(3, 1)
++    c.end()
++    f.mid.turn = 1 - f.mid.turn
++    c.copy_texture(rhi.SCREEN, f.mid.color[f.mid.turn], rhi.Region { w: f.out_w, h: f.out_h })
++    f.mid.made = rhi.between(rhi.Between {
++        now: f.mid.color[f.mid.turn], before: f.mid.color[1 - f.mid.turn], depth: f.mid.depth, motion: f.mid.motion, cut: f.mid.cut
++        dt: f.track.dt, near: f.camera.near, fov: f.camera.fov * 57.29578, aspect: f.out_w.to_f32() / f.out_h.to_f32()
++    })
++}
+diff --git a/engine/gfx/frame.blood b/engine/gfx/frame.blood
+index b963eaf..4ab7b0d 100644
+--- a/engine/gfx/frame.blood
++++ b/engine/gfx/frame.blood
+@@ -299,6 +299,10 @@ pub struct Frame {
+     /// Set it before `begin`: then `finish` also draws what `labels` records, live and at the size of the scene passes, for a pass of the game's own to show.
+     /// Nothing is read back, the picture keeps its `scale` and `taa`, and it works in browsers. Off it costs nothing. See `truth_maps`.
+     pub truth: bool = false
++    /// Set it before `begin`: each picture that stands for more than one beat of the screen gives the first half of them to one generated between it and the one before.
++    /// Motion looks twice as smooth, and everything comes half a picture later. It does nothing where the machine cannot, or the game draws every beat. See `between.blood`.
++    pub generate: bool = false
++    mid: Between = Between {}
+     track: Track = Track {}
+     book: LabelBook
+     /// The cameras of this moment when it has several, see `expect`, and how many of them have begun.
+@@ -511,6 +515,8 @@ pub fn Frame.set_lamp_size(mut f: Frame, size: u32) needs { rhi.Host } {
+     f.roof_drawn = 0
+     if f.lamps.id != f.no_maps.id { f.make_lamps() }
+ }
++/// The light has leapt, and what the owner of a lent sky draws in the next picture must be a whole side of its cube: after six of those the sky is captured again.
++pub fn Frame.sky_leapt(f: Frame) -> bool { f.sky.filling > 0 }
+ /// Lends the frame the textures of a sky system: call once, when the game starts. `Sky` then draws the background itself.
+ pub fn Frame.use_sky(mut f: Frame, v: SkyViews) needs { rhi.Host } {
+     rhi.part("ambient")
+@@ -961,6 +967,7 @@ pub fn Frame.begin(mut f: Frame, w: u32, h: u32, time: f64, given: Camera, env:
+     f.be_exact()
+     f.send_look(proj, turn, from.mul(inv), (time - f.time).clamp(0.0, 0.25).to_f32())
+     if f.chain.taa.on { f.tell_taa(aspect, shift) }
++    f.tell_between(aspect, shift)
+     f.time = time
+     let c = rhi.Cmd { untimed: f.guest }
+     // The exposure that the last picture was shown with.
+@@ -1272,6 +1279,7 @@ pub fn Frame.finish(mut f: Frame, mut c: rhi.Cmd) needs { rhi.Host } {
+     f.chain.prepare(look, f.looks_back, f.whole())
+     if !resolved && !f.chain.taa.on && f.chain.made[RESOLVE].id == 0 { f.chain.made[RESOLVE] = f.chain.make(RESOLVE, false) }
+     f.chain.finish(mut c, look, f.looks_back, f.whole(), resolved)
++    f.record_between(mut c, moves)
+     f.keeps_deep = look.ao > 0.0 || f.looks_back
+     // `labels` outlives frames without a request, so that the flow may lead back over them.
+     if f.track.on && f.track.labels {
+diff --git a/engine/gfx/prelude.blood b/engine/gfx/prelude.blood
+index 3328c26..fcd8bcf 100644
+--- a/engine/gfx/prelude.blood
++++ b/engine/gfx/prelude.blood
+@@ -192,7 +192,17 @@ fn bones_sky_irradiance(n: vec3f, world: vec3f) -> vec3f {
+   let h = bones.sky_sh; let c = h[0].rgb + h[1].rgb * n.y + h[2].rgb * n.z + h[3].rgb * n.x + h[4].rgb * (n.x * n.y) + h[5].rgb * (n.y * n.z) + h[6].rgb * (3.0 * n.z * n.z - 1.0) + h[7].rgb * (n.x * n.z) + h[8].rgb * (n.x * n.x - n.y * n.y);
+   return max(c, vec3f(0)) * (1.0 + bones.roof_look.z);
+ }
+-fn bones_sky_reflection(r: vec3f, rough: f32, world: vec3f) -> vec3f { return textureSampleLevel(bones_env, bones_linear, r, rough * 5.0).rgb; }
++fn bones_sky_reflection(r: vec3f, rough: f32, world: vec3f) -> vec3f {
++  let lod = rough * 5.0; if (lod >= 1.0) { return textureSampleLevel(bones_env, bones_linear, r, lod).rgb; }
++  // A pixel of the sharpest level is several of the screen, and a mirror shows them as blocks: a cubic B-spline over 16 of them, by four reads (Sigg and Hadwiger 2005). `u` and `v` run along the face.
++  let a = abs(r); let p = r / max(max(a.x, max(a.y, a.z)), 1e-6); var u = vec3f(1, 0, 0); var v = vec3f(0, 1, 0); if (a.x >= max(a.y, a.z)) { u = vec3f(0, 0, 1); } else if (a.y >= a.z) { v = vec3f(0, 0, 1); }
++  let size = f32(textureDimensions(bones_env).x); let at = vec2f(dot(p, u), dot(p, v)); let q = (at * 0.5 + 0.5) * size - 0.5; let c = floor(q); let f = q - c; let g = 1.0 - f;
++  let w0 = g * g * g / 6.0; let w1 = (4.0 - 6.0 * f * f + 3.0 * f * f * f) / 6.0; let w3 = f * f * f / 6.0; let few = w0 + w1; let more = 1.0 - few;
++  let lo = (c - 0.5 + w1 / few) / size * 2.0 - 1.0; let hi = (c + 1.5 + w3 / more) / size * 2.0 - 1.0; let o = p - u * at.x - v * at.y;
++  let top = textureSampleLevel(bones_env, bones_linear, o + u * lo.x + v * lo.y, 0.0).rgb * few.x + textureSampleLevel(bones_env, bones_linear, o + u * hi.x + v * lo.y, 0.0).rgb * more.x;
++  let low = textureSampleLevel(bones_env, bones_linear, o + u * lo.x + v * hi.y, 0.0).rgb * few.x + textureSampleLevel(bones_env, bones_linear, o + u * hi.x + v * hi.y, 0.0).rgb * more.x;
++  return mix(top * few.y + low * more.y, textureSampleLevel(bones_env, bones_linear, r, 1.0).rgb, lod);
++}
+ ${GI_LIGHT}
+ /// Sunlight left by the clouds above a point, 1 without a sky system.
+ fn bones_cloud_shadow(world: vec3f) -> f32 {
+diff --git a/engine/gfx/sky.blood b/engine/gfx/sky.blood
+index 23b6a58..6e0e1b5 100644
+--- a/engine/gfx/sky.blood
++++ b/engine/gfx/sky.blood
+@@ -32,9 +32,9 @@ const SKY_LENT: str = """
+ fn sky(d: vec3f) -> vec3f { return textureSampleLevel(lent, bones_linear, d, 0.0).rgb; }
+ """
+ 
+-const ENV_SIZE: u32 = 256
+ const ENV_MIPS: u32 = 6
+-const RAW_MIPS: u32 = 8
++/// Pixels along a side of the captured sky. Polished things show it as it is, so it is as sharp as the graphics card can do in passing.
++fn env_size() -> u32 needs { rhi.Host } { if rhi.caps().compute && !rhi.caps().software { 512 } else { 256 } }
+ 
+ /// A clear sky from the colours in `Environment`: gradient, glow around the sun, ground below.
+ const SKY_DEFAULT: str = """
+@@ -70,9 +70,9 @@ fn cube_dir(face: u32, uv: vec2f) -> vec3f { let p = uv * 2.0 - 1.0; switch (fac
+ const SKY_CAPTURE: str = """
+ @group(2) @binding(0) var face_out: texture_storage_2d_array<rgba16float, write>;
+ @group(2) @binding(1) var face_last: texture_cube<f32>;
+-@compute @workgroup_size(8, 8) fn capture(@builtin(global_invocation_id) id: vec3u) { let c = sky(cube_dir(id.z, (vec2f(id.xy) + 0.5) / 256.0)); textureStore(face_out, vec2i(id.xy), id.z, vec4f(clamp(c, vec3f(0), vec3f(2000)), 1)); }
++@compute @workgroup_size(8, 8) fn capture(@builtin(global_invocation_id) id: vec3u) { let c = sky(cube_dir(id.z, (vec2f(id.xy) + 0.5) / f32(textureDimensions(face_out).x))); textureStore(face_out, vec2i(id.xy), id.z, vec4f(clamp(c, vec3f(0), vec3f(2000)), 1)); }
+ @compute @workgroup_size(8, 8) fn ease(@builtin(global_invocation_id) id: vec3u) {
+-  let d = cube_dir(id.z, (vec2f(id.xy) + 0.5) / 256.0); let c = clamp(sky(d), vec3f(0), vec3f(2000)); textureStore(face_out, vec2i(id.xy), id.z, vec4f(mix(textureSampleLevel(face_last, bones_linear, d, 0.0).rgb, c, 0.14), 1));
++  let d = cube_dir(id.z, (vec2f(id.xy) + 0.5) / f32(textureDimensions(face_out).x)); let c = clamp(sky(d), vec3f(0), vec3f(2000)); textureStore(face_out, vec2i(id.xy), id.z, vec4f(mix(textureSampleLevel(face_last, bones_linear, d, 0.0).rgb, c, 0.14), 1));
+ }
+ """
+ // Mips by box filter, then each reflection level by sampling the GGX lobe (Karis 2013, with mip-filtered importance
+@@ -85,18 +85,19 @@ const SKY_FILTER: str = """
+ fn uv_of(id: vec3u) -> vec2f { return (vec2f(id.xy) + 0.5) / vec2f(textureDimensions(dst).xy); }
+ @compute @workgroup_size(8, 8) fn shrink(@builtin(global_invocation_id) id: vec3u) { if (any(id.xy >= textureDimensions(dst).xy)) { return; } textureStore(dst, vec2i(id.xy), id.z, textureSampleLevel(src, lin, cube_dir(id.z, uv_of(id)), 0.0)); }
+ @compute @workgroup_size(8, 8) fn blur(@builtin(global_invocation_id) id: vec3u) {
+-  let dim = textureDimensions(dst).x; if (any(id.xy >= vec2u(dim))) { return; } let n = cube_dir(id.z, uv_of(id)); let level = round(log2(256.0 / f32(dim))); if (level == 0.0) { textureStore(dst, vec2i(id.xy), id.z, textureSampleLevel(src, lin, n, 0.0)); return; }
++  let dim = textureDimensions(dst).x; if (any(id.xy >= vec2u(dim))) { return; } let n = cube_dir(id.z, uv_of(id)); let full = f32(textureDimensions(src).x); let level = round(log2(full / f32(dim))); if (level == 0.0) { textureStore(dst, vec2i(id.xy), id.z, textureSampleLevel(src, lin, n, 0.0)); return; }
+   let rough = level / 5.0; let a = rough * rough; let up = select(vec3f(0, 1, 0), vec3f(1, 0, 0), abs(n.y) > 0.9); let t = normalize(cross(up, n)); let b = cross(n, t); var c = vec3f(0); var w = 0.0;
+   // The first level is the largest by far and its lobe the narrowest.
+   let n_of = select(48.0, 24.0, level < 1.5); for (var i = 0.0; i < n_of; i += 1.0) {
+     let e = vec2f((i + 0.5) / n_of, fract(i * 0.61803399)); let z = sqrt((1.0 - e.x) / (1.0 + (a * a - 1.0) * e.x)); let s = sqrt(1.0 - z * z); let h = t * s * cos(e.y * 6.2831853) + b * s * sin(e.y * 6.2831853) + n * z; let l = 2.0 * z * h - n; let nl = dot(n, l); if (nl <= 0.0) { continue; }
+-    let k = z * z * (a * a - 1.0) + 1.0; let pdf = a * a / (3.14159265 * k * k) * 0.25; let lod = 0.5 * log2(6.0 * 65536.0 / (4.0 * 3.14159265 * n_of * pdf)) + 1.0; c += textureSampleLevel(src, lin, l, clamp(lod, 0.0, 7.0)).rgb * nl; w += nl; }
++    let k = z * z * (a * a - 1.0) + 1.0; let pdf = a * a / (3.14159265 * k * k) * 0.25; let lod = 0.5 * log2(6.0 * full * full / (4.0 * 3.14159265 * n_of * pdf)) + 1.0; c += textureSampleLevel(src, lin, l, clamp(lod, 0.0, f32(textureNumLevels(src)) - 1.0)).rgb * nl; w += nl; }
+   textureStore(dst, vec2i(id.xy), id.z, vec4f(c / max(w, 1e-4), 1));
+ }
+ @compute @workgroup_size(1) fn harmonics() {
+-  var c = array<vec3f, 9>(); var total = 0.0;
++  // The level with 16 pixels along a side.
++  let small = f32(textureNumLevels(src)) - 4.0; var c = array<vec3f, 9>(); var total = 0.0;
+   for (var f = 0u; f < 6u; f++) { for (var y = 0u; y < 16u; y++) { for (var x = 0u; x < 16u; x++) {
+-    let uv = (vec2f(f32(x), f32(y)) + 0.5) / 16.0; let p = uv * 2.0 - 1.0; let d = cube_dir(f, uv); let w = pow(1.0 + dot(p, p), -1.5); let l = textureSampleLevel(src, lin, d, 4.0).rgb * w; total += w;
++    let uv = (vec2f(f32(x), f32(y)) + 0.5) / 16.0; let p = uv * 2.0 - 1.0; let d = cube_dir(f, uv); let w = pow(1.0 + dot(p, p), -1.5); let l = textureSampleLevel(src, lin, d, small).rgb * w; total += w;
+     c[0] += l; c[1] += l * d.y; c[2] += l * d.z; c[3] += l * d.x; c[4] += l * d.x * d.y; c[5] += l * d.y * d.z; c[6] += l * (3.0 * d.z * d.z - 1.0); c[7] += l * d.x * d.z; c[8] += l * (d.x * d.x - d.y * d.y);
+   } } }
+   // Basis constants squared, times the cosine lobe (1, 2/3, 1/4), times 4 pi.
+@@ -159,6 +160,8 @@ test "a sky that never looks at its direction is even, and a black one is known
+ 
+ /// The captured sky: `raw` holds the capture and its mips, `cube` the levels that `bones_reflection` reads.
+ struct SkyMap {
++    /// See `env_size`.
++    size: u32 = 0
+     raw: rhi.Texture = rhi.Texture {}
+     cube: rhi.Texture = rhi.Texture {}
+     sh: rhi.Buffer = rhi.Buffer {}
+@@ -198,7 +201,7 @@ struct SkyMap {
+     lent: bool = false
+     /// A lent sky has leapt: it is captured once its owner has drawn it, not as it was. See `Frame.begin_opaque`.
+     late: bool = false
+-    /// Pictures until a lent sky that leapt is captured once more: its owner may draw one side of the cube a picture.
++    /// Pictures until a lent sky that leapt is captured once more: its owner may draw one side of the cube a picture, from the picture after the leap on. See `Frame.sky_leapt`.
+     filling: u32 = 0
+ }
+ 
+@@ -212,17 +215,21 @@ fn SkyMap.new() -> SkyMap needs { rhi.Host } {
+ /// Makes the pipelines, and those of the plain sky if no other has come by now.
+ fn SkyMap.equip(mut m: SkyMap, frame: rhi.Layout) needs { rhi.Host } {
+     let usage = rhi.TEX_BIND | rhi.TEX_STORAGE
+-    let raw = rhi.texture(rhi.TextureDesc { w: ENV_SIZE, h: ENV_SIZE, layers: 6, mips: RAW_MIPS, format: HDR, usage: usage | rhi.TEX_COPY_SRC })
+-    let cube = rhi.texture(rhi.TextureDesc { w: ENV_SIZE, h: ENV_SIZE, layers: 6, mips: ENV_MIPS, format: HDR, usage: usage | rhi.TEX_COPY_DST })
++    let size = env_size()
++    // Down to two pixels along a side.
++    let raw_mips: u32 = if size == 512 { 9 } else { 8 }
++    let raw = rhi.texture(rhi.TextureDesc { w: size, h: size, layers: 6, mips: raw_mips, format: HDR, usage: usage | rhi.TEX_COPY_SRC })
++    let cube = rhi.texture(rhi.TextureDesc { w: size, h: size, layers: 6, mips: ENV_MIPS, format: HDR, usage: usage | rhi.TEX_COPY_DST })
+     let scrap = rhi.texture(rhi.TextureDesc { w: 1, h: 1, layers: 6, format: HDR, usage })
+     let sh = rhi.buffer(144, rhi.BUF_STORAGE | rhi.BUF_COPY_SRC | rhi.BUF_COPY_DST)
+     let lin = rhi.sampler(rhi.SamplerDesc {})
+     let (filter, out) = (m.filter, m.out)
+     let down: Vec<rhi.Group> = []
+-    for i in 1..RAW_MIPS { down.push(sky_group(filter, rhi.view(raw, rhi.ViewDesc { dim: .Cube, mip: i - 1, mips: 1 }), lin, rhi.view(raw, rhi.ViewDesc { dim: .D2Array, mip: i, mips: 1 }), sh)) }
++    for i in 1..raw_mips { down.push(sky_group(filter, rhi.view(raw, rhi.ViewDesc { dim: .Cube, mip: i - 1, mips: 1 }), lin, rhi.view(raw, rhi.ViewDesc { dim: .D2Array, mip: i, mips: 1 }), sh)) }
+     let all = rhi.view(raw, rhi.ViewDesc { dim: .Cube })
+     let level: Vec<rhi.Group> = []
+     for i in 0..ENV_MIPS { level.push(sky_group(filter, all, lin, rhi.view(cube, rhi.ViewDesc { dim: .D2Array, mip: i, mips: 1 }), sh)) }
++    m.size = size
+     m.raw = raw
+     m.cube = cube
+     m.sh = sh
+@@ -296,7 +303,7 @@ fn SkyMap.update(mut m: SkyMap, mut c: rhi.Cmd, frame: rhi.Group, key: [f32], sl
+     m.filling -= std.num.min(m.filling, 1)
+     m.late = m.lent && (step >= 0.1 || full)
+     if m.late {
+-        if step >= 0.1 { m.filling = 5 }
++        if step >= 0.1 { m.filling = 6 }
+         m.turn = 0
+         m.key = [k for k in key]
+         m.owes = false
+@@ -333,7 +340,7 @@ fn SkyMap.blur_levels(m: SkyMap, mut c: rhi.Cmd, from: u32, to: u32) {
+     c.pipeline(m.blur)
+     for i in from..to {
+         c.group(0, m.level[i.to_u64()])
+-        let n = ((ENV_SIZE >> i) + 7) / 8
++        let n = ((m.size >> i) + 7) / 8
+         c.dispatch(n, n, 6)
+     }
+ }
+@@ -345,11 +352,11 @@ fn SkyMap.record_even(m: SkyMap, mut c: rhi.Cmd, frame: rhi.Group, uni: rhi.Buff
+     c.group(1, m.own())
+     for i in 0..ENV_MIPS {
+         c.group(2, if i == 0 { m.top } else { m.down[i.to_u64() - 1] })
+-        let n = ((ENV_SIZE >> i) + 7) / 8
++        let n = ((m.size >> i) + 7) / 8
+         c.dispatch(n, n, 6)
+     }
+     c.end()
+-    for i in 0..ENV_MIPS { c.copy_texture(m.raw, m.cube, rhi.Region { mip: i, w: ENV_SIZE >> i, h: ENV_SIZE >> i, d: 6 }) }
++    for i in 0..ENV_MIPS { c.copy_texture(m.raw, m.cube, rhi.Region { mip: i, w: m.size >> i, h: m.size >> i, d: 6 }) }
+     c.copy_buffer(m.sh, 0, uni, sh_at, 144)
+ }
+ /// Records one capture, `how` says whether it replaces the last or moves towards it. With `owes` its reflections stay sharp for now.
+@@ -359,9 +366,9 @@ fn SkyMap.record(m: SkyMap, mut c: rhi.Cmd, how: rhi.Pipeline, frame: rhi.Group,
+     c.group(0, frame)
+     c.group(1, m.own())
+     c.group(2, m.face)
+-    c.dispatch(ENV_SIZE / 8, ENV_SIZE / 8, 6)
++    c.dispatch(m.size / 8, m.size / 8, 6)
+     c.pipeline(m.shrink)
+-    let size = ENV_SIZE
++    let size = m.size
+     for g in m.down {
+         size /= 2
+         c.group(0, g)
+diff --git a/engine/gfx/twin.blood b/engine/gfx/twin.blood
+index f62f541..ef4e254 100644
+--- a/engine/gfx/twin.blood
++++ b/engine/gfx/twin.blood
+@@ -137,7 +137,7 @@ const CUT_METRES: f32 = 20.0
+ fn Frame.start_track(mut f: Frame, vp: math.Mat4, time: f64) needs { rhi.Host } {
+     // Labels are for the first picture of a moment only.
+     let labels = (f.book.asked || f.truth) && !f.guest
+-    f.track.on = f.motion || labels || f.chain.taa.on
++    f.track.on = f.motion || labels || f.chain.taa.on || f.wants_between()
+     f.track.lean = !labels && !f.motion
+     if !f.track.on {
+         // Frames drawn between two with labels leave no gap: the second leads back to the first.
+diff --git a/engine/kit/kit.blood b/engine/kit/kit.blood
+index 66d32bd..e21a536 100644
+--- a/engine/kit/kit.blood
++++ b/engine/kit/kit.blood
+@@ -87,6 +87,8 @@ pub struct KitDesc {
+     /// `taa` from one sample a pixel instead of four (`gfx.Post.one_sample`), on every quality level. It saves a sixth to a fifth of the card's time; thin bright lines flicker 3.5 times as
+     /// much while the camera turns, as much as without `taa`. For dense scenes on weak cards; not for wires, blades of grass or thin bright bars. No quality level switches it on.
+     pub one_sample: bool = false
++    /// Every second picture on a fast screen is generated (`gfx.Frame.generate`), where the machine can. The game then draws some 60 a second and spends what is left on their quality.
++    pub generate: bool = false
+     /// Music, or none.
+     pub song: Option<mixer.SongDesc> = Option.None
+     /// Up to 4 play at one screen, each with a part of the window: see `Kit.turn_to`.
+@@ -1065,6 +1067,8 @@ fn Kit.grade(mut k: Kit) needs { rhi.Host } {
+     k.frame.grade(k.quality.tier, k.quality.scale)
+     k.frame.post.taa = k.desc.taa
+     k.frame.post.one_sample = k.desc.one_sample
++    k.frame.generate = k.desc.generate && !k.shared()
++    k.app.halve = k.frame.generates()
+     for s in mut k.air { s.grade(mut k.frame, k.quality.tier, k.quality.scale) }
+ }
+ /// Sky, weather and light for a picture of `w` x `h` seen through `cam`, with what a recording may vary.
+diff --git a/engine/rays/rays.blood b/engine/rays/rays.blood
+index db9986c..ab80370 100644
+--- a/engine/rays/rays.blood
++++ b/engine/rays/rays.blood
+@@ -45,6 +45,7 @@ pub struct Rays {
+     pub desc: RaysDesc
+     has: bool
+     active: bool = false
++    laid: bool = false  // Whether `top` was ever built: wgpu refuses a pass that names one that was not
+     layout: rhi.Layout = rhi.Layout {}
+     group: rhi.Group = rhi.Group {}
+     /// Like `group`, with stand-ins for what the first pass makes: for that pass.
+@@ -145,6 +146,7 @@ pub fn Rays.sun(r: Rays) -> bool { r.active && r.desc.shadows }
+ pub fn Rays.stats(r: Rays) -> (u32, u32) { (r.count, r.built) }
+ 
+ fn Rays.grow_scene(mut r: Rays, room: u32) needs { rhi.Host } {
++    r.laid = false
+     if r.top.id != 0 {
+         rhi.destroy_trace_scene(r.top)
+         rhi.destroy_buffer(r.items)
+@@ -274,12 +276,17 @@ pub fn Rays.update(mut r: Rays, mut b: gfx.Batch, f: gfx.Frame, mut c: rhi.Cmd)
+         for w in r.still.words { all.push(w) }
+         for w in now.words { all.push(w) }
+         c.build(builds, r.top, all, r.desc.build_timer)
++        r.laid = true
+         r.count = n.to_u32()
+         r.moving = now.count.to_u32()
+         r.resend = false
+     } else if builds.len() > 0 {
+         c.build(builds, rhi.TraceScene {}, [], r.desc.build_timer)
+     }
++    if !r.laid {
++        c.build([], r.top, [], r.desc.build_timer)
++        r.laid = true
++    }
+     r.active = ready
+     let pixel = if camera.wide > 0.0 { 0.0 } else { (camera.fov * 0.5).tan() * 2.0 / std.num.max(f.h, 1).to_f32() }
+     r.send(pixel, if b.has_levels() { pixel * b.detail } else { 0.0 })
+diff --git a/engine/rays/shaders.blood b/engine/rays/shaders.blood
+index 79fa0d4..e542fab 100644
+--- a/engine/rays/shaders.blood
++++ b/engine/rays/shaders.blood
+@@ -38,7 +38,11 @@ fn ray_corners(m: vec4u, tri: u32) -> vec3u {
+   return m.x + 8u * vec3u((bones_ray_mesh[m.y + (i.x >> 1u)] >> ((i.x & 1u) * 16u)) & 0xffffu, (bones_ray_mesh[m.y + (i.y >> 1u)] >> ((i.y & 1u) * 16u)) & 0xffffu, (bones_ray_mesh[m.y + (i.z >> 1u)] >> ((i.z & 1u) * 16u)) & 0xffffu);
+ }
+ /// The normal at a corner, in the world, for an instance with the rows `r`.
+-fn ray_bent(v: u32, r: mat3x3f) -> vec3f { let n = bones_gi_from_oct(unpack2x16snorm(bones_ray_mesh[v + 3u])); return normalize(vec3f(dot(cross(r[1], r[2]), n), dot(cross(r[2], r[0]), n), dot(cross(r[0], r[1]), n))); }
++// Copies of bones_gi_*: the frame leaves that part out until a game uses gi.
++fn ray_oct(d: vec3f) -> vec2f { let p = d.xy / (abs(d.x) + abs(d.y) + abs(d.z)); return select(p, (1.0 - abs(p.yx)) * select(vec2f(-1.0), vec2f(1.0), p >= vec2f(0.0)), d.z < 0.0); }
++fn ray_bright(c: vec3f) -> f32 { return dot(c, vec3f(0.3, 0.5, 0.2)); }
++fn ray_from_oct(q: vec2f) -> vec3f { let z = 1.0 - abs(q.x) - abs(q.y); let t = max(-z, 0.0); return normalize(vec3f(q.x + select(t, -t, q.x >= 0.0), q.y + select(t, -t, q.y >= 0.0), z)); }
++fn ray_bent(v: u32, r: mat3x3f) -> vec3f { let n = ray_from_oct(unpack2x16snorm(bones_ray_mesh[v + 3u])); return normalize(vec3f(dot(cross(r[1], r[2]), n), dot(cross(r[2], r[0]), n), dot(cross(r[0], r[1]), n))); }
+ fn ray_uv(v: u32) -> vec2f { return bitcast<vec2f>(vec2u(bones_ray_mesh[v + 4u], bones_ray_mesh[v + 5u])); }
+ fn ray_point(v: u32) -> vec3f { return bitcast<vec3f>(vec3u(bones_ray_mesh[v], bones_ray_mesh[v + 1u], bones_ray_mesh[v + 2u])); }
+ fn ray_tint(v: u32) -> vec4f { return vec4f(unpack2x16float(bones_ray_mesh[v + 6u]), unpack2x16float(bones_ray_mesh[v + 7u])); }
+@@ -106,9 +110,9 @@ fn bones_reflection(r: vec3f, rough: f32, world: vec3f) -> vec3f {
+   let far = length(bones.eye.xyz - world); let wide = bones_ray_k.cone + a; var c = vec3f(0.0); let rays = select(bones_ray_k.mirror, 1u, rough < 0.1); let t = normalize(cross(select(vec3f(0, 1, 0), vec3f(1, 0, 0), abs(r.y) > 0.9), r)); let u = cross(r, t); let turn = bones_noise(bones_pixel) * 6.2831853;
+   for (var i = 0u; i < rays; i++) {
+     var d = r; if (rays > 1u) { let x = (f32(i) + 0.5) / f32(rays); let q = min(2.0 * a * sqrt(x / (1.0 - x)), 0.7); let w = f32(i) * 2.3999632 + turn; d = normalize(r + (t * cos(w) + u * sin(w)) * q); d += n * max(0.02 - dot(d, n), 0.0); }
+-    let l = ray_seen(o, d, wide, rough); c += l / (1.0 + select(0.0, bones_gi_bright(l), rays > 1u));  // weighed down when bright, or single rays that meet a lamp sparkle
++    let l = ray_seen(o, d, wide, rough); c += l / (1.0 + select(0.0, ray_bright(l), rays > 1u));  // weighed down when bright, or single rays that meet a lamp sparkle
+   }
+-  c /= f32(rays); if (rays > 1u) { c /= max(1.0 - bones_gi_bright(c), 0.05); } let old = smoothstep(limit * 0.75, limit, rough); if (old > 0.0) { c = mix(c, bones_reflection_far(r, rough, world), old); } return c;
++  c /= f32(rays); if (rays > 1u) { c /= max(1.0 - ray_bright(c), 0.05); } let old = smoothstep(limit * 0.75, limit, rough); if (old > 0.0) { c = mix(c, bones_reflection_far(r, rough, world), old); } return c;
+ }
+ """
+ /// The sun on every pixel, before anything is drawn. `look` sends a ray from the camera, one or a few from where it lands to points on the sun's disc.
+@@ -159,14 +163,14 @@ fn ahead(p: vec2f, deep: f32, near: f32) -> vec3f {
+     let t = normalize(cross(select(vec3f(0, 1, 0), vec3f(1, 0, 0), abs(l.y) > 0.9), l)); let u = cross(l, t); let o = ray_start(world, n) + lift; let k = ((g.x & 1u) << 3u) | (((g.x ^ g.y) & 1u) << 2u) | (g.x & 2u) | (((g.x ^ g.y) & 2u) >> 1u); let many = bones_ray_k.sun;
+     for (var j = 0u; j < many; j++) { let q = bones_disc(k + j * 16u, 16.0 * f32(many), 0.4) * bones.look.y * 0.5; s += select(1.0, 0.0, ray_blocked(o, normalize(l + t * q.x + u * q.y), far)); } s /= f32(many);
+   }
+-  textureStore(sun_out, g.xy, vec4f(mix(s, 1.0, smoothstep(0.9, 1.0, h.t / far)), depth, bones_gi_oct(n)));
++  textureStore(sun_out, g.xy, vec4f(mix(s, 1.0, smoothstep(0.9, 1.0, h.t / far)), depth, ray_oct(n)));
+ }
+ @compute @workgroup_size(8, 8) fn soften(@builtin(global_invocation_id) g: vec3u) {
+   let size = vec2i(textureDimensions(sun_in)); let at = vec2i(g.xy); if (any(at >= size)) { return; } let c = textureLoad(sun_in, at, 0); if (c.y == 0.0) { textureStore(sun_out, at, c); return; }
+-  let n = bones_gi_from_oct(c.zw); let near = (bones.vp * vec4f(bones.eye.xyz + towards(vec2f(at) + 0.5), 1.0)).w; let here = ahead(vec2f(at) + 0.5, c.y, near); let slack = bones_scale_at(c.y) * 0.002 + 0.002; var s = 0.0; var t = 0.0;
++  let n = ray_from_oct(c.zw); let near = (bones.vp * vec4f(bones.eye.xyz + towards(vec2f(at) + 0.5), 1.0)).w; let here = ahead(vec2f(at) + 0.5, c.y, near); let slack = bones_scale_at(c.y) * 0.002 + 0.002; var s = 0.0; var t = 0.0;
+   for (var y = -2; y <= 2; y++) { for (var x = -2; x <= 2; x++) {
+     let q = at + vec2i(x, y); if (any(q < vec2i(0)) || any(q >= size)) { continue; } let e = textureLoad(sun_in, q, 0); if (e.y == 0.0) { continue; }
+-    let off = dot(ahead(vec2f(q) + 0.5, e.y, near) - here, n); let w = select(1.0, 0.5, abs(x) == 2) * select(1.0, 0.5, abs(y) == 2) * saturate(1.5 - abs(off) / slack) * saturate(dot(bones_gi_from_oct(e.zw), n) * 4.0 - 2.5); s += e.x * w; t += w;
++    let off = dot(ahead(vec2f(q) + 0.5, e.y, near) - here, n); let w = select(1.0, 0.5, abs(x) == 2) * select(1.0, 0.5, abs(y) == 2) * saturate(1.5 - abs(off) / slack) * saturate(dot(ray_from_oct(e.zw), n) * 4.0 - 2.5); s += e.x * w; t += w;
+   } } textureStore(sun_out, at, vec4f(select(c.x, s / t, t > 0.0), c.yzw));
+ }
+ """
+@@ -205,12 +209,13 @@ fn piece(from: str, name: str) -> str {
+ 
+ test "the frame's shading still has the places where rays go in" {
+     let p = gfx.PRELUDE
+-    for name in ["fn bones_shadow(", "fn bones_sun_through(", "fn bones_reflection(", "fn bones_light(", "bones_shadow(world, flat_n)", "fn bones_gi_from_oct(", "fn bones_lamps(", "fn bones_sky_reflection("] { assert p.split(name).len() == 2 }
++    for name in ["fn bones_shadow(", "fn bones_sun_through(", "fn bones_reflection(", "fn bones_light(", "bones_shadow(world, flat_n)", "fn bones_lamps(", "fn bones_sky_reflection("] { assert p.split(name).len() == 2 }
+     let light = piece(p, "fn bones_light(")
+     assert light.contains(EYE) && light.contains("c += amb * open;") && light.contains("bones_lamps(")
+     let all = prelude(p, true)
+     assert all.split("fn bones_shadow(").len() == 2 && all.split("fn bones_reflection(").len() == 2 && all.split("fn bones_ray_light(").len() == 2
+     assert !piece(all, "fn bones_ray_light(").contains("bones.eye")
+     let plain = prelude(p, false)
++    for part in [TRACE, MIRROR, SUN, POSE] { assert !part.contains("bones_gi_") || part.split("bones_gi_").len() == 2 && part.contains("Copies of bones_gi_*") }
+     assert plain.split("fn bones_shadow(").len() == 2 && plain.split("fn bones_reflection(").len() == 2 && !plain.contains("ray_seen")
+ }
+diff --git a/engine/rhi/host.blood b/engine/rhi/host.blood
+index 0870853..9fa6d1d 100644
+--- a/engine/rhi/host.blood
++++ b/engine/rhi/host.blood
+@@ -31,6 +31,8 @@ pub extern service Host {
+     fn ready(pipeline: u32) -> u32 = "bones_gpu_ready";
+     fn dress(wgsl: [u8]) = "bones_gpu_dress";
+     fn single(on: u32) -> u32 = "bones_gpu_single";
++    /// See `between`; without words it only tells whether it can.
++    fn between(words: [u32]) -> u32 = "bones_gpu_between";
+     /// See `aside`.
+     fn aside(words: [u32]) -> u32 = "bones_gpu_aside";
+     fn layout(entries: [u32]) -> u32 = "bones_gpu_layout";
+diff --git a/engine/rhi/native/between_apple.m b/engine/rhi/native/between_apple.m
+new file mode 100644
+index 0000000..b445b49
+--- /dev/null
++++ b/engine/rhi/native/between_apple.m
+@@ -0,0 +1,33 @@
++// Pictures between two that were drawn, by MetalFX (macOS 26 and an Apple chip that has it). See bones_gpu_between in gpu.c. Compiled with ARC.
++#import <Metal/Metal.h>
++#import <MetalFX/MetalFX.h>
++#include <stdatomic.h>
++#include <stdint.h>
++#include <stdlib.h>
++
++static _Atomic float last_ms; static float spent[4096]; static _Atomic uint32_t spentn;
++static int by_size(const void *a, const void *b) { float x = *(const float *)a, y = *(const float *)b; return (x > y) - (x < y); }
++int bones_between_can(void *device) {
++  if (@available(macOS 26.0, *)) return [MTLFXFrameInterpolatorDescriptor supportsDevice:(__bridge id<MTLDevice>)device];
++  return 0; }
++float bones_between_ms(void) { return last_ms; }
++// Sorts what was measured, so only for the end of a run.
++float bones_between_middle(void) { uint32_t n = spentn < 4096 ? spentn : 4096; if (!n) return 0; qsort(spent, n, 4, by_size); return spent[n / 2]; }
++// Textures: this picture and the one before it without the interface, depth (near / z), motion (from here to there, in parts of the picture), this picture with the interface, the result.
++// `lens`: seconds between the two, near, vertical field of view in degrees, width by height. 0 when it cannot.
++int bones_between_encode(void *buffer, void *const tex[6], const float lens[4], int reset) { @autoreleasepool {
++  if (@available(macOS 26.0, *)) {
++    static id<MTLFXFrameInterpolator> f; id<MTLCommandBuffer> b = (__bridge id<MTLCommandBuffer>)buffer; id<MTLTexture> t[6]; for (int i = 0; i < 6; i++) t[i] = (__bridge id<MTLTexture>)tex[i];
++    if (!f || f.outputWidth != t[5].width || f.outputHeight != t[5].height || f.inputWidth != t[2].width || f.inputHeight != t[2].height) {
++      MTLFXFrameInterpolatorDescriptor *d = [MTLFXFrameInterpolatorDescriptor new]; d.colorTextureFormat = t[0].pixelFormat; d.uiTextureFormat = t[4].pixelFormat; d.outputTextureFormat = t[5].pixelFormat; d.depthTextureFormat = t[2].pixelFormat; d.motionTextureFormat = t[3].pixelFormat;
++      d.inputWidth = t[2].width; d.inputHeight = t[2].height; d.outputWidth = t[5].width; d.outputHeight = t[5].height; f = [d newFrameInterpolatorWithDevice:b.device]; if (!f) return 0; reset = 1; }
++    // Without the picture that has the interface, texts vanish from what is made. With it, an edge that leaves a background of exactly black comes half a step late.
++    f.colorTexture = t[0]; f.prevColorTexture = t[1]; f.depthTexture = t[2]; f.motionTexture = t[3]; f.uiTexture = t[4]; f.uiTextureComposited = YES; f.outputTexture = t[5];
++    f.motionVectorScaleX = t[3].width; f.motionVectorScaleY = t[3].height; f.depthReversed = YES; f.shouldResetHistory = reset;
++    f.deltaTime = lens[0]; f.nearPlane = lens[1]; f.farPlane = 10000; f.fieldOfView = lens[2]; f.aspectRatio = lens[3];
++    [f encodeToCommandBuffer:b];
++    // wgpu's command buffers do not keep what they use, so this does until the card is through.
++    NSArray *kept = @[ f, t[0], t[1], t[2], t[3], t[4], t[5] ];
++    [b addCompletedHandler:^(id<MTLCommandBuffer> c) { (void)kept; float ms = (float)((c.GPUEndTime - c.GPUStartTime) * 1000); last_ms = ms; spent[spentn++ % 4096] = ms; }];
++    return 1; }
++  return 0; } }
+diff --git a/engine/rhi/native/gpu.c b/engine/rhi/native/gpu.c
+index c15d671..81e8eb2 100644
+--- a/engine/rhi/native/gpu.c
++++ b/engine/rhi/native/gpu.c
+@@ -236,27 +236,52 @@ static void count_objects(void) { static uint32_t every = ~0u; if (every == ~0u)
+   for (int i = BUF; i <= TLAS; i++) k += (size_t)snprintf(o + k, sizeof o - k, " %s %u", name[i], T[i].n ? T[i].n - 1 - T[i].nf : 0); fprintf(stderr, "[bones] frame %u:%s\n", presents, o); }
+ // BONES_LOSE=60 takes the GPU away after the 60th frame, as a driver reset or a pulled cable does.
+ static int losing(void) { static uint32_t at = ~0u; if (at == ~0u) { const char *e = getenv("BONES_LOSE"); at = e ? (uint32_t)atoi(e) : 0; } if (!at || presents != at) return 0; wgpuDeviceDestroy(D); wgpuDevicePoll(D, 0, NULL); return 1; }
+-static void paint(WGPUCommandEncoder e, WGPUTexture to) {
++static void paint(WGPUCommandEncoder e, WGPUTexture to, WGPUTextureView from) {
+   static const char t[] = "@group(0) @binding(0) var t: texture_2d<f32>; @vertex fn v(@builtin(vertex_index) i: u32) -> @builtin(position) vec4f { return vec4f(f32(i & 1u) * 4.0 - 1.0, f32(i >> 1u) * 4.0 - 1.0, 0.0, 1.0); }"
+     " @fragment fn f(@builtin(position) p: vec4f) -> @location(0) vec4f { return vec4f(textureLoad(t, vec2i(p.xy), 0).rgb, 1.0); }";
+-  static WGPURenderPipeline p; static WGPUBindGroup g; static WGPUTextureView of; WGPUTextureView from = ((TexRec *)T[TEX].p[1])->v;
++  static WGPURenderPipeline p; static WGPUBindGroup g; static WGPUTextureView of;
+   if (!p) { WGPUShaderSourceWGSL w = { .chain = { .sType = WGPUSType_ShaderSourceWGSL }, .code = sv(t, sizeof t - 1) }; WGPUShaderModuleDescriptor m = { .nextInChain = &w.chain }; WGPUShaderModule s = wgpuDeviceCreateShaderModule(D, &m);
+     WGPUColorTargetState c = { .format = SF, .writeMask = WGPUColorWriteMask_All }; WGPUFragmentState f = { .module = s, .entryPoint = sv("f", 1), .targetCount = 1, .targets = &c };
+     WGPURenderPipelineDescriptor d = { .vertex = { .module = s, .entryPoint = sv("v", 1) }, .primitive = { .topology = WGPUPrimitiveTopology_TriangleList }, .multisample = { .count = 1, .mask = ~0u }, .fragment = &f }; p = wgpuDeviceCreateRenderPipeline(D, &d); wgpuShaderModuleRelease(s); }
+   if (of != from) { if (g) wgpuBindGroupRelease(g); WGPUBindGroupLayout l = wgpuRenderPipelineGetBindGroupLayout(p, 0); WGPUBindGroupEntry b = { .binding = 0, .textureView = from }; WGPUBindGroupDescriptor d = { .layout = l, .entryCount = 1, .entries = &b }; g = wgpuDeviceCreateBindGroup(D, &d); wgpuBindGroupLayoutRelease(l); of = from; }
+   WGPUTextureView v = wgpuTextureCreateView(to, NULL); WGPURenderPassColorAttachment c = { .view = v, .depthSlice = WGPU_DEPTH_SLICE_UNDEFINED, .loadOp = WGPULoadOp_Clear, .storeOp = WGPUStoreOp_Store }; WGPURenderPassDescriptor d = { .colorAttachmentCount = 1, .colorAttachments = &c };
+   WGPURenderPassEncoder r = wgpuCommandEncoderBeginRenderPass(e, &d); wgpuRenderPassEncoderSetPipeline(r, p); wgpuRenderPassEncoderSetBindGroup(r, 0, g, 0, NULL); wgpuRenderPassEncoderDraw(r, 3, 1, 0, 0); wgpuRenderPassEncoderEnd(r); wgpuRenderPassEncoderRelease(r); wgpuTextureViewRelease(v); }
+-// Puts the finished picture into the window's row, which moves on by one with every beat of the screen. 0 when there is no place for it now.
+-static int show(void) { WGPUSurfaceTexture st = { 0 }; wgpuSurfaceGetCurrentTexture(S, &st);
++uint32_t bones_gpu_texture(const uint32_t *d, size_t n); void bones_gpu_destroy(uint32_t k, uint32_t id);
++// Pictures between two that were drawn. macOS on a computer only: the library with this door is not built for phones.
++#if defined(__APPLE__) && defined(RAYS)
++int bones_between_can(void *device); int bones_between_encode(void *buffer, void *const tex[6], const float lens[4], int reset); float bones_between_ms(void); float bones_between_middle(void);
++static uint32_t half, halfw, halfh, given[9]; static int wanted, went;
++uint32_t bones_gpu_between(const uint32_t *w, size_t n) { if (!D || lost || !bones_between_can(wgpuDeviceGetNativeMetalDevice(D))) return 0; if (!n) return 1; SHORT(n, 9, "between");
++  for (int i = 0; i < 4; i++) if (!get(TEX, w[i])) return 0;
++  if (!half || halfw != W || halfh != H) { if (half) bones_gpu_destroy(TEX, half); halfw = W; halfh = H; went = 0; const uint32_t d[] = { 2, W, H, 1, 1, 1, 5, 1 | 4 | 16 }; half = bones_gpu_texture(d, 8); if (!half) return 0;
++    // wgpu clears what it never saw drawn when it is first read, and it sees nothing of MetalFX.
++    WGPUCommandEncoder e = wgpuDeviceCreateCommandEncoder(D, NULL); TexRec *to = get(TEX, half); if (!to->v) to->v = wgpuTextureCreateView(to->t, NULL); WGPURenderPassColorAttachment c = { .view = to->v, .depthSlice = WGPU_DEPTH_SLICE_UNDEFINED, .loadOp = WGPULoadOp_Clear, .storeOp = WGPUStoreOp_Store }; WGPURenderPassDescriptor r = { .colorAttachmentCount = 1, .colorAttachments = &c };
++    WGPURenderPassEncoder p = wgpuCommandEncoderBeginRenderPass(e, &r); wgpuRenderPassEncoderEnd(p); wgpuRenderPassEncoderRelease(p); WGPUCommandBuffer b = wgpuCommandEncoderFinish(e, NULL); wgpuQueueSubmit(Q, 1, &b); wgpuCommandBufferRelease(b); wgpuCommandEncoderRelease(e); }
++  memcpy(given, w, sizeof given); wanted = 1; return half; }
++// The picture between, if this frame given for one and it stands long enough to give half of its time away. NULL otherwise.
++static TexRec *between(uint32_t beats) { int go = wanted && (!S || beats > 1), had = went; wanted = went = 0; if (!go || halfw != W || halfh != H || !alive(TEX, half)) return NULL; void *t[6];
++  for (int i = 0; i < 4; i++) { TexRec *r = alive(TEX, given[i]) ? get(TEX, given[i]) : NULL; if (!r) return NULL; t[i] = wgpuTextureGetNativeMetalTexture(r->t); }
++  TexRec *to = get(TEX, half); t[4] = wgpuTextureGetNativeMetalTexture(((TexRec *)T[TEX].p[1])->t); t[5] = wgpuTextureGetNativeMetalTexture(to->t); const float lens[] = { F(given[5]), F(given[6]), F(given[7]), F(given[8]) }; const int cut = given[4] || !had;
++  WGPUCommandEncoder e = wgpuDeviceCreateCommandEncoder(D, NULL); void *raw = wgpuCommandEncoderGetNativeMetalCommandBuffer(e); went = raw && bones_between_encode(raw, t, lens, cut);
++  WGPUCommandBuffer c = wgpuCommandEncoderFinish(e, NULL); wgpuQueueSubmit(Q, 1, &c); wgpuCommandBufferRelease(c); wgpuCommandEncoderRelease(e);
++  return went && !cut ? to : NULL; }
++#else
++uint32_t bones_gpu_between(const uint32_t *w, size_t n) { (void)w; (void)n; return 0; }
++static TexRec *between(uint32_t beats) { (void)beats; return NULL; }
++static float bones_between_ms(void) { return 0; } static float bones_between_middle(void) { return 0; }
++#endif
++// Puts a picture into the window's row, which moves on by one with every beat of the screen. 0 when there is no place for it now.
++static int show(TexRec *r) { WGPUSurfaceTexture st = { 0 }; wgpuSurfaceGetCurrentTexture(S, &st);
+     if (st.status == WGPUSurfaceGetCurrentTextureStatus_SuccessOptimal || st.status == WGPUSurfaceGetCurrentTextureStatus_SuccessSuboptimal) {
+-      WGPUCommandEncoder e = wgpuDeviceCreateCommandEncoder(D, NULL); WGPUTexelCopyTextureInfo a = { .texture = ((TexRec *)T[TEX].p[1])->t }, b = { .texture = st.texture }; WGPUExtent3D x = { W, H, 1 };
+-      if (painted) paint(e, st.texture); else wgpuCommandEncoderCopyTextureToTexture(e, &a, &b, &x); WGPUCommandBuffer c = wgpuCommandEncoderFinish(e, NULL); wgpuQueueSubmit(Q, 1, &c); wgpuCommandBufferRelease(c); wgpuCommandEncoderRelease(e); wgpuSurfacePresent(S); wgpuTextureRelease(st.texture); return 1; }
++      WGPUCommandEncoder e = wgpuDeviceCreateCommandEncoder(D, NULL); WGPUTexelCopyTextureInfo a = { .texture = r->t }, b = { .texture = st.texture }; WGPUExtent3D x = { W, H, 1 };
++      if (painted) paint(e, st.texture, r->v); else wgpuCommandEncoderCopyTextureToTexture(e, &a, &b, &x); WGPUCommandBuffer c = wgpuCommandEncoderFinish(e, NULL); wgpuQueueSubmit(Q, 1, &c); wgpuCommandBufferRelease(c); wgpuCommandEncoderRelease(e); wgpuSurfacePresent(S); wgpuTextureRelease(st.texture); return 1; }
+     if (st.texture) wgpuTextureRelease(st.texture);
+     if (st.status != WGPUSurfaceGetCurrentTextureStatus_Timeout) config_surface();
+     return 0; }
+ // `beats`: so many beats of the screen it stands (see bones_plat_pace).
+ static void make_rest(void);
+-void bones_gpu_present(uint32_t beats) { if (!D || lost) return; make_rest(); if (!drawn) bones_link_start(compiled, drawn = 1); presents++; if (losing()) return; count_objects(); read_timers(); if (S) while (show() && beats-- > 1) { }
++void bones_gpu_present(uint32_t beats) { if (!D || lost) return; make_rest(); if (!drawn) bones_link_start(compiled, drawn = 1); presents++; if (losing()) return; count_objects(); read_timers(); TexRec *mid = between(beats); if (S && mid) for (uint32_t k = beats / 2; k && show(mid); k--) beats--;
++  if (S) while (show(T[TEX].p[1]) && beats-- > 1) { }
+   // Without a window nothing paces the game: wait now and then, or a gigabyte of unfinished frames piles up.
+   // BONES_SYNC=1 and BONES_TIMES=1 wait after every picture: one at a time, so that a timer slot holds nothing of its neighbours.
+   static unsigned k; static int sync = -1; if (sync < 0) { const char *e = getenv("BONES_SYNC"); sync = watch || (e && *e == '1'); } mark(); poll_gpu(!S && (sync || ++k % 4 == 0)); }
+@@ -509,7 +534,7 @@ static void keep_own(const uint64_t *t, double ns) { int o[ALL], n = 0; uint64_t
+   for (int k = 0; k < n; k++) { int i = o[k]; uint64_t a = t[i * 32], b = t[i * 32 + 1], from = a > end ? a : end; if (seenn[i] % 1024 == 0) own[i] = realloc(own[i], (seenn[i] + 1024) * 4); own[i][seenn[i]] = (float)((double)(b - from) * ns / 1e6); end = b; } }
+ static void keep_times(const uint64_t *t, double ns) { keep_own(t, ns); int n = 0; for (int i = 0; i < ALL; i++) if ((i < 64 ? nowp >> i & 1 : (uint32_t)(i - 64) < extrap) && t[i * 32 + 1] > t[i * 32]) { keep_time(i, (float)((double)(t[i * 32 + 1] - t[i * 32]) * ns / 1e6)); n = 1; } if (n) { keep_time(ALL, ms[64]); framesn++; } }
+ static void print_times(void) { double sum = 0; int rare = 0; fprintf(stderr, "gpu ms   least  middle   share of frames, own\n"); for (int k = 0; k <= ALL; k++) { uint32_t n = seenn[k]; if (!n) continue; qsort(seen[k], n, 4, by_size); double least = seen[k][n / 50], part = (double)n / framesn; if (k < ALL && part < 0.1) { rare++; continue; } if (k < ALL) sum += least * part;
+-    if (k < 64) fprintf(stderr, "slot %2d ", k + 1); else if (k < ALL) fprintf(stderr, "other %d ", k - 63); else fprintf(stderr, "any pass "); fprintf(stderr, "%6.2f  %6.2f  %.2f", least, seen[k][n / 2], part); if (k < ALL) { qsort(own[k], n, 4, by_size); fprintf(stderr, "  %6.2f\n", own[k][n / 2]); } else fprintf(stderr, "\n"); } fprintf(stderr, "sum of least times share %.2f; %d passes ran in fewer than a tenth of the frames\n", sum, rare); }
++    if (k < 64) fprintf(stderr, "slot %2d ", k + 1); else if (k < ALL) fprintf(stderr, "other %d ", k - 63); else fprintf(stderr, "any pass "); fprintf(stderr, "%6.2f  %6.2f  %.2f", least, seen[k][n / 2], part); if (k < ALL) { qsort(own[k], n, 4, by_size); fprintf(stderr, "  %6.2f\n", own[k][n / 2]); } else fprintf(stderr, "\n"); } fprintf(stderr, "sum of least times share %.2f; %d passes ran in fewer than a tenth of the frames\n", sum, rare); if (bones_between_middle() > 0) fprintf(stderr, "between two pictures: middle %.2f\n", bones_between_middle()); }
+ static void on_q(WGPUMapAsyncStatus s, WGPUStringView m, void *u, void *v) { if (s == WGPUMapAsyncStatus_Success && !lost) { const uint64_t *t = wgpuBufferGetConstMappedRange(qmap, 0, slots * 256); double ns = wgpuQueueGetTimestampPeriod(Q);
+   for (int i = 0; i < 64; i++) if (qpend >> i & 1 && t[i * 32 + 1] >= t[i * 32]) ms[i] = (float)((double)(t[i * 32 + 1] - t[i * 32]) * ns / 1e6);
+   ms[64] = (float)((double)busy(t) * ns / 1e6); if (watch) keep_times(t, ns); wgpuBufferUnmap(qmap); } qstate = 0; }
+@@ -565,7 +590,7 @@ int32_t bones_gpu_submit(const uint32_t *c, size_t n) { if (!D || lost) return -
+   if (errcount != e0) { wgpuCommandBufferRelease(b); UNDO; return -1; } // sending it would end the program
+   wgpuQueueSubmit(Q, 1, &b); wgpuCommandBufferRelease(b); return errcount == e0 ? 0 : -1;
+ bad: UNDO; bones_fail("submit: command %u at word %zu of %zu is cut short, out of place or names something that is gone", op, at, n); if (R) { wgpuRenderPassEncoderEnd(R); wgpuRenderPassEncoderRelease(R); } if (C) { wgpuComputePassEncoderEnd(C); wgpuComputePassEncoderRelease(C); } wgpuCommandEncoderRelease(E); return -1; }
+-uint32_t bones_gpu_timings(float *o, size_t n) { if (D && !lost && !presents) { read_timers(); wgpuDevicePoll(D, 0, NULL); } for (size_t i = 0; i < n && i < 65; i++) o[i] = ms[i]; return has_ts; }
++uint32_t bones_gpu_timings(float *o, size_t n) { if (D && !lost && !presents) { read_timers(); wgpuDevicePoll(D, 0, NULL); } for (size_t i = 0; i < n && i < 65; i++) o[i] = ms[i]; if (n > 64 && o[64] > 0) o[64] += bones_between_ms(); return has_ts; }
+ 
+ static void on_read(WGPUMapAsyncStatus s, WGPUStringView m, void *u, void *v) { ((Read *)u)->done = s == WGPUMapAsyncStatus_Success ? 1 : -1; }
+ uint32_t bones_gpu_read(uint32_t buf, uint32_t off, uint32_t size) { WGPUBuffer s = get(BUF, buf); if (!s) return 0; int i = 1; while (i < 256 && reads[i].b) i++; if (i == 256) { bones_fail("read: 255 reads in flight"); return 0; }
+diff --git a/engine/rhi/native/rays/probe.c b/engine/rhi/native/rays/probe.c
+index 4c593d5..5ad7ecc 100644
+--- a/engine/rhi/native/rays/probe.c
++++ b/engine/rhi/native/rays/probe.c
+@@ -16,7 +16,7 @@ int main(void) {
+   WGPUBuffer ib = wgpuDeviceCreateBuffer(D, &(WGPUBufferDescriptor){ .size = sizeof ix, .usage = WGPUBufferUsage_CopyDst | WGPUBufferUsage_Index | WGPUBufferUsage_BlasInput }); wgpuQueueWriteBuffer(Q, ib, 0, ix, sizeof ix);
+   WGPUBuffer out = wgpuDeviceCreateBuffer(D, &(WGPUBufferDescriptor){ .size = 48, .usage = WGPUBufferUsage_Storage | WGPUBufferUsage_CopySrc }), map = wgpuDeviceCreateBuffer(D, &(WGPUBufferDescriptor){ .size = 48, .usage = WGPUBufferUsage_MapRead | WGPUBufferUsage_CopyDst });
+   WGPUBlas bl = wgpuDeviceCreateBlas(D, &(WGPUBlasDescriptor){ .vertexCount = 3, .indexCount = 3, .opaque = 1 }); WGPUTlas tl = wgpuDeviceCreateTlas(D, 2);
+-  const char *w = "enable wgpu_ray_query; @group(0) @binding(0) var a: acceleration_structure; @group(0) @binding(1) var<storage, read_write> o: array<vec4f, 3>;\n@compute @workgroup_size(3) fn main(@builtin(local_invocation_index) i: u32) { var q: ray_query; rayQueryInitialize(&q, a, RayDesc(0u, 0xffu, 0.0, 100.0, vec3f(f32(i) * 10.0, 0.0, 5.0), vec3f(0.0, 0.0, -1.0))); while (rayQueryProceed(&q)) {} let h = rayQueryGetCommittedIntersection(&q); o[i] = vec4f(f32(h.kind), select(-1.0, h.t, h.kind != 0u), f32(h.instance_custom_data), h.barycentrics.x); }";
++  const char *w = "enable wgpu_ray_query; @group(0) @binding(0) var a: acceleration_structure; @group(0) @binding(1) var<storage, read_write> o: array<vec4f, 3>;\n@compute @workgroup_size(3) fn main(@builtin(local_invocation_index) i: u32) { var q: ray_query; rayQueryInitialize(&q, a, RayDesc(0u, 0xffu, 0.0, 100.0, vec3f(f32(i) * 10.0, 0.0, 5.0), vec3f(0.0, 0.0, -1.0))); rayQueryProceed(&q); let h = rayQueryGetCommittedIntersection(&q); o[i] = vec4f(f32(h.kind), select(-1.0, h.t, h.kind != 0u), f32(h.instance_custom_data), h.barycentrics.x); }";
+   WGPUShaderSourceWGSL s = { .chain = { .sType = WGPUSType_ShaderSourceWGSL }, .code = { w, strlen(w) } }; WGPUShaderModule m = wgpuDeviceCreateShaderModule(D, &(WGPUShaderModuleDescriptor){ .nextInChain = &s.chain });
+   WGPUBindGroupLayoutEntryTlas lt = { { .sType = WGPUSType_BindGroupLayoutEntryTlas } }; WGPUBindGroupLayoutEntry le[] = { { .nextInChain = &lt.chain, .binding = 0, .visibility = WGPUShaderStage_Compute }, { .binding = 1, .visibility = WGPUShaderStage_Compute, .buffer = { .type = WGPUBufferBindingType_Storage } } };
+   WGPUBindGroupLayout l = wgpuDeviceCreateBindGroupLayout(D, &(WGPUBindGroupLayoutDescriptor){ .entryCount = 2, .entries = le });
+diff --git a/engine/rhi/native/rays/wgpu-native.patch b/engine/rhi/native/rays/wgpu-native.patch
+index d56da89..d390e26 100644
+--- a/engine/rhi/native/rays/wgpu-native.patch
++++ b/engine/rhi/native/rays/wgpu-native.patch
+@@ -1,9 +1,9 @@
+ diff --git a/ffi/wgpu_rays.h b/ffi/wgpu_rays.h
+ new file mode 100644
+-index 0000000..f19403d
++index 0000000..e7e7505
+ --- /dev/null
+ +++ b/ffi/wgpu_rays.h
+-@@ -0,0 +1,29 @@
++@@ -0,0 +1,31 @@
+ +// Acceleration structures: an addition to wgpu-native, not part of its releases. Implemented in src/rays.rs.
+ +// Needs WGPUNativeFeature_RayQuery, which this build lets a device ask for. In WGSL: `enable wgpu_ray_query;`.
+ +#ifndef WGPU_RAYS_H_
+@@ -29,6 +29,8 @@ index 0000000..f19403d
+ +void wgpuTlasRelease(WGPUTlas tlas);
+ +// Outside passes. Bottom structures first, then the top one unless `tlas` is NULL.
+ +void wgpuCommandEncoderBuildAccelerationStructures(WGPUCommandEncoder encoder, size_t buildCount, WGPUBlasBuild const *builds, WGPUTlas tlas, size_t instanceCount, WGPUTlasInstance const *instances);
+++// The id<MTLCommandBuffer> behind a fresh encoder, for work that WebGPU does not know, such as MetalFX. NULL without Metal. Record nothing else into that encoder.
+++void *wgpuCommandEncoderGetNativeMetalCommandBuffer(WGPUCommandEncoder encoder);
+ +#ifdef __cplusplus
+ +}
+ +#endif
+@@ -145,10 +147,10 @@ index ba92673..fbd158e 100644
+          .collect::<Vec<_>>();
+ diff --git a/src/rays.rs b/src/rays.rs
+ new file mode 100644
+-index 0000000..6abb001
++index 0000000..b50e1ef
+ --- /dev/null
+ +++ b/src/rays.rs
+-@@ -0,0 +1,212 @@
++@@ -0,0 +1,235 @@
+ +//! Acceleration structures for C, over what wgpu-core already has. Declared in wgpu_rays.h; keep both in step.
+ +#![allow(non_upper_case_globals)]
+ +use crate::{handle_error, native, Context, ErrorSink};
+@@ -361,3 +363,26 @@ index 0000000..6abb001
+ +        );
+ +    }
+ +}
+++
+++#[no_mangle]
+++pub unsafe extern "C" fn wgpuCommandEncoderGetNativeMetalCommandBuffer(
+++    encoder: native::WGPUCommandEncoder,
+++) -> *mut std::ffi::c_void {
+++    #[cfg(all(any(target_os = "ios", target_os = "macos"), feature = "metal"))]
+++    {
+++        let encoder = encoder.as_ref().expect("invalid command encoder");
+++        encoder
+++            .context
+++            .command_encoder_as_hal_mut::<hal::api::Metal, _, _>(encoder.id, |raw| {
+++                raw.and_then(|e| e.raw_command_buffer())
+++                    .map_or(std::ptr::null_mut(), |b| {
+++                        b as *const _ as *const std::ffi::c_void as *mut _
+++                    })
+++            })
+++    }
+++    #[cfg(not(all(any(target_os = "ios", target_os = "macos"), feature = "metal")))]
+++    {
+++        let _ = encoder;
+++        std::ptr::null_mut()
+++    }
+++}
+diff --git a/engine/rhi/native/test/between_test.m b/engine/rhi/native/test/between_test.m
+new file mode 100644
+index 0000000..e34d12d
+--- /dev/null
++++ b/engine/rhi/native/test/between_test.m
+@@ -0,0 +1,27 @@
++// Presents through gpu.c into a CAMetalLayer that no window shows, and looks at what each drawable got: tools/test-between.sh builds and runs it.
++#import <Metal/Metal.h>
++#import <QuartzCore/QuartzCore.h>
++#import <objc/runtime.h>
++#include "../gpu.c"
++static NSMutableArray *got; static IMP was;
++static id next(id self, SEL s) { id<CAMetalDrawable> d = ((id (*)(id, SEL))was)(self, s); if (d) [got addObject:d.texture]; return d; }
++static int red(id<MTLTexture> t, id<MTLCommandQueue> q) { id<MTLBuffer> b = [t.device newBufferWithLength:2560 options:0]; id<MTLCommandBuffer> c = [q commandBuffer]; id<MTLBlitCommandEncoder> e = [c blitCommandEncoder];
++  [e copyFromTexture:t sourceSlice:0 sourceLevel:0 sourceOrigin:MTLOriginMake(0, 180, 0) sourceSize:MTLSizeMake(640, 1, 1) toBuffer:b destinationOffset:0 destinationBytesPerRow:2560 destinationBytesPerImage:2560]; [e endEncoding]; [c commit]; [c waitUntilCompleted]; double a = 0, n = 0; for (int i = 0; i < 640; i++) { double v = ((uint8_t *)b.contents)[i * 4 + 2]; a += v * i; n += v; } return (int)(a / n + 0.5); }
++int main(void) { @autoreleasepool { got = [NSMutableArray new]; Method m = class_getInstanceMethod(CAMetalLayer.class, @selector(nextDrawable)); was = method_setImplementation(m, (IMP)next);
++  CAMetalLayer *l = [CAMetalLayer layer]; l.drawableSize = CGSizeMake(640, 360); const uint32_t w = 640, h = 360;
++  int r = open_card(1, NULL, (__bridge void *)l, w, h); if (r) { printf("open %d\n", r); return 1; }
++  uint32_t col[2], c0[] = { 2, w, h, 1, 1, 1, 5, 2 | 4 }, z[] = { 2, w, h, 1, 1, 1, 20, 4 | 16 }, mo[] = { 2, w, h, 1, 1, 1, 8, 4 | 16 }; col[0] = bones_gpu_texture(c0, 8); col[1] = bones_gpu_texture(c0, 8); uint32_t d = bones_gpu_texture(z, 8), v = bones_gpu_texture(mo, 8);
++  id<MTLCommandQueue> q = [(__bridge id<MTLDevice>)wgpuDeviceGetNativeMetalDevice(D) newCommandQueue]; uint8_t *px = malloc(w * h * 4);
++  const uint32_t beats[] = { 2, 2, 2, 2, 2, 2, 2, 2, 1, 2, 2, 2, 2, 2, 4 }; int bad = 0, warm = 0;
++  for (int i = 0; i < 15; i++) { @autoreleasepool { [got removeAllObjects]; for (uint32_t k = 0; k < w * h; k++) { px[k * 4] = px[k * 4 + 1] = 0; px[k * 4 + 2] = (int)(k % w) >= 100 + 30 * i && (int)(k % w) < 161 + 30 * i ? 255 : 0; px[k * 4 + 3] = 255; px[k * 4] = (k * 7919 + (k % w - 30 * i) * 31) % 97; }
++    for (int k = 0; k < 2; k++) wgpuQueueWriteTexture(Q, &(WGPUTexelCopyTextureInfo){ .texture = ((TexRec *)get(TEX, k ? 1 : col[i & 1]))->t }, px, w * h * 4, &(WGPUTexelCopyBufferLayout){ .bytesPerRow = w * 4, .rowsPerImage = h }, &(WGPUExtent3D){ w, h, 1 });
++    WGPUCommandEncoder e = wgpuDeviceCreateCommandEncoder(D, NULL); WGPUTextureView dv = view(d | 0x80000000u), mv = view(v | 0x80000000u); WGPURenderPassColorAttachment c = { .view = mv, .depthSlice = WGPU_DEPTH_SLICE_UNDEFINED, .loadOp = WGPULoadOp_Clear, .storeOp = WGPUStoreOp_Store, .clearValue = { -30.0 / 640, 0, 0, 0 } };
++    WGPURenderPassDepthStencilAttachment ds = { .view = dv, .depthLoadOp = WGPULoadOp_Clear, .depthStoreOp = WGPUStoreOp_Store, .depthClearValue = 0.02f }; WGPURenderPassEncoder p = wgpuCommandEncoderBeginRenderPass(e, &(WGPURenderPassDescriptor){ .colorAttachmentCount = 1, .colorAttachments = &c, .depthStencilAttachment = &ds });
++    wgpuRenderPassEncoderEnd(p); WGPUCommandBuffer b = wgpuCommandEncoderFinish(e, NULL); wgpuQueueSubmit(Q, 1, &b);
++    float f[] = { 1 / 60.f, 0.1f, 50, 16 / 9.f }; uint32_t ask[9] = { col[i & 1], col[1 - (i & 1)], d, v, i == 0 }; memcpy(ask + 5, f, 16); if (!bones_gpu_between(ask, 9)) { puts("no between"); return 1; }
++    bones_gpu_present(beats[i]); poll_gpu(1);
++    int want = 130 + 30 * i, n = (int)got.count; printf("picture %d (bar at %d), %u beats:", i, want, beats[i]); for (id<MTLTexture> t in got) printf(" %d", red(t, q)); puts("");
++    // After a start or a gap MetalFX needs two or three pictures; until then it gives the drawn one twice. The others give away the first half of their beats.
++    warm = beats[i] > 1 ? warm + 1 : 0; int gen = warm > 3; if (n != (int)beats[i]) bad++; // A layer has three drawables: of four beats the first is overwritten by now.
++    if (beats[i] < 3 && warm != 3) for (int k = 0; k < n; k++) { int x = red(got[k], q), half = gen && k < n / 2; if (half ? !(abs(x - want + 15) < 4) : x != want) bad++; } } }
++  printf("errors %u, wrong %d\n", errcount, bad); return bad || errcount; } }
+diff --git a/engine/rhi/package.blood b/engine/rhi/package.blood
+index b99f1b1..3b52134 100644
+--- a/engine/rhi/package.blood
++++ b/engine/rhi/package.blood
+@@ -6,12 +6,12 @@ Package {
+     ffi: Ffi {
+         symbols: ["bones_gpu_*", "bones_plat_log", "bones_plat_font_open", "bones_plat_font_size", "bones_plat_font_part", "bones_plat_font_close", "bones_plat_font_ink", "bones_plat_font_png", "bones_plat_clip_set", "bones_plat_typing_at"]
+         macos: Link {
+-            c_sources: ["native/gpu.c", "native/film.c", "native/film_apple.m"]
++            c_sources: ["native/gpu.c", "native/film.c", "native/film_apple.m", "native/between_apple.m"]
+             include_dirs: ["native", "third_party/wgpu/macos-arm64/include"]
+             c_flags: ["-std=c17", "-O2", "-fobjc-arc", "-Wno-unused-parameter"]
+             lib_dirs: ["third_party/wgpu/macos-arm64/lib"]
+             libs: ["wgpu_native"]
+-            frameworks: ["Metal", "QuartzCore", "Foundation", "CoreFoundation", "CoreGraphics", "AVFoundation", "CoreMedia", "CoreVideo"]
++            frameworks: ["Metal", "MetalFX", "QuartzCore", "Foundation", "CoreFoundation", "CoreGraphics", "AVFoundation", "CoreMedia", "CoreVideo"]
+         }
+         linux: Link {
+             c_sources: ["native/gpu.c", "native/film.c", "native/webm.c", "native/gstreamer.c"]
+diff --git a/engine/rhi/rhi.blood b/engine/rhi/rhi.blood
+index dfbfe39..ff27a96 100644
+--- a/engine/rhi/rhi.blood
++++ b/engine/rhi/rhi.blood
+@@ -503,6 +503,13 @@ pub fn destroy_pipeline(p: Pipeline) needs { Host } { Host.destroy(8, p.id) }
+ }
+ /// Whether textures of this format can be made here.
+ pub fn Caps.holds(c: Caps, f: Format) -> bool { if f.code < 40 { true } else if f.code < 49 { c.bc } else if f.code < 55 { c.astc } else { c.etc2 } }
++/// What a picture between the last two is made of. `now` and `before` are BGRA8 and as large as the screen, without the interface; `depth` (near / z) is DEPTH32F and
++/// `motion` RG16F, from this picture to the one before in parts of its size, both as large as the scene.
++@derive(Copy) pub struct Between { pub now: Texture, pub before: Texture, pub depth: Texture, pub motion: Texture, pub cut: bool = false, pub dt: f32, pub near: f32, pub fov: f32, pub aspect: f32 }
++/// Whether `between` does anything here: only natively on macOS 26 and later, with the library of tools/build-wgpu-rays.sh.
++pub fn can_between() -> bool needs { Host } { Host.between([]) != 0 }
++/// Asks that the next present first shows a generated picture, for the first half of the beats that this one stands. `fov` is vertical, in degrees. The texture holds it afterwards.
++pub fn between(b: Between) -> Texture needs { Host } { Texture { id: Host.between([b.now.id, b.before.id, b.depth.id, b.motion.id, flag(b.cut), b.dt.to_bits(), b.near.to_bits(), b.fov.to_bits(), b.aspect.to_bits()]) } }
+ /// Of which reading `Caps.reads_scene` and `Caps.reads_depth` tell when a group, a view or a copy is made of a texture.
+ @derive(Copy, Eq) pub enum Heed { None, Scene, Depth }
+ pub fn heed(t: Texture, what: Heed) needs { Host } { if t.id != 0 { Host.heed(t.id, match what { .None => 0, .Scene => 1, .Depth => 2 }) } }
+diff --git a/engine/rhi/web/host.js b/engine/rhi/web/host.js
+index e3d2a5b..6042d82 100644
+--- a/engine/rhi/web/host.js
++++ b/engine/rhi/web/host.js
+@@ -798,7 +798,7 @@ const play = async (wasmUrl, canvas, stopped, page) => {
+     write_texture: (t, r, rn, p, n) => writeTex(t, [...u32(r, rn)], u8(p, n)), write_texture_f32: (t, r, rn, p, n) => writeTex(t, [...u32(r, rn)], u8(p, n * 4)),
+     view: (p, n) => { const d = u32(p, n), r = get(TEX, d[0]); if (r.plain) { firm(r); r.plain = null } heed(r); if (d[0] === 1) stays = true; const v = image(r, { dimension: VD[d[1]], baseMipLevel: d[2], mipLevelCount: d[3] || undefined, baseArrayLayer: d[4], arrayLayerCount: d[5] || undefined, aspect: ['all', 'stencil-only', 'depth-only'][d[6]], format: form[d[7]] }); return put(VIEW, v) },
+     sampler: (p, n) => { const d = u32(p, n); return put(SAMP, D.createSampler({ addressModeU: WRAP[d[0]], addressModeV: WRAP[d[1]], addressModeW: WRAP[d[2]], magFilter: LN[d[3]], minFilter: LN[d[4]], mipmapFilter: LN[d[5]], compare: CMP[d[6]], maxAnisotropy: d[7] || 1, lodMinClamp: F(d[8]), lodMaxClamp: F(d[9]) })) },
+-    shader: (p, n) => (fresh = true, put(SHAD, shader(str(p, n)))), more: () => part('more'), part: (p, n) => part(str(p, n)), part_gently: (p, n) => gently(str(p, n)), part_likely: (p, n, yes) => likely(str(p, n), yes), part_there: (p, n) => +there(str(p, n)), ready: id => { const q = get(PIPE, id); return +made_now(ones && q.scene ? solo(q) : q) }, dress: (p, n) => dress(str(p, n)), single: on => +fewer(!!on),
++    shader: (p, n) => (fresh = true, put(SHAD, shader(str(p, n)))), more: () => part('more'), part: (p, n) => part(str(p, n)), part_gently: (p, n) => gently(str(p, n)), part_likely: (p, n, yes) => likely(str(p, n), yes), between: () => 0, part_there: (p, n) => +there(str(p, n)), ready: id => { const q = get(PIPE, id); return +made_now(ones && q.scene ? solo(q) : q) }, dress: (p, n) => dress(str(p, n)), single: on => +fewer(!!on),
+     try_shader: (p, n) => { const m = shader(str(p, n)), s = { t: null }; watched(m); tried.set(m, s); trying++
+       m.made.getCompilationInfo().then(i => { s.t = i.messages.filter(x => x.type === 'error').map(x => `wgsl:${x.lineNum}:${x.linePos} ${x.message}\n${x.lineNum} │ ${(m.code.split('\n')[x.lineNum - 1] ?? '').slice(0, 300)}\n│ ^`).join('\n') }, e => { s.t = String(e) }).then(() => { trying--; page.news?.() }); return put(SHAD, m) },
+     shader_state: (id, p, n) => { const m = T[SHAD][id & SLOT], s = m && gen[SHAD][id & SLOT] === id >>> 20 ? tried.get(m) : { t: 'there is no such shader' }; return !s ? 0 : s.t === null ? -1 : out(s.t, p, n) },
+diff --git a/engine/sky/sky.blood b/engine/sky/sky.blood
+index f0316d8..08b1324 100644
+--- a/engine/sky/sky.blood
++++ b/engine/sky/sky.blood
+@@ -45,7 +45,10 @@ pub const TIMER_SHADOW: u32 = 22
+ pub const TIMER_FOG: u32 = 23
+ pub const TIMER_CUBE: u32 = 19
+ 
++/// Pixels along a side of the sky that surfaces mirror. The sharp one is made a quarter of a side at a time, with a mild extra cost.
++/// The small one is for where there are no compute shaders or no graphics card.
+ const CUBE: u32 = 128
++const CUBE_SHARP: u32 = 512
+ const SHAPE_SIZE: u32 = 128
+ const SHAPE_LEVELS: u32 = 5
+ const FINE_SIZE: u32 = 64
+@@ -169,8 +172,11 @@ pub struct Sky {
+     /// The weather but for its drift, and the pictures since something changed the sky by more than clouds do that pass by: see `Sky.pace`.
+     mood: Vec<f32> = []
+     quiet: u32 = 0
+-    /// The face of the cube that is made next, and whether this picture makes one.
++    /// The cube's size, the part of it that is made next (a face, or a quarter of one if it is sharp), and whether this picture makes one.
++    side: u32 = CUBE
+     face: u32 = 0
++    /// Whole sides of a sharp cube, in blocks of two by two: after a leap of the light all six must be there soon. See `gfx.Frame.sky_leapt`.
++    coarse: bool = false
+     facing_due: bool = true
+ }
+ /// So many pictures without cloud are still made before the passes for clouds rest: what the last ones left behind has faded by then.
+@@ -246,7 +252,8 @@ pub fn Sky.new(mut f: gfx.Frame, desc: SkyDesc) -> Sky needs { rhi.Host } {
+     let heaps = tex3(SHAPE_SIZE / less, SHAPE_SIZE / less, SHAPE_SIZE / less, 1, rhi.Format.RGBA8)
+     let galaxy = tex2(1024 / less, 512 / less, rhi.Format.RGBA8)
+     bake(shape, fine, weather, heaps, galaxy, less)
+-    let cube = rhi.texture(rhi.TextureDesc { w: CUBE, h: CUBE, layers: 6, format: hdr, usage: image })
++    let side = if whole && !soft { CUBE_SHARP } else { CUBE }
++    let cube = rhi.texture(rhi.TextureDesc { w: side, h: side, layers: 6, format: hdr, usage: image })
+     let shadow = tex2(desc.shadow_size, desc.shadow_size, hdr)
+     let dummy = tex2(1, 1, hdr)
+     let dummy2 = tex2(1, 1, hdr)
+@@ -298,6 +305,7 @@ pub fn Sky.new(mut f: gfx.Frame, desc: SkyDesc) -> Sky needs { rhi.Host } {
+         weather
+         heaps
+         soft
++        side
+         galaxy
+         stars: rhi.buffer_f32(stars, rhi.BUF_STORAGE)
+         star_count: (stars.len() / 8).to_u32()
+@@ -640,7 +648,7 @@ pub fn Sky.prepare(mut s: Sky, w: u32, h: u32, v: View) -> gfx.Environment needs
+     put(mut u, phase.0, phase.1, d.steps.to_f32(), (s.index % 1024).to_f32())
+     if !s.again { s.pace(v, layers, dt.to_f32()) }
+     let move_by = if layers.len() > 0 { layers[0].wind.scale(dt.to_f32()) } else { math.Vec3.ZERO }
+-    put3(mut u, move_by, if kept { s.face.to_f32() } else { 0.0 })
++    put3(mut u, move_by, if kept { s.face.to_f32() } else { 0.0 } + if s.side > CUBE && (s.coarse || !kept) { 24.0 } else { 0.0 })
+     let struck = (s.flash.strength - s.last_flash).abs() > 0.002 * std.f32.max(s.flash.strength, s.last_flash)
+     s.last_flash = s.flash.strength
+     put(mut u, d.air_far, 10.0, if struck { 1.0 } else { 0.0 }, if kept { 1.0 } else { 0.0 })
+@@ -683,7 +691,7 @@ fn Sky.pace(mut s: Sky, v: View, layers: [CloudLayer], dt: f32) {
+     s.quiet = if busy { 0 } else { std.num.min(s.quiet + 1, QUIET) }
+     s.mood = mood
+     s.facing_due = if s.soft { s.moments % SOFT_REST == 0 } else { s.quiet < QUIET || s.moments % 4 == 0 }
+-    s.face = if !s.kept { 0 } else if s.facing_due { (s.face + 1) % 6 } else { s.face }
++    s.face = if !s.kept { 0 } else if s.facing_due { (s.face + 1) % if s.side == CUBE || s.coarse { 6 } else { 24 } } else { s.face }
+ }
+ /// The light is the same to the eye. Handing out the old one then spares gfx a new capture of the sky in every frame.
+ fn steady(a: gfx.Environment, b: gfx.Environment) -> bool {
+@@ -782,12 +790,16 @@ pub fn Sky.compute(mut s: Sky, f: gfx.Frame, mut c: rhi.Cmd) {
+         c.dispatch((s.desc.air_w + 7) / 8, (s.desc.air_h + 7) / 8, 1)
+     }
+     c.end()
+-    if s.again || !s.facing_due { return }
++    if s.again { return }
++    s.coarse = f.sky_leapt()
++    if !s.facing_due { return }
+     c.compute(TIMER_CUBE)
+     c.group(0, bind)
+     c.group(1, s.shade_group)
+     c.pipeline(s.facing)
+-    c.dispatch(CUBE / 8, CUBE / 8, if s.kept && s.twins.is_empty() { 1 } else { 6 })
++    // After a cut all of a sharp one is there at once, in blocks of two by two that the next pictures refine.
++    let n = if s.side == CUBE { CUBE / 8 } else { s.side / 16 }
++    c.dispatch(n, n, if s.kept && s.twins.is_empty() { 1 } else { 6 })
+     c.end()
+ }
+ /// The sky, sun, moon, stars and clouds wherever no geometry is. Last in the opaque pass.
+diff --git a/engine/sky/wgsl_cloud.blood b/engine/sky/wgsl_cloud.blood
+index 34df4a7..864e27f 100644
+--- a/engine/sky/wgsl_cloud.blood
++++ b/engine/sky/wgsl_cloud.blood
+@@ -133,11 +133,13 @@ const MARCH: str = """
+   textureStore(dst, id.xy, vec4f(exp(-tau * THICK * slant * 0.6), select(vec2f(top, bottom), vec2f(k.band.y, k.band.x), top < bottom), 1.0));
+ }
+ fn sky_seen(eye_y: f32, d: vec3f) -> vec3f { return textureSampleLevel(view_tex, clamped, view_uv(d, eye_y), 0.0).rgb; }
+-/// The environment cube from the face `k.wind.w` on.
++/// The environment cube: the face `k.wind.w`, or that quarter of one in a sharp cube; from 24 on a whole face of that in blocks of two by two. After a cut all faces.
+ @compute @workgroup_size(8, 8) fn cube_face(@builtin(global_invocation_id) id: vec3u) {
+-  let n = textureDimensions(dst_cube).x; let f = select(u32(k.wind.w) + id.z, id.z, WEBGL2); let at = id.xy; if (WEBGL2 && k.vol.w > 0.0 && f != u32(k.wind.w)) { return; } let u = (vec2f(at) + 0.5) / f32(n) * 2.0 - 1.0; var d = vec3f(-u.x, -u.y, -1.0);
++  let n = textureDimensions(dst_cube).x; let kept = k.vol.w > 0.0; let part = u32(k.wind.w); let sharp = n > 128u; let coarse = part >= 24u; let wide = select(1u, 2u, coarse);
++  let f = select(select(select(part, part / 4u, sharp), part - 24u, coarse) + id.z, id.z, WEBGL2); if (WEBGL2 && kept && f != part) { return; }
++  let at = id.xy * wide + select(vec2u(0u), vec2u(part & 1u, (part >> 1u) & 1u) * (n / 2u), sharp && !coarse); let u = (vec2f(at) + 0.5 * f32(wide)) / f32(n) * 2.0 - 1.0; var d = vec3f(-u.x, -u.y, -1.0);
+   if (f == 0u) { d = vec3f(1.0, -u.y, -u.x); } else if (f == 1u) { d = vec3f(-1.0, -u.y, u.x); } else if (f == 2u) { d = vec3f(u.x, 1.0, u.y); } else if (f == 3u) { d = vec3f(u.x, -1.0, -u.y); } else if (f == 4u) { d = vec3f(u.x, -u.y, 1.0); }
+-  d = normalize(d); let r = march(bones.eye.xyz, d, 0.5, 64, 1.5); let c = vec4f(min(sky_seen(bones.eye.y, d) * r.t + r.l, vec3f(60.0)), 1.0); if (WEBGL2) { textureStore(dst_cube, id.xy, id.z, c); } else { textureStore(dst_cube, at, f, c); }
++  d = normalize(d); let r = march(bones.eye.xyz, d, 0.5, 64, 1.5); let c = vec4f(min(sky_seen(bones.eye.y, d) * r.t + r.l, vec3f(60.0)), 1.0); if (WEBGL2) { textureStore(dst_cube, id.xy, id.z, c); } else { for (var y = 0u; y < wide; y++) { for (var x = 0u; x < wide; x++) { textureStore(dst_cube, at + vec2u(x, y), f, c); } } }
+ }
+ """
+ /// Fills in the pixels this frame did not march from the last picture. What it did not march still holds rays of an earlier picture. Once the camera has turned
+diff --git a/games/gputest/between_tests.blood b/games/gputest/between_tests.blood
+new file mode 100644
+index 0000000..642ed0b
+--- /dev/null
++++ b/games/gputest/between_tests.blood
+@@ -0,0 +1,73 @@
++namespace gputest
++
++// Pictures generated between two that were drawn, held against the ones that a game twice as fast would have drawn there.
++
++const BETWEEN_W: u32 = 960
++const BETWEEN_H: u32 = 540
++/// A wall of blocks behind a red one that flies past, seen by a camera that turns and walks. One unit of `t` is one picture.
++fn flying_by(mut f: gfx.Frame, mut b: gfx.Batch, blocks: [u32], red: u32, t: f32, turning: bool) -> Vec<u8> needs { rhi.Host } {
++    b.clear()
++    for y in 0..9u32 { for x in 0..17u32 { b.push(blocks[((x * 7 + y * 5) % 3).to_u64()], placed_at(x.to_f32() - 8.0, y.to_f32() - 4.0, -4.0)) } }
++    b.push(red, placed_at(-1.0 + t * 0.12, 0.1, 0.0))
++    b.upload()
++    let a = if turning { t * 0.02 } else { 0.0 }
++    let eye = math.Vec3.new(if turning { t * 0.03 } else { 0.0 }, 0.0, 5.0)
++    f.begin(BETWEEN_W, BETWEEN_H, t.to_f64() / 60.0, gfx.Camera { eye, target: eye.add(math.Vec3.new(a.sin(), 0.0, -a.cos())) }, gfx.Environment { sun_color: math.Vec3.splat(1.5), sun_dir: math.Vec3.new(0.3, 0.4, 1.0), ..dim() }, [])
++    let c = rhi.Cmd.new()
++    f.begin_opaque(mut c)
++    b.draw(mut c)
++    c.end()
++    f.begin_late(mut c)
++    c.end()
++    f.finish(mut c)
++    assert c.submit()
++    rhi.read_pixels(rhi.SCREEN, BETWEEN_W, BETWEEN_H, true)
++}
++/// The mean difference of two pictures, 0..255.
++fn mean_gap(a: [u8], b: [u8]) -> f32 {
++    let sum: u64 = 0
++    for i in 0..a.len() { sum += if a[i] > b[i] { (a[i] - b[i]).to_u64() } else { (b[i] - a[i]).to_u64() } }
++    sum.to_f32() / a.len().to_f32()
++}
++
++test "between: a generated picture is what would have been drawn there, far closer than its neighbours" {
++    provide { rhi.Host, plat.Plat } {
++        assert plat.Plat.open("test", BETWEEN_W, BETWEEN_H, 1) == 0
++        if !rhi.can_between() {
++            plat.Plat.log("no frame generation here: nothing to test")
++            return
++        }
++        for (scale, taa, turning) in [(1.0f32, false, false), (1.0f32, false, true), (0.5f32, true, true)] {
++            let f = plain()
++            f.post.scale = scale
++            f.post.taa = taa
++            let b = gfx.Batch.new(f)
++            let blocks: Vec<u32> = [b.add_mesh(geo.box(math.Vec3.splat(0.8)), geo.Material { albedo: math.Vec3.new(0.1 + 0.35 * i.to_f32(), 0.5, 0.9 - 0.4 * i.to_f32()) }) for i in 0..3u32]
++            let red = b.add_mesh(geo.box(math.Vec3.splat(0.9)), geo.Material { albedo: math.Vec3.new(0.9, 0.05, 0.05) })
++            // With `taa` the pictures of a run differ from the first ones, so the truth has a run of its own at half the step.
++            let truth: Vec<u8> = []
++            for i in 0..16u32 { truth = flying_by(mut f, mut b, blocks, red, i.to_f32() * 0.5, turning) }
++            f.cut()
++            f.generate = true
++            let past: Vec<u8> = []
++            let last: Vec<u8> = []
++            for i in 0..9u32 {
++                past = last
++                last = flying_by(mut f, mut b, blocks, red, i.to_f32(), turning)
++                plat.Plat.present()
++            }
++            assert rhi.take_error() == ""
++            let made = rhi.read_pixels(f.generated(), BETWEEN_W, BETWEEN_H, true)
++            // `truth` ends at 7.5, between 7 and 8.
++            let (own, before, after) = (mean_gap(made, truth), mean_gap(past, truth), mean_gap(last, truth))
++            plat.Plat.log("between, scale $scale, turning $turning: generated is $own from the truth, the pictures beside it $before and $after")
++            if app.env("BETWEEN_SHOTS") is .Some(to) {
++                for (name, px) in [("past", past), ("made", made), ("truth", truth), ("last", last)] {
++                    let png = image.png_encode(image.Image { w: BETWEEN_W, h: BETWEEN_H, pixels: px.clone() }) catch { _ => [] }
++                    let _ = plat.Plat.file_write("$to/${scale}_${turning}_$name.png", png)
++                }
++            }
++            assert own < 0.5 * std.f32.min(before, after)
++        }
++    }
++}
+diff --git a/games/gputest/package.blood b/games/gputest/package.blood
+index 1b3263d..749213f 100644
+--- a/games/gputest/package.blood
++++ b/games/gputest/package.blood
+@@ -1,7 +1,7 @@
+ /// GPU tests of the shared packages, which may not open a GPU themselves.
+ Package {
+     name: "gputest"
+-    deps: [Dep { name: "letters" }, Dep { name: "input" }, Dep { name: "figure", caps: [.Scheduler] }, Dep { name: "net", allow_ffi: true }, Dep { name: "stage", caps: [.Scheduler] }, Dep { name: "cast", caps: [.Scheduler] }, Dep { name: "seq" }, Dep { name: "app" }, Dep { name: "phys", caps: [.Scheduler] }, Dep { name: "anim", caps: [.Scheduler] }, Dep { name: "organ", caps: [.Scheduler] }, Dep { name: "logic", caps: [.Scheduler] }, Dep { name: "kit", caps: [.Scheduler] }, Dep { name: "live", caps: [.Scheduler] }, Dep { name: "model", caps: [.Scheduler] }, Dep { name: "par", caps: [.Scheduler] }, Dep { name: "gfx" }, Dep { name: "style" }, Dep { name: "geo" }, Dep { name: "blocks", caps: [.Scheduler] }, Dep { name: "rays" }, Dep { name: "gi" }, Dep { name: "vgeo", caps: [.Scheduler] }, Dep { name: "vfx" }, Dep { name: "ruin", caps: [.Scheduler] }, Dep { name: "town" }, Dep { name: "voxel", caps: [.Scheduler] }, Dep { name: "sky" }, Dep { name: "space" }, Dep { name: "water" }, Dep { name: "foliage", caps: [.Scheduler] }, Dep { name: "terrain", caps: [.Scheduler] }, Dep { name: "ui" }, Dep { name: "mat" }, Dep { name: "press" }, Dep { name: "sprite" }, Dep { name: "plat", allow_ffi: true }, Dep { name: "rhi", allow_ffi: true }, Dep { name: "math", source: .Blood }, Dep { name: "standee" }]
++    deps: [Dep { name: "letters" }, Dep { name: "input" }, Dep { name: "figure", caps: [.Scheduler] }, Dep { name: "net", allow_ffi: true }, Dep { name: "stage", caps: [.Scheduler] }, Dep { name: "cast", caps: [.Scheduler] }, Dep { name: "seq" }, Dep { name: "app" }, Dep { name: "phys", caps: [.Scheduler] }, Dep { name: "anim", caps: [.Scheduler] }, Dep { name: "organ", caps: [.Scheduler] }, Dep { name: "logic", caps: [.Scheduler] }, Dep { name: "kit", caps: [.Scheduler] }, Dep { name: "live", caps: [.Scheduler] }, Dep { name: "model", caps: [.Scheduler] }, Dep { name: "par", caps: [.Scheduler] }, Dep { name: "gfx" }, Dep { name: "style" }, Dep { name: "geo" }, Dep { name: "image", source: .Blood }, Dep { name: "blocks", caps: [.Scheduler] }, Dep { name: "rays" }, Dep { name: "gi" }, Dep { name: "vgeo", caps: [.Scheduler] }, Dep { name: "vfx" }, Dep { name: "ruin", caps: [.Scheduler] }, Dep { name: "town" }, Dep { name: "voxel", caps: [.Scheduler] }, Dep { name: "sky" }, Dep { name: "space" }, Dep { name: "water" }, Dep { name: "foliage", caps: [.Scheduler] }, Dep { name: "terrain", caps: [.Scheduler] }, Dep { name: "ui" }, Dep { name: "mat" }, Dep { name: "press" }, Dep { name: "sprite" }, Dep { name: "plat", allow_ffi: true }, Dep { name: "rhi", allow_ffi: true }, Dep { name: "math", source: .Blood }, Dep { name: "standee" }]
+     ffi: Ffi { symbols: [] }
+     caps: [.Scheduler]
+     test_caps: [.Fs, .Env]
+diff --git a/games/gputest/sky_tests.blood b/games/gputest/sky_tests.blood
+index 2f753f3..89e2180 100644
+--- a/games/gputest/sky_tests.blood
++++ b/games/gputest/sky_tests.blood
+@@ -284,11 +284,12 @@ test "a clear sky is made once, and anew as soon as the sun, the eye or the weat
+     }
+ }
+ /// A mirror ball under fair clouds in the picture `at`, and how many commands the sky took.
+-fn ball(mut f: gfx.Frame, mut s: sky.Sky, mut b: gfx.Batch, at: u32, sun: f32) -> u64 needs { rhi.Host } {
++fn ball(mut f: gfx.Frame, mut s: sky.Sky, mut b: gfx.Batch, at: u32, sun: f32) -> u64 needs { rhi.Host } { seen(mut f, mut s, mut b, at, sun, gfx.Camera { eye: math.Vec3.new(0.0, 2.0, 3.0), target: math.Vec3.new(0.0, 2.0, 0.0) }) }
++fn seen(mut f: gfx.Frame, mut s: sky.Sky, mut b: gfx.Batch, at: u32, sun: f32, camera: gfx.Camera) -> u64 needs { rhi.Host } {
+     let time = 40.0 + at.to_f64() / 60.0
+-    let eye = math.Vec3.new(0.0, 2.0, 3.0)
++    let eye = camera.eye
+     let env = s.prepare(SIDE, SIDE, sky.View { time, eye, heavens: sky.Heavens.angles(sun, 250.0), weather: sky.Weather.FAIR })
+-    f.begin(SIDE, SIDE, time, gfx.Camera { eye, target: math.Vec3.new(0.0, 2.0, 0.0) }, env, [])
++    f.begin(SIDE, SIDE, time, camera, env, [])
+     let c = rhi.Cmd.new()
+     s.compute(f, mut c)
+     let n = c.words.len()
+@@ -382,3 +383,31 @@ test "a cut to another hour or weather brings its own light with it, not steps f
+         }
+     }
+ }
++/// How much a picture bends from one block of four by four pixels to the next: small for a sky of few pixels, however it is smoothed. Blocks, for the grain of single pixels.
++fn fine_detail(px: [u8]) -> i32 {
++    let sum: i32 = 0
++    for y in 0..SIDE / 4 { for x in 1..SIDE / 4 - 1 { sum += (four_mean(px, x - 1, y) + four_mean(px, x + 1, y) - 2 * four_mean(px, x, y)).abs() } }
++    sum
++}
++fn four_mean(px: [u8], bx: u32, by: u32) -> i32 {
++    let sum: i32 = 0
++    for y in 0..4u32 { for x in 0..4u32 { sum += pixel(px, bx * 4 + x, by * 4 + y).r } }
++    sum
++}
++test "a mirror shows the clouds as sharp as they are made, soon after a cut" {
++    provide { rhi.Host, rhi.Plat } {
++        if !rhi.caps().compute { return }
++        assert rhi.Plat.open("test", SIDE, SIDE, 1) == 0
++        let f = plain()
++        let b = gfx.Batch.new(f)
++        b.push(b.add_mesh(geo.box(math.Vec3.splat(1.0)), geo.Material { rough: 0.0, metal: 1.0 }), math.Mat4.IDENTITY)
++        b.upload()
++        let s = sky.Sky.new(mut f, sky.SkyDesc {})
++        // From close by, so that a pixel of the sky is several of the picture.
++        let camera = gfx.Camera { eye: math.Vec3.new(0.0, 4.0, 5.0), target: math.Vec3.new(0.0, 0.5, 0.0), fov: 0.15 }
++        for i in 0..90u32 { let _ = seen(mut f, mut s, mut b, i, 50.0, camera) }
++        // 14600; a sky of 128 pixels a side gives 7000.
++        assert fine_detail(rhi.read_pixels(rhi.SCREEN, SIDE, SIDE, true)) > 10500
++        assert rhi.take_error() == ""
++    }
++}
+diff --git a/tools/build-wgpu-rays.sh b/tools/build-wgpu-rays.sh
+index 0e313b0..95537c6 100755
+--- a/tools/build-wgpu-rays.sh
++++ b/tools/build-wgpu-rays.sh
+@@ -63,8 +63,8 @@ else
+   if printf '%s\n' "$mods" | grep -q '^[-+U]'; then echo "wrong wgpu-native submodule revision" >&2; exit 1; fi
+   git -C "$src" diff --quiet --ignore-submodules=none HEAD
+   git -C "$src" apply "$rays/wgpu-native.patch"
+-  # The release of macOS that SDL is built for, too; the linker complains about objects made for a later one.
+-  (cd "$src" && MACOSX_DEPLOYMENT_TARGET=15.0 cargo build --release --locked)
++  # No MACOSX_DEPLOYMENT_TARGET: with it, release builds on macOS 27 cannot load Rust macro crates (E0463).
++  (cd "$src" && cargo build --release --locked)
+   cp "$src/target/release/$lib" "$stage/lib/"
+   cp "$src/ffi/wgpu_rays.h" "$stage/include/webgpu/"
+ fi
+diff --git a/tools/test-between.sh b/tools/test-between.sh
+new file mode 100755
+index 0000000..759afc6
+--- /dev/null
++++ b/tools/test-between.sh
+@@ -0,0 +1,8 @@
++#!/bin/sh
++# tools/test-between.sh: macOS only. Checks that a generated picture is presented before the drawn one, and only then. No window opens.
++set -eu
++cd "$(dirname "$0")/.."; n=engine/rhi/native p=engine/plat/native r=engine/rhi/third_party/wgpu/macos-arm64 s=engine/plat/third_party/sdl3/macos-arm64; mkdir -p build
++f=; for x in Metal MetalFX QuartzCore Foundation CoreFoundation CoreGraphics IOKit AVFoundation CoreMedia CoreVideo Cocoa UniformTypeIdentifiers ForceFeedback GameController CoreHaptics CoreAudio AudioToolbox Carbon; do f="$f -framework $x"; done
++# shellcheck disable=SC2086
++clang -g -O1 -std=gnu17 -fobjc-arc -w -I$n -I$r/include -I$p -I$s/include $n/test/between_test.m $n/between_apple.m $n/film.c $n/film_apple.m $p/platform.c $p/pads.c $p/link.c -L$r/lib -L$s/lib -lwgpu_native -lSDL3 -Wl,-rpath,"$PWD/$s/lib" $f -o build/between_test
++build/between_test
+diff --git a/tools/test-host.sh b/tools/test-host.sh
+index 0543026..4d6e6e4 100755
+--- a/tools/test-host.sh
++++ b/tools/test-host.sh
+@@ -2,7 +2,7 @@
+ # tools/test-host.sh [CASE]: drives the C of engine/rhi and engine/plat with bad input, and draws a film made in the test, built with the address and undefined-behaviour sanitizers.
+ set -eu
+ cd "$(dirname "$0")/.."; n=engine/rhi/native p=engine/plat/native; mkdir -p build
+-case "$(uname -s)" in Darwin) d=macos-arm64; l="-framework Metal -framework QuartzCore -framework Foundation -framework CoreFoundation -framework CoreGraphics -framework IOKit -framework CoreMedia -framework CoreVideo -framework Cocoa -framework UniformTypeIdentifiers -framework ForceFeedback -framework Carbon -framework CoreAudio -framework AudioToolbox -framework AVFoundation -framework GameController -framework CoreHaptics" ;;
++case "$(uname -s)" in Darwin) d=macos-arm64; l="$n/between_apple.m -fobjc-arc -framework MetalFX -framework Metal -framework QuartzCore -framework Foundation -framework CoreFoundation -framework CoreGraphics -framework IOKit -framework CoreMedia -framework CoreVideo -framework Cocoa -framework UniformTypeIdentifiers -framework ForceFeedback -framework Carbon -framework CoreAudio -framework AudioToolbox -framework AVFoundation -framework GameController -framework CoreHaptics" ;;
+   # Windows: the libraries of engine/rhi/package.blood. The sanitizer and SDL are DLLs, and PATH finds them. Two Windows headers and wgpu's own warn of nothing that is ours.
+   MINGW* | MSYS*) d=windows; x=.exe; l="-fuse-ld=lld -Wl,-ignore:4099 -D_CRT_SECURE_NO_WARNINGS -Wno-deprecated-declarations $(for f in ws2_32 iphlpapi bcrypt d3dcompiler opengl32 gdi32 user32 ole32 oleaut32 propsys runtimeobject userenv ntdll advapi32 shell32; do printf ' -l%s' $f; done)"
+     PATH="$PWD/engine/plat/third_party/sdl3/windows/lib:$(cygpath "$(${CC:-clang} -print-resource-dir)")/lib/windows:$PATH" ;;
