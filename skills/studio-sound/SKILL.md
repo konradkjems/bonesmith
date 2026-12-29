@@ -65,13 +65,39 @@ Measure every take first: `python3 $F measure take1.mp3`. Throw out a take that
 
 Numbers remove broken takes. They do not say which take sounds right. For that:
 
-- **A model that can hear**, if you have one: give it the takes and one question per sound ("which is a steady idle
-  without a voice in it?"). Cut pieces of 8 seconds or less, mono, 24 kHz; a longer piece was silently dropped in the
-  source project and the model heard nothing. `ffmpeg -i take1.mp3 -ss 0 -t 8 -ac 1 -ar 24000 piece.wav`
+- **A model that can hear.** See "Who listens" below. Give it the takes under neutral names and one question per sound
+  ("which is a steady idle without a voice in it?").
 - **The owner**, for anything with character: a voice, a theme, the sound the player hears most.
 - **Neither**: take the first take that passes the numbers, and say so.
 
 Record the choice as `{ "id": take number }` in a picks file, so the install can be repeated.
+
+### Who listens
+
+Split the work: a model that takes audio as input picks takes, describes what is wrong and judges the mix; you write the
+sounds and the code, measure, and fix. The owner has the last word.
+
+**Recommended listener: GPT-6.3 Astra** (December 2026; look up what is current). In a blind test for this kit it
+got five of five short clips right through Codex: a spoken phrase, knocks, glass, rain, and faint knocks under rain.
+In a second one it found every planted fault in 9 to 12 second mixes: a warning drowned by a motor, distortion, a loop that
+clicks, a dropout. It called the clean version clean and ranked it first. **(tried)** Not tried: music, long recordings,
+and fine balance between sounds that are nearly right.
+
+- Ask it as a separate agent with the model `gpt-6.3-astra` in Codex. It opens a local WAV itself with the `audio()`
+  helper of its `exec` tool. Not every account can: Codex users report "Audio input is not supported by this model".
+  Test with one clip of spoken words first, since words cannot be guessed from a file name.
+- Tell it to use its own hearing, not spectrograms or taggers, to say so if it receives no audio, and not to guess.
+- Do not tell it what you hope to hear. Name files neutrally, mix in one clip whose answer you know, and ask for the time of
+  each fault.
+- Send single sounds, then 60 to 90 seconds of real play with a list of what happens when. OpenAI allows 20 minutes, and
+  warns that faint sounds can be missed and times can be wrong. Here they were up to half a second off, and it missed one of six
+  clicks. Find the exact spot with a measurement before you cut.
+- Do not use it to tell real from synthetic: in the same test it took sounds made by a program for real recordings.
+- Other listeners cut more: in the source project one silently dropped pieces longer than 8 seconds. If a listener does,
+  send 8 seconds, mono, 24 kHz: `ffmpeg -i take1.mp3 -ss 0 -t 8 -ac 1 -ar 24000 piece.wav`
+
+No such model? `earshot`, a listening tool that runs on your own machine, can rank takes against a description.
+Then measurement alone, and say so.
 
 ## 5. Fit to the bus
 
