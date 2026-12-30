@@ -1,5 +1,6 @@
 ---
 name: studio-evidence
+license: MIT
 description: >
   Judge visual game work by pictures and measurements instead of claims. Use for any change to how a game looks:
   models, materials, shaders, light, scenes, effects, screens with 3D in them. Covers the "before" picture, fixed

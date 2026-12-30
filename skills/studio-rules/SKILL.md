@@ -1,5 +1,6 @@
 ---
 name: studio-rules
+license: MIT
 description: >
   Build, change or repair game rules as a deterministic, seeded simulation with no drawing in it: economy, turns, AI opponents, saves,
   difficulty, command-line strategy games, and the rules part of an action game. Covers proof by tests, an independent second

@@ -1,5 +1,6 @@
 ---
 name: studio-bones
+license: MIT
 description: >
   The engine steps of the studio skills, for the Bones engine (written in Blood): make and check a game, take
   pictures from fixed cameras, import a .glb, place it in a scene, play and measure sound, measure frame cost,

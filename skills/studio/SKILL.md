@@ -1,5 +1,6 @@
 ---
 name: studio
+license: MIT
 description: >
   Start here to make or finish a game with an agent: the order of work for a whole game, which studio skill to read for a model, rules, sound,
   looks or a release, and the finishing pass that separates a working game from a good one. Use at the start of any game task.

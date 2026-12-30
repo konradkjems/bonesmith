@@ -1,5 +1,6 @@
 ---
 name: studio-props
+license: MIT
 description: >
   Make a hard-surface 3D model that looks used and real, for any game engine: machines, vehicles, tools, furniture, boats, weapons,
   street and factory equipment, as a .glb with painted colour, wear, dirt, lettering, relief and named moving parts. Use it whenever a
