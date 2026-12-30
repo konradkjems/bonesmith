@@ -16,6 +16,25 @@ It is made for the [Bones](https://github.com/spacemandev-git/bones-games-engine
 *[Night Shift](https://github.com/konradkjems/night-shift), the example game, with ray traced reflections. Every model was made from code.
 You can [download it](https://github.com/konradkjems/night-shift/releases/latest) for Windows and Mac.*
 
+## What a small game takes
+
+Four small games, each made by Claude Opus 5.6 alone from one short brief, with about 45 minutes to spend:
+
+| Game | With Bonesmith | | | With Bones alone | | |
+|---|---|---|---|---|---|---|
+| | **Score** | Time | Cost | **Score** | Time | Cost |
+| Crab pots | **8.8** | 42 min | $4.72 | **7.2** | 25 min | $3.70 |
+| Snow plough | **8.1** | 39 min | $5.11 | **7.8** | 42 min | $3.76 |
+| Cable car | **8.1** | 44 min | $4.58 | not made | | |
+| Ice cream van | **8.6** | 41 min | $5.58 | not made | | |
+
+*Averages of two runs; the snow plough with Bones alone is one run. Cost is what Claude Code reports at API list prices, without the judging.
+Scores go from 1 to 10 (5 ordinary, 9 excellent), for clarity, looks, code and hand-over, by two AI judges of other makers who did not know
+which was which. The judges were not the same for every game, so compare along a row, not down a column. These were practice tasks, used to improve
+the skills between rounds. That is few runs: a hint, not proof.*
+
+Night Shift, above, is a much larger game, made over many sittings. What it cost was not measured.
+
 ## What is in it
 
 | Skill | What the agent learns |
