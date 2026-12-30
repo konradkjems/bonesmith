@@ -103,8 +103,7 @@ tools/bones profile my_game --seconds 5 --save                # percentiles, dra
   `sheet --cameras "a;b;c"` takes several.
 - `compare` ignores differences up to 8 of 255 per channel by default; `evidence.py diff` uses 2, and their
   mean differences are computed differently. Use one tool for a before and after pair, and name it.
-- Silhouettes on a flat background for `evidence.py iou`: not tried in Bones. the picture `sheet.png` of
-  `studio-props` has a plain background.
+- Silhouettes on a flat background for `evidence.py iou`: not tried in Bones.
 - On/off: change one word in `world.scene` (for example `sky look=`), render, `compare`, and put the line back.
 
 Light, in `world.scene` **(tried, pictures judged)**:

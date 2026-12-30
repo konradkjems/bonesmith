@@ -14,7 +14,7 @@ Methods, not an engine. Every engine command lives in `studio-bones`.
 |---|---|
 | Engine commands, Windows, pictures, models in a scene, light | `studio-bones` |
 | Rules, economy, AI, saves, balance | `studio-rules` |
-| A man-made thing the player sees from near | `studio-props` (a kit that paints, checks and draws) |
+| A man-made thing the player sees from near | `studio-props` |
 | A family of parts that share numbers with the rules | `studio-blender-kit` |
 | Proving a change of looks | `studio-evidence` |
 | Sounds, music, loudness | `studio-sound` |
@@ -47,6 +47,10 @@ Take pictures by key script at the title, the first ten seconds, the main action
 - **Five seconds at the title**: does a stranger know the goal, the keys and how one loses?
 - **Any moment in the round**: is the next thing to do in words or an unmistakable sign; also when nothing is near, when full, when it is time to go home? No icon without
   a word the first time. No advice that is wrong at that moment: hold the action key too early, too long, in the wrong place.
+- **Obey the advice to the letter**: let a driver do exactly what the line on screen says, at the moment it says it, and nothing else. It must win. If the
+  advice sends it into the danger the rules punish, the advice is wrong. A message about a loss or a gain shows the true number.
+- **The player can always change their mind**: every action that holds them has a way out.
+- **Markers do not cover each other**: put two goals in one direction and look.
 - **The main action is the best picture of the game**: large enough, lit from the side, not against glare or behind the vehicle, with the hands, the load and the
   effect visible. Move the camera for it.
 - **Nothing floats, sinks or cuts through**: things carried, stacked and tied especially, also in the end picture. Look at each from close by.
