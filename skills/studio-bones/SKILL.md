@@ -127,6 +127,7 @@ adds frame generation, and makes the sky in polished surfaces sharp (512 pixels 
   k.solids(mut c)  k.clear_things(mut c)  k.close_scene(mut c) }`. Add `Dep { name: "rays" }` to `package.blood`.
 - Reflections show on smooth surfaces only (`rough` under 0.35): a polished floor, paint, bare metal, glass.
   Terrain, plants and grass are neither traced nor mirrors: lay a `mesh box` floor with `rough=0.08`.
+- Measure before a Mac gets rays by default. A whole hall was far too slow on an M3 Pro at 1920x1080: 80 to 230 ms a picture with rays, 10 to 12 without. **(tried)**
 - The sharp sky costs about 0.1 ms of a 5.3 ms picture at 1920x1080 (M3 Pro), some 40 MB of graphics memory, and works with rays off.
   After a cut or a leap of the light it is softer for under a second. How sharp it looks is `rough`: 0.08 is a polished floor, 0.02 nearly a mirror.
 - Upscaling is Bones' own: set `k.quality.scale` (0.5 to 1) and `k.desc.taa = true` before `k.begin()`. Values
