@@ -190,7 +190,7 @@ function paintPoint(s, o) {
   // dirt: grease and dust in corners, mud from the ground up, dust on what faces the sky, splashes
   if (dirt && s.finish !== 'lamp') { const cav = Math.pow(1 - ao, 1.25), M = P.mud, y = p[1] - s.prop.min[1], mud = M ? smooth(M * 1.15, 0, y + (big - .5) * M * 1.1 + (mid - .5) * M * .35) : 0
     const run = smooth(.52, .8, noise(p[0] * 46, p[1] * 2.1, p[2] * 46)) * smooth(.8, .2, Math.abs(n[1])) * smooth(.35, .7, big) * .32
-    let a = cav * 1.05 * (.5 + mid) + run + smooth(.55, 1, n[1]) * .3 * smooth(.35, .7, mid * .6 + big * .4); const sp = M ? Math.max(drops(p, 26, .22) * smooth(M * 2.6, M * .3, y), drops(p, 70, .16) * smooth(M * 3.4, M * .3, y)) : 0
+    let a = cav * 1.05 * (.5 + mid) + run + smooth(.55, 1, n[1]) * .3 * smooth(.35, .7, mid * .6 + big * .4); const jit = (noise(p[0] * 130, p[1] * 130, p[2] * 130) - .5) * .02, w = [p[0] + jit, p[1] * .8 + jit, p[2] - jit], sp = M ? Math.max(drops(w, 34, .13) * smooth(M * 2.2, M * .2, y), drops(w, 85, .16) * smooth(M * 3, M * .2, y)) : 0
     const c = P.dirtColor, dark = P.grease, ga = clamp(cav * 1.4 - .25) * .75 * dirt; r = lerp(r, dark[0], ga * .6); g = lerp(g, dark[1], ga * .6); b = lerp(b, dark[2], ga * .6)
     a = clamp(a * dirt * .8); const m2 = clamp((mud * (.6 + .5 * mid) + smooth(.05, .2, sp) * .85) * Math.min(1, dirt * 1.5)), k = .82 + .36 * fine; r = lerp(r, c[0] * k, a * .72); g = lerp(g, c[1] * k, a * .72); b = lerp(b, c[2] * k, a * .72); r = lerp(r, P.mudColor[0] * k, m2); g = lerp(g, P.mudColor[1] * k, m2); b = lerp(b, P.mudColor[2] * k, m2)
     const all = Math.max(a * .8, m2); me *= 1 - all; ro = lerp(ro, .93, all); h += m2 * (.0004 + fine * .0005) + a * .0001 }

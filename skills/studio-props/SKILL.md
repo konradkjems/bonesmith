@@ -70,7 +70,7 @@ p.paint((s, o) => { ... })                                         // last word 
 await p.build('out')
 ```
 
-Finishes, each one material in the file: `paint steel cast zinc chrome brass copper rubber plastic wood concrete fabric glass lamp`.
+Finishes, each one material in the file: `paint steel cast zinc chrome brass copper rubber plastic wood concrete fabric glass lamp`. Wood takes `grain: 'x' | 'y' | 'z'`.
 
 | Solids (closed, outward) | |
 |---|---|
