@@ -203,6 +203,19 @@ entity crates at=-12.5,0,27 yaw=120 scale=1
 tests the delivered folder alone. `tools/bones preflight my_game` checks a whole game before others play it.
 `tools/bones phone check my_game` for phones. None of these were run for this skill.
 
+### Asking a server, such as a leaderboard **(tried on macOS)**
+
+Bones speaks no TLS natively. `games/night_shift/board.blood` runs the system's own curl (`/usr/bin/curl`, `System32\curl.exe`) on a thread beside the game
+and is there to copy: `-q --max-time 8 --proto =https,http`, no shell, `detached` on Windows, output capped, and a number per question so that a late or
+stopped answer is dropped.
+- Send only after a press, and say beside the button what is sent. Check lengths, letters and numbers of every reply before drawing it; never show the
+  server's own words.
+- Give each thing sent a random name kept in the save, so that "Try again" cannot make two of it.
+- Headless runs, bots and tests get no server unless an environment variable names one. Test against a local one that is slow, dead, endless,
+  half-finished, refusing and talking nonsense, and quit the game while it waits.
+- `Kit.lay_aside(true)` hides the kit's menus on the title and the closing screen; draw your own page then. `Kit.desc.more` adds title buttons.
+- A level that loads restarts the game twice in its first picture: whatever `restart` uses up must survive the second call.
+
 ## Ray tracing, upscaling and frame generation (macOS, native only)
 
 The studio folder has one patch for Bones v0.9.0: `git apply bones-0.9.0-macos.patch`. It makes rays work on macOS 27,

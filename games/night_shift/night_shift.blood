@@ -18,19 +18,23 @@ pub struct Game {
     /// What the dispatcher says, and for how long still.
     radio: str = "", radio_left: f32 = 0.0, ears: Ears, beep: f32 = 0.0, jolt: f32 = 0.0
     kept: Keep = Keep {}, resume: bool = false
+    pub board: Board, night: [u64; 2] = [0; 2]
     rolled: f32 = 0.0, spin: [f32; 3] = [0.0; 3], glance: f32 = 0.0, clock: f32 = 0.0, dawn: f32 = 0.0
     eye: math.Vec3 = math.Vec3.ZERO, look_at: math.Vec3 = math.Vec3.ZERO, fresh: bool = true, reading: f32 = 0.0
 }
 
-/// The save file: the night so far, if one is under way, and the best one.
-@derive(logic.State, Copy) pub struct Keep { pub live: bool = false, pub hour: u64 = 0, pub pay: u32 = 0, pub missed: u32 = 0, pub streak: u32 = 0, pub clean: u32 = 0, pub total: u32 = 0, pub seed: u64 = 1, pub best: u32 = 0 }
-fn Keep.night(k: Keep) -> Saved { Saved { hour: k.hour, pay: k.pay, missed: k.missed, streak: k.streak, clean: k.clean, total: k.total, seed: k.seed } }
+/// The save file: the night so far, if one is under way, the best one, the night's random name and the letters last sent.
+@derive(logic.State, Copy) pub struct Keep { pub live: bool = false, pub hour: u64 = 0, pub pay: u32 = 0, pub missed: u32 = 0, pub streak: u32 = 0, pub clean: u32 = 0, pub total: u32 = 0, pub seed: u64 = 1, pub best: u32 = 0, pub night_a: u64 = 0, pub night_b: u64 = 0, pub letters: u32 = 0 }
+fn Keep.so_far(k: Keep) -> Saved { Saved { hour: k.hour, pay: k.pay, missed: k.missed, streak: k.streak, clean: k.clean, total: k.total, seed: k.seed } }
 /// Writes the night down as it stands at the start of an hour, or without a night when it is over.
 fn Game.keep(mut g: Game, live: bool) needs { plat.Plat } {
+    let s = g.s.ahead_of()
+    g.kept = Keep { live, hour: s.hour, pay: s.pay, missed: s.missed, streak: s.streak, clean: s.clean, total: s.total, seed: s.seed, best: std.num.max(g.kept.best, if g.s.phase == .Won { g.s.pay } else { 0 }), night_a: g.night[0], night_b: g.night[1], letters: g.kept.letters }
+    g.write()
+}
+fn Game.write(mut g: Game) needs { plat.Plat } {
     // Drivers in code and hours chosen from outside leave the player's file alone, unless a tool gave the run a folder of its own.
     if (g.bot.is_some() || g.first_hour > 0) && app.env("BONES_SAVE").is_none() { return }
-    let s = g.s.ahead_of()
-    g.kept = Keep { live, hour: s.hour, pay: s.pay, missed: s.missed, streak: s.streak, clean: s.clean, total: s.total, seed: s.seed, best: std.num.max(g.kept.best, if g.s.phase == .Won { g.s.pay } else { 0 }) }
     let wrong = logic.save("night", g.kept, 1)
     if wrong != "" { g.say("Could not save: $wrong") }
 }
@@ -63,15 +67,15 @@ pub fn init() -> Game needs { rhi.Host, plat.Plat } {
     if app.env("BOT") is .Some(name) { bot = .Some(Bot.of(name)) }
     let kept = Keep {}
     if logic.load("night", mut kept).problem != "" { kept = Keep {} }
-    if kept.live { k.desc.more = ["Continue ${clock_of(kept.hour)}"] }
     if app.env("BOT").is_some() || hour > 0 { k.start() }
     let pose: Vec<f32> = []
     if app.env("POSE") is .Some(at) { for n in at.split(",") { pose.push(std.num.parse_f32(n) ?? 0.0) } }
-    Game { k, ears, pose, kept, level, art, rays: traced, mirror: glass, s: Shift.load(Saved { hour }), bot, first_hour: hour, skip: std.num.parse_u64(app.env("SKIP") ?? "0") ?? 0 }
+    Game { k, board: Board { url: board_url() }, ears, pose, kept, level, art, rays: traced, mirror: glass, s: Shift.load(Saved { hour }), bot, first_hour: hour, skip: std.num.parse_u64(app.env("SKIP") ?? "0") ?? 0 }
 }
 fn Game.restart(mut g: Game) {
     // "Continue", or the lost hour once more: from the file. Else a new night.
     g.s = Shift.load(if g.resume { g.s.kept } else { Saved { hour: g.first_hour, seed: g.k.seed } })
+    if g.resume && g.kept.night_a != 0 { g.night = [g.kept.night_a, g.kept.night_b] } else if g.board.fresh[0] != 0 { g.night = g.board.fresh; g.board.fresh = [0; 2] }
     g.resume = false
     g.radio_left = 0.0
     if g.bot is .Some(b) {
@@ -101,11 +105,11 @@ fn Game.turn_page(mut g: Game) needs { plat.Plat } {
         .Won => {
             let best = g.s.pay > g.kept.best
             g.keep(false)
-            g.k.desc.more = []
             g.k.over("The sun is up", stars(g.s.pay), [
                 ui.Score { label: "Earned", value: "$$${g.s.pay}", best }, ui.Score { label: "Pallets loaded", value: "${g.s.total}" }
                 ui.Score { label: "Without a scratch", value: "${g.s.clean}" }, ui.Score { label: "Planes missed", value: "${g.s.missed}" }
             ])
+            g.ask_letters()
         }
         .Lost => {
             // The hour can be tried again, with one plane to spare.
@@ -303,7 +307,10 @@ fn Game.marks(mut g: Game) {
 pub fn frame(mut g: Game) needs { rhi.Host, plat.Plat, std.tasks.Tasks } {
     if !g.k.begin() { return }
     g.k.pads_page()
-    if g.k.picked.is_some() { g.resume = true; g.s.kept = g.kept.night(); g.k.start() }
+    if g.k.picked is .Some(i) {
+        if g.kept.live && i == 0 { g.resume = true; g.s.kept = g.kept.so_far(); g.k.start() } else { g.k.lay_aside(true); g.board.send("") }
+    }
+    g.k.desc.more = g.offers()
     if g.level.follow(mut g.k) { g.restart() }
     if g.level.ready { while g.k.tick() { g.step() } }
     g.daybreak()
@@ -314,6 +321,7 @@ pub fn frame(mut g: Game) needs { rhi.Host, plat.Plat, std.tasks.Tasks } {
         g.k.ui.scene_text("Version $VERSION", 14.0)
         g.k.ui.close()
     }
+    g.board_page()
     g.level.draw(mut g.k)
     if !g.mirror.is_empty() { g.mirrored() }
     g.world()

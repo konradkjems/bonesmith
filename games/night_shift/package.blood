@@ -2,7 +2,7 @@
 Package {
     name: "night_shift"
     entry: "night_shift.main"
-    caps: [.Scheduler]
+    caps: [.Scheduler, .Process, .Clock, .Random]
     deps: [
         Dep { name: "kit", caps: [.Scheduler] }, Dep { name: "phys", caps: [.Scheduler] }, Dep { name: "anim", caps: [.Scheduler] }, Dep { name: "cast", caps: [.Scheduler] }, Dep { name: "figure", caps: [.Scheduler] }, Dep { name: "logic", caps: [.Scheduler] }, Dep { name: "par", caps: [.Scheduler] }
         Dep { name: "agent" }, Dep { name: "app" }, Dep { name: "geo" }, Dep { name: "gfx" }, Dep { name: "input" }, Dep { name: "mixer" }, Dep { name: "seq" }, Dep { name: "gltf" }, Dep { name: "rays" }, Dep { name: "sky" }, Dep { name: "ui" }, Dep { name: "vehicle" }, Dep { name: "vfx" }

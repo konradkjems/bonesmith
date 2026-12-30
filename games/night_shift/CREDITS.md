@@ -13,6 +13,9 @@ paid generator was used. Names of planes, places and companies are invented or p
 | `assets/sounds/*` | earshot 1.0.0 (MIT, Copyright (c) 2026 Leon Lin), which computes new takes from models of public domain recordings and asks no credit for what it makes; mixed and levelled with ffmpeg | `art/sounds.py`, one recipe a sound | this repository's |
 | Plane motors and music | computed while the game runs, by the Bones engine | `sounds.blood` | Bones is MIT |
 
+The leaderboard (see README) runs on Cloudflare Workers; the game reaches it with the `curl` that macOS and Windows bring along. No part of either is in
+the package.
+
 ## In a build, from the engine
 
 - Bones engine, MIT, Copyright (c) 2026 spacemandev.

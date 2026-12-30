@@ -21,7 +21,7 @@ A stand-alone program: `tools/blood build night_shift.main --release -o build/ni
 
 ```sh
 node tools/bones check night_shift
-tools/blood test night_shift '--timeout=night_shift.balance: every driver over many nights=500'   # 14 tests, two and a half minutes
+tools/blood test night_shift '--timeout=night_shift.balance: every driver over many nights=500'   # 17 tests, two and a half minutes
 tools/blood build night_shift.main --release -o build/night_shift.exe
 cp engine/plat/third_party/sdl3/windows/lib/SDL3.dll build/
 build/night_shift.exe                                      # from the checkout; opens a window unless BONES_HEADLESS=1
@@ -47,12 +47,20 @@ and the last one `won pay ... missed 0`, with a pay between about 5000 and 6500.
 Drive the forks under a pallet, lift, carry it up the ramp of the plane whose colour and letter it wears, set it down.
 Bumps scratch cargo, and glass breaks. The night is saved after every hour: "Continue" on the title goes on from there.
 
+## The leaderboard
+
+Public, and never asked for you: the game goes online only when you press "Leaderboard" on the title, or "Send to the leaderboard" after a won night.
+**Sent:** your three letters, pay, pallets loaded, pallets without a scratch, planes missed, the game's version, and a random number for that night, so
+that sending it twice makes one entry. Everyone can see the letters, the pay and the clean pallets. Nothing else leaves your computer; as with every
+page on the internet, the server sees your internet address while you ask. The system's own `curl` does the asking.
+
 ## Settings for tools (environment variables)
 
 | Name | Does |
 |---|---|
 | `RAYS=1`, `RAYS=0` | Reflections in the floor ray traced, or mirrored by a second camera. Without it: traced on a PC whose graphics card and graphics library can, mirrored elsewhere. The library that Bones fetches for Windows cannot: there both give the same picture |
 | `BOT=good` | A driver in code plays, from title to end. Also `keys` (whole key presses only), `newcomer`, `reckless`, `idle` |
+| `BOARD=off`, `BOARD=http://localhost:8787` | No leaderboard, or another server. With `BOT`, `HOUR`, `SKIP`, `POSE` or `BONES_HEADLESS` the game has none unless this names one |
 | `HOUR=0` to `5` | Starts in that hour. 3 has the power cut |
 | `SKIP=22` | With `BOT`: that many seconds are played before the first picture |
 | `POSE=x,z,yaw[,1]` | With `BOT`: the truck stands there and waits; `1` puts a pallet on its forks |
@@ -64,5 +72,5 @@ The morning: `HOUR=5 SKIP=165 BOT=good` at 3100 frames. At 2900 the sky is still
 ## Files
 
 `rules.blood` the whole game without a picture · `bot.blood` drivers for tests · `night_shift.blood` pages, save, camera, light ·
-`look.blood` models · `panels.blood` what one reads · `sounds.blood` what one hears · `art/` sources of every model
+`look.blood` models · `panels.blood` what one reads · `sounds.blood` what one hears · `board.blood` the leaderboard · `art/` sources of every model
 (first line = its build command; contract in `CONTRACT.md`) · [CREDITS.md](CREDITS.md)

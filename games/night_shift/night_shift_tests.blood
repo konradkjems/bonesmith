@@ -171,3 +171,29 @@ test "the camera never stands in a rack, and stays where it is when nothing is n
     let open = P { x: 0.0, z: 1.0 }
     assert unhidden(P { x: 0.0, z: -3.0 }, open).sub(open).len() < 0.001
 }
+
+fn said(why: str, text: str) { match heard(text) { .Sorry { why: w } => assert w.contains(why), .Table { .. } => assert false } }
+test "the leaderboard believes nothing it is told without a look" {
+    let row = "{\"rank\":1,\"name\":\"AB9\",\"pay\":5400,\"clean\":15}"
+    match heard("{\"rank\":4,\"top\":[$row]}\n200") { .Table { rank, top } => { assert rank == 4 && top.len() == 1 && top[0].name == "AB9" && top[0].pay == 5400 }, _ => assert false }
+    match heard("{\"top\":[]}\n200") { .Table { rank, top } => { assert rank == 0 && top.is_empty() }, _ => assert false }
+    said("online", "\n000")
+    said("online", "")
+    said("minute", "{\"error\":\"slow down\"}\n429")
+    said("letters", "{\"error\":\"<b>rude</b>\"}\n400")
+    let many = row.clone()
+    for _ in 0..10 { many = "$many,$row" }
+    for bad in ["", "hello", "{}", "[]", "{\"top\":[$many]}", "{\"top\":[{\"rank\":1,\"name\":\"<b>\",\"pay\":1,\"clean\":1}]}", "{\"top\":[{\"rank\":1,\"name\":\"ABCD\",\"pay\":1,\"clean\":1}]}", "{\"top\":[{\"rank\":1,\"name\":\"ABC\",\"pay\":-1,\"clean\":1}]}", "{\"top\":[{\"rank\":1,\"name\":\"ABC\",\"pay\":1000000,\"clean\":1}]}"] { said("trouble", "$bad\n200") }
+    said("trouble", "x\n503")
+}
+test "three letters, chosen or typed, and a night's name" {
+    let b = Board {}
+    b.nudge(4)
+    b.nudge(2)
+    b.nudge(3)
+    assert b.name() == "9BA"
+    b.at = 0
+    for c in [107u32, 32, 79, 55, 56] { b.typed(c) }
+    assert b.name() == "KO8" && b.at == 2
+    assert uuid([0x0123456789ab4def, 0x8123456789abcdef]) == "01234567-89ab-4def-8123-456789abcdef"
+}
