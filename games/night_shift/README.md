@@ -47,8 +47,12 @@ BONES_SAVE=build/fresh_save BONES_SCRIPT=build/night.keys BONES_FRAMES=56900 BON
 
 About six minutes on an M3 Pro, more than an agent's shell may wait: run it in the background. It prints nothing about the night. The end is in
 `build/end.png`: "The sun is up" and the same pay as in the first line of the keys. `BONES_FRAMES` is the last picture plus a
-thousand, for the dawn. Do not set `BONES_DRAW=0`: Enter is read where the notes are drawn. `LOST=1` before the second command writes a night in which
+thousand, for the dawn. Do not set `BONES_DRAW=0`: Enter is read where the notes are drawn. `LOST=1 tools/blood run night_shift.write_keys.main 2> build/lost.keys` writes a night in which
 nobody drives, which ends "Sent home". After a change to the rules write the keys anew.
+
+Saving and "Continue" with the same keys, in the same shell call as the `export` above and with a new empty `build/fresh_save`: put
+`BONES_SAVE=build/fresh_save BONES_SCRIPT=build/night.keys BONES_SIZE=640x360 BONES_SHOT=build/x.png` before `build/night_shift` and run it three times.
+`BONES_FRAMES=7200` ends on "Hour 1 is done", saved; then `BONES_FRAMES=100` shows "Continue" on the title; `BONES_FRAMES=200` has pressed it and shows "Hour 2 of 6".
 
 ## Play
 

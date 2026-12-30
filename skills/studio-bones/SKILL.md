@@ -42,14 +42,14 @@ G=https://github.com; T=/c/Windows/System32/tar.exe; mkdir blood llvm
 curl -fLO $G/anomalyco/blood/releases/download/v0.0.26/blood-0.0.26-windows-x86_64.zip && unzip -q blood-*.zip -d blood
 curl -fLO $G/Jake-Shadle/xwin/releases/download/0.10.0/xwin-0.10.0-x86_64-pc-windows-msvc.tar.gz && $T -xf xwin-*.tar.gz
 curl -fLO $G/llvm/llvm-project/releases/download/llvmorg-23.1.7/clang+llvm-23.1.7-x86_64-pc-windows-msvc.tar.xz && $T -xf clang*.tar.xz -C llvm
-./xwin-*/xwin.exe --accept-license splat --output SDK      # accepts Microsoft's licence for its SDK: ask the owner of the computer first
+./xwin-*/xwin.exe --accept-license splat --output SDK      # accepts Microsoft's licence for its SDK: ask the owner of the computer before you start, nothing builds without it
 ```
 
 The steps were each tried, not yet as this one block. Blood keeps its cache in `%LOCALAPPDATA%\blood`. Then the checkout, with your own three folders in the first line, written `C:/...`; `BLOOD` and `LLVM` are the
 folders that hold `bin`:
 
 ```sh
-BLOOD=C:/tools/blood LLVM=C:/tools/llvm SDK=C:/tools/SDK
+BLOOD=C:/tools/blood LLVM=C:/tools/llvm/clang+llvm-23.1.7-x86_64-pc-windows-msvc SDK=C:/tools/SDK
 git clone --branch v0.9.0 --depth 1 https://github.com/spacemandev-git/bones-games-engine.git bones && cd bones
 git apply /path/to/studio/bones-0.9.0-macos.patch      # for macOS; on Windows leave it out or in, both were tried
 export PATH="$PWD/engine/plat/third_party/sdl3/windows/lib:$(cygpath -u $BLOOD)/bin:$(cygpath -u $LLVM)/bin:$PATH"
@@ -68,7 +68,7 @@ export BONES_STORE=my_name BONES_HEADLESS=1
 - `tools/bones test` stops a test after 30 s. For a longer one use `tools/blood test` with `--timeout`.
 - No rays: `fetch-native.sh` brings a library without them, and `tools/build-wgpu-rays.sh` knows only macOS and Linux. The `windows-upscalers` branch of this
   repository has the way to a library with rays.
-- A version for `pack.sh` needs four numbers, `VERSION=0.1.0.0`: with three the program may refuse to start (error 14001). Start the packed program, not
+- A version for `pack.sh` needs four numbers, `VERSION=0.1.0.0`, or leave `VERSION` out: with three the program may refuse to start (error 14001). Start the packed program, not
   only the built one, and look for the builder's paths in it as under macOS. Players need Microsoft's Visual C++ runtime; say so on the download page. **(tried)**
 - For players: `sh tools/pack.sh my_game "My Game" windows` makes `build/release/my_game/My-Game-windows-x64.zip`, with program, `SDL3.dll`, assets and a README.
 
