@@ -95,6 +95,7 @@ fn Game.go_on(mut g: Game) {
 }
 /// An hour is over: write it down, and show the end if it was the last.
 fn Game.turn_page(mut g: Game) needs { plat.Plat } {
+    if g.bot.is_some() { g.k.app.log("cue ${g.clock.to_f64()} ${if g.s.phase == .Won { "won" } else if g.s.phase == .Lost { "sent home" } else { "hour ${g.s.kept.hour + 1} done" }} pay ${g.s.pay} missed ${g.s.missed}") }
     match g.s.phase {
         .Report => g.keep(true)
         .Won => {

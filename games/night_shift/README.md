@@ -11,10 +11,15 @@ Copy this folder to `games/night_shift` in that checkout, then from the checkout
 ```sh
 tools/bones check night_shift
 tools/blood test night_shift '--timeout=night_shift.balance: every driver over many nights=500'
-tools/bones run night_shift
+tools/bones run night_shift --window     # a window to play in
 ```
 
-`BONES_HEADLESS=1` before a command keeps windows and sound away.
+A stand-alone program: `tools/blood build night_shift.main --release -o build/night_shift`, then `build/night_shift`
+(started from the checkout: it reads `games/night_shift/assets`).
+
+`BONES_HEADLESS=1` before a command keeps windows and sound away. Played to the end by a tool, without a window:
+`BONES_HEADLESS=1 BOT=good BONES_FRAMES=60000 BONES_DRAW=0 BONES_SIZE=320x180 build/night_shift`; its lines say `cue TIME what`,
+and the last one `won pay 5678 missed 0`. `BOT=idle` is sent home instead.
 
 ## Play
 

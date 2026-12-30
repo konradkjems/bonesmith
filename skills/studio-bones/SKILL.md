@@ -16,6 +16,18 @@ from `tools/bones help` and are not proven here.
 Always `tools/bones` and `tools/blood`, never a bare `blood`. `tools/bones help COMMAND` explains one command.
 Tools read only files inside the checkout: copy outside files in first. **(tried)**
 
+## Set up a checkout
+
+```sh
+git clone --branch v0.9.0 --depth 1 https://github.com/spacemandev-git/bones-games-engine.git bones && cd bones
+git apply /path/to/studio/bones-0.9.0-macos.patch     # rays on macOS 27, frame generation, sharp sky
+sh tools/fetch-native.sh && npm ci && tools/blood pkg fetch
+export BONES_STORE=my_name BONES_HEADLESS=1            # your own build store; no windows, no sound
+```
+
+A game kept in this repository (`games/NAME`) is copied to `games/NAME` in the checkout, never linked. The patch needs
+nothing more unless you want rays (last section).
+
 ## The loop
 
 ```sh
@@ -29,17 +41,40 @@ tools/bones api kit.Hero ui.Area         # look a name up; never read engine/ so
 A game is `games/my_game/`: `my_game.blood` (rules in `tick`/`step`, 60 a second; pictures in `frame`) and
 `assets/world.scene` (text: entities with blocks under them). `tools/bones scene blocks` lists every block.
 
+`tools/bones run my_game` is headless and paused; `run my_game --window` is the one a person plays. The bare program,
+which every measurement below uses: `tools/blood build my_game.main --release -o build/my_game`, then `build/my_game`
+from the checkout. **(tried)**
+
 ## studio-rules on Bones
 
 - Rules go in `tick`/`step`, which is fixed-step already. No clocks; chance only from a seed.
 - Put the rules in their own file (`rules.blood`) with their own tick constant. The generated game's round code
   uses `kit.TICK`, which ties rules to the engine.
-- Tests: `tools/bones test games/my_game` (`--name` filters). `go` runs them too.
+- Tests: `tools/bones test games/my_game` (`--name` filters). `go` runs them too. To see what a test prints with `dbg(...)`, and for a
+  test over 30 s: `tools/blood test my_game -k balance --show-output '--timeout=my_game.balance: every driver=500'`. **(tried)**
+- Let the drivers in code stay in the game behind `app.env("BOT")`: the same bot then plays for tests, pictures, sound recordings and a film.
+- **A bot in code does not press keys.** It passes over menus, dialogs and key bindings. In Night Shift every bot won while Enter did not start
+  an hour. Play the way from the title into the game with real keys and open the pictures: **(tried)**
+  `tools/bones screenshot my_game --menus --play "wait 1s, shot a, press Enter, wait 1s, shot b, press Enter, hold W 2s, shot c"`
+- `ui.Button { main: true }` only draws the Enter sign. The key itself is `g.k.ui.main`: `if u.button_as(...) || u.main { ... }`. **(tried)**
+- Names of enum values as text: `@derive(Copy, std.Name)`, then `.name()`.
 - The bot: `tools/bones playtest my_game` plays towards the goals the game declares and reports crashes, stuck
   players, unreachable goals and non-determinism. `--strategy monkey` presses anything. **(tried: default)**
 - A fixed point for a picture: read `app.env("START")` in the first tick, then `--env START=boss`.
 
-Not found in Bones: a headless run of many seeds with a table. Write the many-seed loop as a test.
+Not found in Bones: a headless run of many seeds with a table. Write the many-seed loop as a test that prints with `dbg`.
+
+### Running the bare program without a window **(tried)**
+
+| Variable | Does |
+|---|---|
+| `BONES_FRAMES=900` | ends after so many frames; the time in the game is frames / 60, however slow the machine |
+| `BONES_SIZE=1920x1080` `BONES_SHOT=build/x.png` | the last frame as a picture |
+| `BONES_DRAW=0` | rules and sound only: 90 s of play in 2 s |
+| `BONES_SOUND=build/x.f32` | what the game's mixer puts out, 48 kHz stereo: `ffmpeg -f f32le -ar 48000 -ac 2 -i x.f32 x.wav` |
+| `BONES_SCRIPT=keys.txt` | lines `frame kind code x y`; kind 1 key down, 2 key up; codes 26 W, 4 A, 22 S, 7 D, 44 Space, 40 Enter |
+| `KIT_MENU=title` | starts at the title as for a player; without it a tool lands in the round |
+| `BONES_SAVE=dir` | saves there: play with it, end, start again, and look for "Continue" |
 
 ## studio-evidence on Bones
 
@@ -93,19 +128,23 @@ entity crates at=-12.5,0,27 yaw=120 scale=1
 ## Sound
 
 - Scene sound: `sound file=engine.wav gain=4 range=80 loop=yes` under an entity. `gain` is 0 to 4. **(tried)**
-- **WAV plays. MP3 does not.** Convert: `ffmpeg -i in.mp3 out.wav`. Ogg in a scene: not tried.
+- **WAV and Ogg play. MP3 does not.** Convert: `ffmpeg -i in.mp3 out.wav`. **(tried, both loaded in code)**
+- In code: `mixer.decode(name, app.load_now(k.path(file)))`, `k.mix.add`, `k.mix.play`; a loop is a voice whose gain you glide with `set_gain`.
+- Music with its own say: leave `KitDesc.song` out and play `mixer.Player.new(mixer.compose(desc))` with `k.mix.play_music`. The kit's own
+  song starts by itself, and it sets the volume of the buses again every frame. `song.enter` says from which `intensity` each layer plays: put the
+  lead last, and a low intensity is accompaniment alone. **(tried)**
+- `mixer.MotorDesc.propeller()` was heard as sloshing water; a turboprop from `MotorDesc.jet()` with few blades was not. **(one listener)**
 - `tools/bones sound analyse FILE` gives loudness, length, clicks, silence. It may flag a click at the ends of a
   loop that is clean as a loop: measure the seam with `fit_sound.py measure` before believing it. **(tried)**
 - `tools/bones sound render "heavy wooden door slams" --save games/my_game/assets/door.wav` makes a sound in the
   engine, free. Fit it to its bus with `fit_sound.py` afterwards.
 - **Proof that it plays**: log the master meter for a few ticks, with and without the sound line, and compare.
-  **(tried: -180 dB without, -35 dB RMS near the source with)**
+  **(tried: -180 dB without, -35 dB RMS near the source with)** Better for a whole mix: record it, `BONES_SOUND` above.
   ```blood
   let m = g.k.mix.meter(mixer.MASTER)
   g.k.app.log("mix rms ${m.rms_db} peak ${m.peak_db}")
   ```
-  `screenshot` prints the log lines. Remove the line afterwards. This meter log is the "record a run" step of
-  `studio-sound`: Bones was not found to write the game's output to a file.
+  `screenshot` prints the log lines. Remove the line afterwards.
 - `sound render` has no length option and saves only under `games/NAME/assets/`, `library/` or `build/`. Render
   takes to `build/takes/<id>/` and copy the chosen one into the game.
 - The scene plays the sound, not a list. Keep the sound list of `studio-sound` as the record of what exists.
@@ -121,6 +160,12 @@ tests the delivered folder alone. `tools/bones preflight my_game` checks a whole
 The studio folder has one patch for Bones v0.9.0: `git apply bones-0.9.0-macos.patch`. It makes rays work on macOS 27,
 adds frame generation, and makes the sky in polished surfaces sharp (512 pixels a side for 128, without blocks). Then run `tools/build-wgpu-rays.sh` (Rust, about half a minute) and rebuild the game. **(tried, M3 Pro)**
 
+- **Ask `rhi.has_rays()` first.** Without rays `Rays` does nothing and says nothing: a game that switched its other reflections off for them then has none.
+  Test it with `BONES_RAYS=0`. **(tried; it was a real fault)**
+- `RaysDesc.reflections` is false by default, and `.Both` alone gives shadows only. For reflections without the dearer shadows:
+  `with_mode(..., .Reflections, rays.RaysDesc { shadows: false, reflections: true, mirror_rays: 1 })`. **(tried)**
+- **Take `mirror` out of the scene's `sky` line when rays are on.** The mirror of the picture itself wins over the rays wherever it finds something, and
+  its reflections tear at the edges. **(tried)**
 - Make the rays with `rays.Rays.with_mode(k.frame, mut k.batch, .Both, rays.RaysDesc { mirror_rays: 1 })` after
   `Kit.open`, before models load. Replace `k.show()` by its own steps and call `update` first:
   `for v in k.views() { let c = k.open_view(v)  traced.update(mut k.batch, k.frame, mut c)  k.cast_shadows(mut c)
@@ -129,6 +174,10 @@ adds frame generation, and makes the sky in polished surfaces sharp (512 pixels 
   Terrain, plants and grass are neither traced nor mirrors: lay a `mesh box` floor with `rough=0.08`.
 - The sharp sky costs about 0.1 ms of a 5.3 ms picture at 1920x1080 (M3 Pro), some 40 MB of graphics memory, and works with rays off.
   After a cut or a leap of the light it is softer for under a second. How sharp it looks is `rough`: 0.08 is a polished floor, 0.02 nearly a mirror.
+- Lamps and bright signs mirrored as hard white discs: lower their glow, here from 12 to 3. **(tried)**
+- **A whole mirror without rays, for one flat floor** (RTX 3070 at 1080p: 1.3 ms against 3.6 ms for ray reflections): a second camera (`k.add_camera`, `k.aim`) as deep
+  under the floor as the player's is above, its picture (`k.camera_mesh`) hung far off below the ground upside down, and a floor that is a little
+  clear (`Blend`, opacity 0.74). Nothing opaque may lie under the floor. `games/night_shift`, `Game.mirrored`, is the whole of it. **(tried)**
 - Upscaling is Bones' own: set `k.quality.scale` (0.5 to 1) and `k.desc.taa = true` before `k.begin()`. Values
   written to `k.frame.post` are overwritten by the kit.
 - Judge upscaling in frames the game itself draws (`BONES_SHOT`), not with `screenshot --camera`: the free camera

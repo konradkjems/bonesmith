@@ -30,7 +30,8 @@ Written against sculta 0.4.8-dev. `sculta spec` prints the language on one page;
   instead, and the header says so.
 - **A named top-level part for everything that moves or is swapped**: `wheel_left`, `tiller`, `boom`. A name
   becomes a node in the `.glb` and game code finds it by that name. Renaming one breaks the game silently. Give a
-  turning part its hinge as node origin with `| pivot((x,y,z))`, written last.
+  turning part its hinge as node origin with `| pivot((x,y,z))`, written last. Parts of one shape share a mesh and can move each
+  other's origin: end the fixed ones with `| pivot((0,0,0))`. A part of several pieces and materials: `group("body", pivot=...)`.
 - **Helpers start with `_`** (`_rail`, `_tyre`). They stay out of the export.
 - **Materials through small helper defs**: `def steel(p) = p | mat("Steel",...)`. One place to change a colour,
   and the same material name in every file lets the game map it once. Keep the list short.
@@ -62,6 +63,9 @@ joins and detail. Stop when a round changes nothing you can see at the size the 
 rounds on the example found: wheels cutting into the frame; an open tyre profile and an angular handle bend; a
 back lip too tall for a real sack truck.
 
+For a long object (a truss, a rack) the four views show nothing: use `--camera FILE` close to its ends. Every part with its own material is a
+draw call: a prop that stands twenty times in a hall gets one or two materials.
+
 What to look for, in this order:
 
 1. **Outline and proportion** against a photograph of the real thing. Does it read at thumbnail size?
@@ -87,6 +91,13 @@ camera are the real one.
 | An open `revolve` profile that does not reach r = 0 is joined to the axis, with only a warning | For a ring, end the profile on its first point | run here |
 | Hub and tyre with different segment counts | Give both the same `segs`, so facets line up | reported, not reproduced |
 | `smooth()` smears shading across a large flat face next to a rounded corner | Keep big flat faces in a part without `smooth()`, or lower the angle | reported, not reproduced |
+
+| `name=[a,b]` of plain pieces is left out of the export, silently | Pipe it through a material helper, or `union`; count the nodes with `inspect` | run here |
+| `sin` and `cos` take radians, `rot` degrees; no `**`; `F=` counts polygons, not triangles | Triangles: `extras.sculta.tris` in the `.glb`, or `inspect` | run here |
+| `mat(color=)` is sRGB, the export is linear | Compare in the game, not by number | run here |
+| `WT=BAD` where two closed shells share a point | Harmless when `inspect` shows no open edge; move one a millimetre | run here |
+
+More of the language: `sculta spec --topic uv`, `scene`, `curves`, `deform`. Cheap wear: `vcolor(low=,high=)`, `vcolor(color=,faces="bevel")`.
 
 Segment counts: 8 to 12 for thin tubes and pins, 16 to 24 for wheels. Use more only where the outline shows it.
 

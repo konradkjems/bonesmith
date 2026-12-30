@@ -62,7 +62,11 @@ test "an old save still loads":   load(file from an older version) has sane defa
 ## 4. Bots that play whole games
 
 A bot is a player written in code. It plays through the same actions as the interface (`game.act`), never through
-back doors, or it tests a game that nobody can play.
+back doors, or it tests a game that nobody can play. What lies between a key and `game.act` (menus, dialogs, bindings) it does not
+test: play that once with real key presses and look (`studio-bones`).
+
+A driver needs more than a line to its goal: a way round obstacles, an approach line in front of each target, two thresholds for every switch
+(or it dithers), and backing out when stuck. Write it early; the first one that only aims at the target will hang on the first column.
 
 ```text
 while not game.over and game.date < stop:
@@ -77,6 +81,9 @@ Keep several, because one bot shows one way to play:
   player. If it fails, the advice is wrong.
 - **Optimiser**: searches for the best move. Finds exploits and runaway growth.
 - **Cautious** and **reckless**: the two ends of risk.
+- **Keys only**, for a game of skill: no half throttle, whole key presses some ten times a second. A bot that steers with fractions of a degree
+  proves nothing about a keyboard. In `games/night_shift` the smooth driver never needed a second try; this one needed it on 8 of 10 nights, and
+  the times were eased.
 
 Every run also checks what must never happen: an exception, a number that is not a number, a value that runs away,
 an event recorded twice or out of order. These counts must be 0.

@@ -78,7 +78,7 @@ every edge has two faces and that the volume is positive. For hollow parts (duct
 rays into the openings from several angles and fail if one exits or first hits a back face: such a part can be
 closed and still let you see through it.
 
-**One closed shell per piece; let shells overlap.** No booleans in the kit script. Each shell stays simple to
+**One closed shell per piece; let shells overlap,** but not into a hollow: assert that no outer shell reaches into a hold or a cabin. No booleans in the kit script. Each shell stays simple to
 regenerate and to seal, and the triangle count stays what you wrote.
 
 **The game's rules own the dimensions.** Never change a rule or a figure to suit a model. Where the rules need
@@ -94,6 +94,12 @@ in Blender axes puts every attachment point on its side.
 **Keep it generic and fictional.** Measure two or more real examples and blend them: what they share is the class,
 what only one has is its signature, and that stays out. Reference models are for looking and measuring. No mesh,
 texture or traced outline from them goes into the game. Record author, licence and page for each one.
+
+**One fixed vehicle is not a kit.** An aircraft that only parks, opens and rolls away is built in real metres, each node at its place, with the
+origin of a moving part on its hinge. Unit size and an origin per part are for parts that combine. **(tried: `games/night_shift/art/freighter.py`)**
+
+**Moving parts:** say in the table which state is drawn (open or closed), the axis in glTF axes, and the angle with its sign to the other state.
+Blender's +Y is glTF's -Z. For hollow things run the ray check in both states: here it found a nacelle folded into itself.
 
 ## 3. Order of work
 
