@@ -34,13 +34,24 @@ nothing more unless you want rays (last section).
 
 ### On Windows **(tried: Windows 11, RTX 3070, Blood 0.0.26, Clang 23.1.7)**
 
-Blood, LLVM and Microsoft's SDK folder are unpacked as Bones' `docs/WINDOWS.md` says, plus Git for Windows and Node. In Git Bash, with your own three folders
-in the first line, written `C:/...`:
+Not needed here: Xcode, `cmake`. Needed: Git for Windows, Node 20.14 or newer, and three folders that are only unpacked, not installed. In Git Bash, in a
+folder for tools (Bones' `docs/WINDOWS.md` has more; the `tar` must be that of Windows 11, not Git's):
+
+```sh
+G=https://github.com; T=/c/Windows/System32/tar.exe; mkdir blood llvm
+curl -fLO $G/anomalyco/blood/releases/download/v0.0.26/blood-0.0.26-windows-x86_64.zip && unzip -q blood-*.zip -d blood
+curl -fLO $G/Jake-Shadle/xwin/releases/download/0.10.0/xwin-0.10.0-x86_64-pc-windows-msvc.tar.gz && $T -xf xwin-*.tar.gz
+curl -fLO $G/llvm/llvm-project/releases/download/llvmorg-23.1.7/clang+llvm-23.1.7-x86_64-pc-windows-msvc.tar.xz && $T -xf clang*.tar.xz -C llvm
+./xwin-*/xwin.exe --accept-license splat --output SDK      # accepts Microsoft's licence for its SDK: ask the owner of the computer first
+```
+
+The steps were each tried, not yet as this one block. Blood keeps its cache in `%LOCALAPPDATA%\blood`. Then the checkout, with your own three folders in the first line, written `C:/...`; `BLOOD` and `LLVM` are the
+folders that hold `bin`:
 
 ```sh
 BLOOD=C:/tools/blood LLVM=C:/tools/llvm SDK=C:/tools/SDK
 git clone --branch v0.9.0 --depth 1 https://github.com/spacemandev-git/bones-games-engine.git bones && cd bones
-git apply /path/to/studio/bones-0.9.0-macos.patch      # may be left out: Night Shift builds and plays without it too
+git apply /path/to/studio/bones-0.9.0-macos.patch      # for macOS; on Windows leave it out or in, both were tried
 export PATH="$PWD/engine/plat/third_party/sdl3/windows/lib:$(cygpath -u $BLOOD)/bin:$(cygpath -u $LLVM)/bin:$PATH"
 export INCLUDE="$SDK/crt/include;$SDK/sdk/include/ucrt;$SDK/sdk/include/um;$SDK/sdk/include/shared"
 export LIB="$SDK/crt/lib/x86_64;$SDK/sdk/lib/ucrt/x86_64;$SDK/sdk/lib/um/x86_64"
@@ -55,7 +66,8 @@ export BONES_STORE=my_name BONES_HEADLESS=1
 - `tools/bones` is started as `node tools/bones`. `check` and `test` work. **`screenshot` and `playtest` do not**: they wait for a game they cannot reach. `go`
   needs the playtest too. Use the bare program and the variables below, with `BONES_SHOT` for a picture and `BONES_SCRIPT` for keys.
 - `tools/bones test` stops a test after 30 s. For a longer one use `tools/blood test` with `--timeout`.
-- No rays: `fetch-native.sh` brings a library without them, and `tools/build-wgpu-rays.sh` knows only macOS and Linux.
+- No rays: `fetch-native.sh` brings a library without them, and `tools/build-wgpu-rays.sh` knows only macOS and Linux. The `windows-upscalers` branch of this
+  repository has the way to a library with rays.
 - A version for `pack.sh` needs four numbers, `VERSION=0.1.0.0`: with three the program may refuse to start (error 14001). Start the packed program, not
   only the built one, and look for the builder's paths in it as under macOS. Players need Microsoft's Visual C++ runtime; say so on the download page. **(tried)**
 - For players: `sh tools/pack.sh my_game "My Game" windows` makes `build/release/my_game/My-Game-windows-x64.zip`, with program, `SDL3.dll`, assets and a README.

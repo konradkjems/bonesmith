@@ -5,7 +5,7 @@ six in the morning, 10 to 15 minutes in all. Miss three planes and you are sent 
 
 ## Start
 
-Needs a Bones v0.9.0 checkout with this repository's `bones-0.9.0-macos.patch`, set up as `skills/studio-bones` says.
+Needs a Bones v0.9.0 checkout, on macOS with this repository's `bones-0.9.0-macos.patch`, set up as `skills/studio-bones` says.
 Copy this folder to `games/night_shift` in that checkout, then from the checkout:
 
 ```sh
@@ -21,7 +21,7 @@ A stand-alone program: `tools/blood build night_shift.main --release -o build/ni
 
 ```sh
 node tools/bones check night_shift
-tools/blood test night_shift '--timeout=night_shift.balance: every driver over many nights=500'   # 17 tests, two and a half minutes
+tools/blood test night_shift '--timeout=night_shift.balance: every driver over many nights=500'   # 17 tests, two to four minutes
 tools/blood build night_shift.main --release -o build/night_shift.exe
 cp engine/plat/third_party/sdl3/windows/lib/SDL3.dll build/
 build/night_shift.exe                                      # from the checkout; opens a window unless BONES_HEADLESS=1
@@ -44,7 +44,8 @@ and the last one `won pay ... missed 0`, with a pay between about 5000 and 6500.
 | Horn (moves the polishing machine) | H | X |
 | Pause | Esc | Start |
 
-Drive the forks under a pallet, lift, carry it up the ramp of the plane whose colour and letter it wears, set it down.
+Every hour begins with a note and ends with a report: Enter, or A, goes on from both. For a script that is one Enter on the title, one on the note, then
+the driving keys. Drive the forks under a pallet, lift, carry it up the ramp of the plane whose colour and letter it wears, set it down.
 Bumps scratch cargo, and glass breaks. The night is saved after every hour: "Continue", then the first button on
 the title, goes on from there. "New night" leaves the saved one alone until its own first hour is done.
 
