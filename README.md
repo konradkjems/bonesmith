@@ -30,8 +30,9 @@ It is made for the [Bones](https://github.com/spacemandev-git/bones-games-engine
 1. Copy the folders in `skills/` to where your agent reads skills. For Claude Code, from your game's folder:
 
    ```sh
+   git clone https://github.com/konradkjems/bonesmith.git ../bonesmith
    mkdir -p .claude/skills
-   cp -R path/to/this/repo/skills/* .claude/skills/
+   cp -R ../bonesmith/skills/* .claude/skills/
    ```
 
 2. Get [Bones v0.9.0](https://github.com/spacemandev-git/bones-games-engine) and set it up as its README says.
@@ -61,6 +62,10 @@ Early. Each skill marks what was really run as **(tried)** and says what was not
 its sound and looks are still being worked on.
 
 Working on this repository, as a person or an agent? Read [AGENTS.md](AGENTS.md).
+
+## Licence
+
+[MIT](LICENSE). The patches change code of others, which keeps its own licence: Bones is MIT, wgpu-native is MIT or Apache 2.0.
 
 ## Thanks
 
