@@ -1,0 +1,12 @@
+{
+  "name": "bonesmith",
+  "version": "0.2.0",
+  "description": "Skills for making games with a coding agent and the Bones engine",
+  "license": "MIT",
+  "repository": "github:konradkjems/bonesmith",
+  "homepage": "https://github.com/konradkjems/bonesmith",
+  "keywords": ["game-development", "3d-models", "bones-engine", "agent-skills"],
+  "bin": "bin/install.mjs",
+  "files": ["skills"],
+  "engines": { "node": ">=18" }
+}
