@@ -55,8 +55,7 @@ These rules lean towards care over speed. For a trivial task, use judgment. What
 - The patch is made against a clean Bones v0.9.0. After a change to it, apply it to a clean copy and run
   `BONES_HEADLESS=1 tools/blood test games/gputest --release`.
 - Bones takes issues, not pull requests.
-- Assets: only what may be published, with source and licence written down. Nothing from the private `test-game` branch
-  reaches `main`. No SDK files of NVIDIA or AMD in this repository.
+- Assets: only what may be published, with source and licence written down. No SDK files of NVIDIA or AMD in this repository.
 
 ## Ask the owner first
 

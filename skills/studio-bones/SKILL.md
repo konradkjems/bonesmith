@@ -66,7 +66,7 @@ export BONES_STORE=my_name BONES_HEADLESS=1
 - `tools/bones` is started as `node tools/bones`. `check` and `test` work. **`screenshot` and `playtest` do not**: they wait for a game they cannot reach. `go`
   needs the playtest too. Use the bare program and the variables below, with `BONES_SHOT` for a picture and `BONES_SCRIPT` for keys.
 - `tools/bones test` stops a test after 30 s. For a longer one use `tools/blood test` with `--timeout`.
-- No rays: `fetch-native.sh` brings a library without them, and `tools/build-wgpu-rays.sh` knows only macOS and Linux. The `windows-upscalers` branch of this
+- No rays: `fetch-native.sh` brings a library without them, and `tools/build-wgpu-rays.sh` knows only macOS and Linux. The `windows/` folder of this
   repository has the way to a library with rays.
 - A version for `pack.sh` needs four numbers, `VERSION=0.1.0.0`, or leave `VERSION` out: with three the program may refuse to start (error 14001). Start the packed program, not
   only the built one, and look for the builder's paths in it as under macOS. Players need Microsoft's Visual C++ runtime; say so on the download page. **(tried)**
