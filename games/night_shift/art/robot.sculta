@@ -1,0 +1,47 @@
+# sculta eval --strict --scene --out ../assets/robot.glb robot.sculta      (run in this folder)
+# Floor-polishing robot, friendly: 0.9 long, 0.8 wide, 1.0 high to the top of the beacon. Metres, Z up, sees toward +X.
+# Origin on the floor under the middle of the body.
+#   brush   turns about Z (up), node origin on the floor at its centre (0.03, 0, 0), 0.70 across
+#   eyes    two round lamps, glowing glass only.   beacon  blue dome, node origin at its foot (-0.10, 0, 0.93)
+def white(p) = p | smooth(angle=40) | mat("Shell",color=(1.0,1.0,0.98),roughness=0.3) | vcolor(low=(0.74,0.73,0.70),high=(0.92,0.93,0.93))
+def accent(p) = p | smooth(angle=40) | mat("Accent",color=(0.05,0.58,0.62),roughness=0.35)
+def dark(p) = p | smooth(angle=40) | mat("Dark",color=(0.13,0.135,0.15),metallic=0.1,roughness=0.45)
+def rubber(p) = p | smooth(angle=40) | mat("Rubber",color=(0.075,0.075,0.08),roughness=0.85)
+def metal(p) = p | mat("Metal",color=(0.62,0.63,0.65),metallic=0.85,roughness=0.35)
+_sec = [(1.000,0.480),(0.987,0.596),(0.949,0.706),(0.887,0.804),(0.804,0.887),(0.706,0.949),(0.596,0.987),(0.480,1.000),(-0.480,1.000),(-0.596,0.987),(-0.706,0.949),(-0.804,0.887),(-0.887,0.804),(-0.949,0.706),(-0.987,0.596),(-1.000,0.480),(-1.000,-0.480),(-0.987,-0.596),(-0.949,-0.706),(-0.887,-0.804),(-0.804,-0.887),(-0.706,-0.949),(-0.596,-0.987),(-0.480,-1.000),(0.480,-1.000),(0.596,-0.987),(0.706,-0.949),(0.804,-0.887),(0.887,-0.804),(0.949,-0.706),(0.987,-0.596),(1.000,-0.480)]
+def _ov(z,cx,rx,ry) = (z,[(cx+rx*u,ry*v) for (u,v) in _sec])
+
+# base with a rubber bumper right round it
+body_base = white(loft([_ov(0.10,0,0.405,0.355),_ov(0.12,0,0.425,0.375),_ov(0.33,0,0.42,0.37),_ov(0.385,0,0.395,0.345),_ov(0.41,0,0.355,0.305)])) | group("body",pivot=(0,0,0))
+body_bumper = rubber(loft([_ov(0.145,0,0.425,0.375),_ov(0.155,0,0.447,0.397),_ov(0.17,0,0.45,0.40),_ov(0.205,0,0.45,0.40),_ov(0.22,0,0.447,0.397),_ov(0.23,0,0.42,0.37)])) | group("body")
+body_under = dark(loft([_ov(0.075,0,0.39,0.34),_ov(0.105,0,0.39,0.34)])) | group("body")
+body_seam = dark(loft([_ov(0.296,0,0.418,0.368),_ov(0.297,0,0.4225,0.3725),_ov(0.303,0,0.4225,0.3725),_ov(0.304,0,0.418,0.368)])) | group("body")
+# scuffs on the bumper: skins cut from a slightly larger copy
+_grown = loft([_ov(0.155,0,0.448,0.398),_ov(0.17,0,0.4515,0.4015),_ov(0.205,0,0.4515,0.4015),_ov(0.22,0,0.448,0.398)])
+_scr = [(0,0),(0.35,-0.10),(1,0.05),(0.72,0.16),(0.40,0.12)]
+def _cut(cx,cy,w,a) = extrude2d([(w*u-w/2,0.19+0.08*v) for (u,v) in _scr],-0.12,0.12) | rot(90,0,a) | move(cx,cy,0)
+body_scuffs = metal([_grown | intersect(c) for c in [_cut(0.40,0.30,0.16,60),_cut(0.40,-0.28,0.12,125),_cut(-0.36,0.34,0.14,-40),_cut(0.05,-0.42,0.2,0)]]) | vcolor(color=(0.6,0.6,0.6)) | group("body")
+# tank and head in one, leaning back a little
+body_tank = white(loft([_ov(0.40,-0.05,0.305,0.275),_ov(0.43,-0.05,0.295,0.265),_ov(0.80,-0.09,0.245,0.235),_ov(0.87,-0.10,0.222,0.212),_ov(0.905,-0.105,0.18,0.17),_ov(0.915,-0.105,0.13,0.12)])) | group("body")
+body_band = accent(loft([_ov(0.465,-0.054,0.292,0.262),_ov(0.47,-0.0545,0.2955,0.2655),_ov(0.515,-0.0585,0.290,0.2615),_ov(0.52,-0.059,0.285,0.2565)])) | group("body")
+
+# face, in a frame that leans with the front of the tank (13.7 degrees)
+def _face(p) = p | rot(0,-13.7,0) | move(0.163,0,0.69)
+body_visor = dark(_face(box(0.05,0.40,0.19) | bevel(all,0.022,segs=3))) | group("body")
+body_smile = dark(_face(tube([(0.028,0.075*(i-4)/4,-0.138+0.022*((i-4)/4)*((i-4)/4)) for i in range(9)],r=0.0075,segs=8))) | group("body")
+eyes = _face([cyl(0.050,0.014,axis="x",segs=24,at=(0.027,s*0.10,0.004)) | bevel(outer_rim,0.004) for s in [-1,1]]) | smooth(angle=40) | mat("Glow",color=(0.55,0.95,1.0),roughness=0.2,emissive=(0.45,0.92,1.0))
+
+# side vents, handle and filler cap at the back, squeegee, castors, beacon socket
+body_vents = dark([box(0.13,0.012,0.012,at=(-0.10,(0.246-0.0001*i)*(1-2*(i//4)),0.60+0.030*(i%4)),rot=(5.0*(1-2*(i//4)),0,0)) for i in range(8)]) | group("body")
+body_handle = metal(tube([(-0.315,-0.15,0.70),(-0.375,-0.15,0.73),(-0.385,-0.12,0.735),(-0.385,0.12,0.735),(-0.375,0.15,0.73),(-0.315,0.15,0.70)],r=0.012,segs=10) | smooth(angle=40)) | group("body")
+body_hatch = accent(box(0.016,0.22,0.11,at=(-0.345,0,0.60),rot=(0,6.2,0)) | bevel(all,0.006)) | group("body")
+body_squeegee = rubber([box(0.02,0.62,0.125,at=(-0.41,0,0.0635)) | bevel(vertical,0.004)]) | group("body")
+body_castors = rubber([cyl(0.04,0.03,axis="y",segs=16,at=(cx,s*0.27,0.04)) for (cx,s) in [(-0.36,-1),(-0.36,1),(0.375,-1),(0.375,1)]]) | group("body")
+body_socket = dark(cyl(0.055,0.03,segs=20,at=(-0.10,0,0.918))) | group("body")
+beacon = revolve([(0,0),(0.045,0),(0.045,0.036),(0.038,0.056),(0.022,0.067),(0,0.07)],segs=20) | move(-0.10,0,0.93) | smooth(angle=40) | mat("GlowBeacon",color=(0.10,0.35,1.0),roughness=0.2,emissive=(0.08,0.35,1.0)) | pivot((-0.10,0,0.93))
+
+# brush: plate, and tufts in two colours so that one sees it turn
+brush_plate = dark(cyl(0.30,0.02,segs=28,at=(0.03,0,0.063))) | group("brush",pivot=(0.03,0,0))
+_tuft = extrude2d([(0.20,-0.022),(0.345,-0.036),(0.3482,0),(0.345,0.036),(0.20,0.022)],0,0.056)
+brush_dark = rubber([_tuft | rot(0,0,30*i) | move(0.03,0,0) for i in range(12)]) | group("brush")
+brush_light = accent([_tuft | rot(0,0,30*i+15) | move(0.03,0,0) for i in range(12)]) | group("brush")

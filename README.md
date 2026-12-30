@@ -62,8 +62,9 @@ yourself, under their own terms.
 
 ## Status
 
-Early. Each skill marks what was really run as **(tried)** and says what was not. Night Shift can be played from start to finish, but
-its sound and looks are still being worked on.
+Early. Each skill marks what was really run as **(tried)** and says what was not. Night Shift 0.1.0 can be played
+from start to finish; its source is in [`games/night_shift`](games/night_shift). A new agent with only this repository built it on
+Windows from an empty folder, and another on a Mac that already had Blood and Node. Its sound was judged by a model, not yet by people.
 
 Working on this repository, as a person or an agent? Read [AGENTS.md](AGENTS.md).
 

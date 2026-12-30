@@ -1,0 +1,26 @@
+# sculta eval --strict --scene --out ../assets/load_boxes.glb load_boxes.sculta   (run in this folder)
+# Stacked cartons, strapped: 1.08 x 1.06, 1.12 high; a stepped top. Metres, Z up, origin at the bottom in the middle.
+# tag: two cards 0.45 x 0.45 facing +X and -X at x = +-0.544, recoloured by code (material Tag); tag_back is their dark border.
+def tagm(p) = p | flat() | mat("Tag",color=(0.95,0.78,0.2),roughness=0.55)
+def tagb(p) = p | flat() | mat("Dark",color=(0.12,0.125,0.14),roughness=0.6)
+def card(p) = p | flat() | mat("Carton",color=(0.66,0.48,0.30),roughness=0.86)
+def card_b(p) = p | flat() | mat("CartonDark",color=(0.53,0.37,0.23),roughness=0.88)
+def tape(p) = p | flat() | mat("Tape",color=(0.80,0.68,0.46),roughness=0.35)
+def strap(p) = p | flat() | mat("Strap",color=(0.08,0.24,0.42),roughness=0.4)
+def label(p) = p | flat() | mat("Label",color=(0.88,0.88,0.84),roughness=0.6)
+# Layer 1: four big ones. Layer 2: three deep ones and two halves. Layer 3: the step.
+cartons = card([box(0.524,0.524,0.38,at=(a,b,0.19)) | bevel(all,0.008) for (a,b) in [(-0.266,-0.266),(0.266,0.266)]] + [box(0.35,0.524,0.32,at=(a,0.266,0.542)) | bevel(all,0.008) for a in [-0.355,0.355]] + [box(0.524,0.524,0.32,at=(-0.266,-0.266,0.542)) | bevel(all,0.008)] + [box(0.5,0.6,0.4,at=(0,0,0.904)) | bevel(all,0.008) | rot(0,0,-6) | move(-0.235,-0.19,0)])
+cartons_dark = card_b([box(0.524,0.524,0.38,at=(a,b,0.19)) | bevel(all,0.008) for (a,b) in [(-0.266,0.266),(0.266,-0.266)]] + [box(0.35,0.524,0.32,at=(0,0.266,0.542)) | bevel(all,0.008),box(0.524,0.524,0.32,at=(0.266,-0.266,0.542)) | bevel(all,0.008),box(0.32,0.36,0.2,at=(0,0,0.804)) | bevel(all,0.008) | rot(0,0,14) | move(0.25,0.25,0)])
+# Tape: over the lid and a flap down each end.
+_tape_big = [box(0.484,0.05,0.002,at=(0,0,1.1055)),box(0.002,0.05,0.09,at=(0.2515,0,1.04)),box(0.002,0.05,0.09,at=(-0.2515,0,1.04))]
+_tape_small = [box(0.05,0.344,0.002,at=(0,0,0.9055)),box(0.05,0.002,0.06,at=(0,0.1815,0.86)),box(0.05,0.002,0.06,at=(0,-0.1815,0.86))]
+tapes = tape([t | rot(0,0,-6) | move(-0.235,-0.19,0) for t in _tape_big] + [t | rot(0,0,14) | move(0.25,0.25,0) for t in _tape_small] + [box(0.05,0.002,0.1,at=(a,s*0.529,c)) for (a,s,c) in [(-0.266,-1,0.32),(0.266,-1,0.32),(0.266,1,0.32),(-0.266,1,0.32),(-0.266,-1,0.64),(0.266,-1,0.64),(0,1,0.64)]])
+# Print: "this way up" arrows and a dark hand hole.
+_arrow = extrude2d([(-0.012,0),(0.012,0),(0.012,0.06),(0.032,0.06),(0,0.1),(-0.032,0.06),(-0.012,0.06)],0,0.0015) | rot(90,0,0)
+print_marks = tagb([_arrow | move(a,-0.528,c) for (a,c) in [(-0.13,0.06),(-0.06,0.06),(0.4,0.06),(0.47,0.06)]] + [_arrow | rot(0,0,180) | move(a,0.528,c) for (a,c) in [(0.13,0.06),(0.06,0.06),(-0.4,0.42),(-0.47,0.42)]] + [box(0.11,0.002,0.035,at=(0,0.1,0)) | move(0,-0.4005,0.98) | rot(0,0,-6) | move(-0.235,-0.19,0)])
+# Edge guards under the straps.
+guards = label([box(0.05,0.09,0.004,at=(a*0.505,b*0.4,0.7115)) for (a,b) in [(1,1),(1,-1),(-1,1)]] + [box(0.004,0.09,0.05,at=(a*0.537,b*0.4,0.68)) for (a,b) in [(1,1),(1,-1),(-1,1),(-1,-1)]])
+straps = strap([(box(1.068,0.03,0.708,at=(0,c,0.355)) | cut(box(1.06,0.05,0.7,at=(0,c,0.352)))) for c in [-0.4,0.4]])
+labels = label([box(0.16,0.002,0.11,at=(a,s*0.5295,c)) for (a,s,c) in [(-0.41,-1,0.26),(0.42,-1,0.6),(0.36,1,0.27),(-0.36,1,0.6)]] + [box(0.002,0.18,0.12,at=(0.2515,-0.13,0.94)) | rot(0,0,-6) | move(-0.235,-0.19,0)])
+tag = tagm([box(0.008,0.45,0.45,at=(s*0.544,0,0.4)) for s in [-1,1]])
+tag_back = tagb([box(0.005,0.5,0.5,at=(s*0.537,0,0.4)) for s in [-1,1]])

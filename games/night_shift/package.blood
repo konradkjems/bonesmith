@@ -1,0 +1,12 @@
+/// Night Shift: load cargo planes with a forklift before they leave. Rules in rules.blood, drivers in bot.blood, looks in look.blood.
+Package {
+    name: "night_shift"
+    entry: "night_shift.main"
+    caps: [.Scheduler, .Process, .Clock, .Random]
+    deps: [
+        Dep { name: "kit", caps: [.Scheduler] }, Dep { name: "phys", caps: [.Scheduler] }, Dep { name: "anim", caps: [.Scheduler] }, Dep { name: "cast", caps: [.Scheduler] }, Dep { name: "figure", caps: [.Scheduler] }, Dep { name: "logic", caps: [.Scheduler] }, Dep { name: "par", caps: [.Scheduler] }
+        Dep { name: "agent" }, Dep { name: "app" }, Dep { name: "geo" }, Dep { name: "gfx" }, Dep { name: "input" }, Dep { name: "mixer" }, Dep { name: "seq" }, Dep { name: "gltf" }, Dep { name: "rays" }, Dep { name: "sky" }, Dep { name: "ui" }, Dep { name: "vehicle" }, Dep { name: "vfx" }
+        Dep { name: "plat", allow_ffi: true }, Dep { name: "rhi", allow_ffi: true }, Dep { name: "math", source: .Blood }
+    ]
+    ffi: Ffi { symbols: ["bones_start", "bones_frame"] }
+}

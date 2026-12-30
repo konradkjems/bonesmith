@@ -1,0 +1,10 @@
+# sculta eval --strict --scene --out ../assets/cone.glb cone.sculta   (run in this folder)
+# Traffic cone, 0.40 x 0.40 foot, 0.70 high. Metres, Z up, origin on the floor in the middle.
+def orange(p) = p | smooth(angle=35) | mat("ConeOrange",color=(0.93,0.33,0.06),roughness=0.55)
+def white(p) = p | smooth(angle=35) | mat("Reflective",color=(0.90,0.91,0.90),roughness=0.25)
+def rubber(p) = p | flat() | mat("Rubber",color=(0.05,0.05,0.055),roughness=0.86)
+foot = rubber(box(0.4,0.4,0.035,at=(0,0,0.0175)) | bevel(vertical,0.05,segs=2) | bevel(top_rim,0.01))
+body = orange(revolve([(0,0.036),(0.165,0.036),(0.165,0.05),(0.14,0.065),(0.037,0.685),(0.028,0.7),(0.018,0.7),(0.018,0.66),(0,0.66)],segs=24))
+# Two reflective sleeves on the slope r = 0.14 - 0.1661 (z - 0.065).
+def _r(h) = 0.142-0.16613*(h-0.065)
+sleeves = white([revolve([(_r(a)-0.004,a),(_r(a)+0.0005,a),(_r(b)+0.0005,b),(_r(b)-0.004,b),(_r(a)-0.004,a)],segs=24) for (a,b) in [(0.24,0.37),(0.46,0.54)]])

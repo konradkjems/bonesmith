@@ -1,0 +1,13 @@
+# sculta eval --strict --scene --out ../assets/lamp.glb lamp.sculta   (run in this folder)
+# High-bay lamp. Metres, Z up; origin at the TOP of its rod, hangs down to z = -1.5. 0.56 across.
+# glow: the lit disc alone, material Glow, 0.51 across, its face at z = -1.485.
+def dark(p) = p | flat() | mat("Dark",color=(0.12,0.125,0.14),roughness=0.6)
+def metal(p) = p | smooth(angle=35) | mat("Metal",color=(0.62,0.64,0.66),metallic=0.85,roughness=0.35)
+def shade(p) = p | smooth(angle=40) | mat("Shade",color=(0.20,0.30,0.32),metallic=0.3,roughness=0.4)
+def glowm(p) = p | flat() | mat("Glow",color=(1.0,0.93,0.8),emissive=(1.0,0.86,0.62),roughness=0.4)
+canopy = dark(cyl(0.06,0.03,segs=12,at=(0,0,-0.015)) | smooth(angle=35))
+rod = metal(cyl(0.012,1.0,segs=8,at=(0,0,-0.53)))
+driver = dark(revolve([(0,-1.26),(0.1,-1.26),(0.1,-1.06),(0.075,-1.03),(0,-1.03)],segs=16) | smooth(angle=35))
+fins = metal([box(0.05,0.008,0.17,at=(0.122,0,-1.16)) | rot(0,0,30*i) for i in range(12)])
+shade_bell = shade(revolve([(0.09,-1.25),(0.15,-1.262),(0.23,-1.33),(0.27,-1.42),(0.28,-1.5),(0.268,-1.5),(0.258,-1.42),(0.22,-1.345),(0.145,-1.277),(0.09,-1.265),(0.09,-1.25)],segs=24))
+glow = glowm(cyl(0.255,0.02,segs=24,at=(0,0,-1.475)))

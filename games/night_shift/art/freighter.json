@@ -1,0 +1,231 @@
+{
+ "generated_by": "freighter.py",
+ "units": "metres",
+ "axes": "glTF: Y up, nose +X, left side -Z",
+ "parts": {
+  "body": {
+   "origin": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "min": [
+    0.0,
+    0.0,
+    -9.75
+   ],
+   "max": [
+    17.496,
+    6.69,
+    9.75
+   ],
+   "triangles": 31872,
+   "materials": [
+    "Accent",
+    "Bare",
+    "Dark",
+    "Glow",
+    "Hold",
+    "Rubber",
+    "Skin"
+   ]
+  },
+  "ramp": {
+   "origin": [
+    3.6,
+    1.0,
+    0.0
+   ],
+   "min": [
+    0.0,
+    0.0016,
+    -1.4264
+   ],
+   "max": [
+    3.645,
+    1.0323,
+    1.4264
+   ],
+   "triangles": 720,
+   "materials": [
+    "Accent",
+    "Bare",
+    "Dark",
+    "Hold",
+    "Skin"
+   ]
+  },
+  "hatch": {
+   "origin": [
+    3.55,
+    3.42,
+    0.0
+   ],
+   "min": [
+    0.8116,
+    3.4244,
+    -1.12
+   ],
+   "max": [
+    3.561,
+    3.8456,
+    1.12
+   ],
+   "triangles": 144,
+   "materials": [
+    "Accent",
+    "Bare",
+    "Hold"
+   ]
+  },
+  "prop_left": {
+   "origin": [
+    12.42,
+    3.78,
+    -3.75
+   ],
+   "min": [
+    12.3,
+    2.147,
+    -5.55
+   ],
+   "max": [
+    12.89,
+    5.413,
+    -1.95
+   ],
+   "triangles": 1444,
+   "materials": [
+    "Accent",
+    "Bare",
+    "Dark"
+   ]
+  },
+  "prop_right": {
+   "origin": [
+    12.42,
+    3.78,
+    3.75
+   ],
+   "min": [
+    12.3,
+    2.147,
+    1.95
+   ],
+   "max": [
+    12.89,
+    5.413,
+    5.55
+   ],
+   "triangles": 1444,
+   "materials": [
+    "Accent",
+    "Bare",
+    "Dark"
+   ]
+  },
+  "beacon": {
+   "origin": [
+    1.05,
+    6.69,
+    0.0
+   ],
+   "min": [
+    0.995,
+    6.695,
+    -0.055
+   ],
+   "max": [
+    1.105,
+    6.8,
+    0.055
+   ],
+   "triangles": 156,
+   "materials": [
+    "GlowRed"
+   ]
+  },
+  "glass": {
+   "origin": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "min": [
+    14.1114,
+    2.7245,
+    -1.4746
+   ],
+   "max": [
+    15.6284,
+    3.6309,
+    1.4746
+   ],
+   "triangles": 1152,
+   "materials": [
+    "Glass"
+   ]
+  }
+ },
+ "triangles": 36932,
+ "close": {
+  "ramp": {
+   "axis": [
+    0,
+    0,
+    1
+   ],
+   "degrees": -55.56
+  },
+  "hatch": {
+   "axis": [
+    0,
+    0,
+    1
+   ],
+   "degrees": 7.0
+  }
+ },
+ "slots": {
+  "slot.1": [
+   10.4,
+   1.0,
+   -0.66
+  ],
+  "slot.2": [
+   10.4,
+   1.0,
+   0.66
+  ],
+  "slot.3": [
+   9.0,
+   1.0,
+   -0.66
+  ],
+  "slot.4": [
+   9.0,
+   1.0,
+   0.66
+  ],
+  "slot.5": [
+   7.6,
+   1.0,
+   -0.66
+  ],
+  "slot.6": [
+   7.6,
+   1.0,
+   0.66
+  ]
+ },
+ "min": [
+  0.0,
+  0.0,
+  -9.75
+ ],
+ "max": [
+  17.496,
+  6.8,
+  9.75
+ ]
+}

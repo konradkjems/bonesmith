@@ -1,0 +1,185 @@
+/// Drivers written in code. They see the state and turn the same wheel as a player: for tests, for pictures and for balance.
+namespace night_shift
+
+/// How a driver drives. `top` is the share of full throttle, `dawdle` the seconds lost before every use of the forks.
+@derive(Copy) pub struct Bot { pub top: f32 = 1.0, pub dawdle: f32 = 0.15, pub careful: bool = true, pub idle: bool = false, pub keys: bool = false, held: Input = Input {}, tap: u32 = 0, wait: f32 = 0.0, back: f32 = 0.0, job: Option<u64> = .None, stuck: f32 = 0.0, honk: f32 = 0.0, swing: f32 = 0.0, lined: bool = false, corner: P = P {}, think: f32 = 0.0 }
+pub fn Bot.of(name: str) -> Bot {
+    if name == "newcomer" { Bot { top: 0.7, dawdle: 1.3 } } else if name == "reckless" { Bot { careful: false } } else if name == "keys" { Bot { keys: true } } else if name == "idle" { Bot { idle: true } } else { Bot {} }
+}
+
+/// The cells of the hall, a metre each.
+const W: u64 = 68
+const D: u64 = 28
+fn middle(c: u64) -> P { P { x: (c % W).to_f32() - 33.5, z: (c / W).to_f32() - 6.5 } }
+fn cell(p: P) -> u64 { (p.z + 7.0).clamp(0.0, 27.0).to_u64() * W + (p.x + 34.0).clamp(0.0, 67.0).to_u64() }
+/// Free of what stands, and of the polishing machine where it is now.
+fn Shift.open(s: Shift, at: P, r: f32, but: Option<u64>) -> bool { s.free(at, r, but) && (!s.robot.on || s.robot.pos.sub(at).len() > r + 0.75) }
+/// Whether the truck can drive straight to `b`. Right beside it and at the goal nothing is asked.
+fn Shift.clear(s: Shift, b: P, goal: P, r: f32) -> bool {
+    let a = s.truck.pos
+    let d = b.sub(a)
+    let n = (d.len() / 0.4).ceil().to_u64()
+    for i in 1..n + 1 {
+        let q = a.add(d.scale(i.to_f32() / n.to_f32()))
+        if q.sub(a).len() > 0.6 && q.sub(goal).len() > 0.6 && !s.open(q, r, s.truck.load) { return false }
+    }
+    true
+}
+/// The way round what stands in the hall, as the next corner to drive to: a flood over metres from the goal back to the truck.
+fn Shift.corner(s: Shift, goal: P) -> P {
+    let r: f32 = if s.truck.load.is_some() { 1.05 } else { 0.95 }
+    let but = s.truck.load
+    if s.clear(goal, goal, r) { return goal }
+    let far: Vec<u32> = [100000u32 for _ in 0..W * D]
+    let queue: Vec<u64> = [cell(goal)]
+    far[queue[0]] = 0
+    let n: u64 = 0
+    while n < queue.len() {
+        let c = queue[n]
+        n += 1
+        let steps: [(bool, u64); 4] = [(c % W > 0, c - std.num.min(c, 1)), (c % W + 1 < W, c + 1), (c >= W, if c >= W { c - W } else { 0 }), (c + W < W * D, c + W)]
+        for st in steps {
+            if st.0 && far[st.1] == 100000 && s.open(middle(st.1), r, but) { far[st.1] = far[c] + 1; queue.push(st.1) }
+        }
+    }
+    // The farthest corner along the way that can be seen from here.
+    let c = cell(s.truck.pos)
+    let best = goal
+    let found = false
+    for _ in 0..80u64 {
+        let least = far[c]
+        let next = c
+        for dz in 0..3u64 { for dx in 0..3u64 {
+            let cx = std.num.max(c % W + dx, 1) - 1
+            let cz = std.num.max(c / W + dz, 1) - 1
+            if cx < W && cz < D && far[cz * W + cx] < least { least = far[cz * W + cx]; next = cz * W + cx }
+        } }
+        if next == c { break }
+        c = next
+        if !found || s.clear(middle(c), goal, r) { best = middle(c); found = true } else { break }
+    }
+    best
+}
+
+/// What the driver does now. One with `keys` has no half throttle and no half turn: twelve times a second it presses what brings speed and wheel nearer.
+pub fn Bot.drive(mut b: Bot, s: Shift) -> Input {
+    let i = b.wish(s)
+    if !b.keys { return i }
+    if b.tap == 0 {
+        b.tap = 5
+        b.held = Input { drive: press(i.drive * 6.6 - s.truck.speed(), 0.25), steer: press(i.steer - s.truck.steer, 0.2) }
+    }
+    b.tap -= 1
+    Input { lift: i.lift, horn: i.horn, ..b.held }
+}
+fn press(off: f32, slack: f32) -> f32 { if off > slack { 1.0 } else if off < 0.0 - slack { -1.0 } else { 0.0 } }
+fn Bot.wish(mut b: Bot, s: Shift) -> Input {
+    if b.idle || s.phase != .Work { return Input {} }
+    let t = s.truck
+    b.wait = (b.wait - DT).max(0.0)
+    b.honk = (b.honk - DT).max(0.0)
+    // Out backwards after every use of the forks.
+    if b.back > 0.0 && !b.lined { b.back -= DT; return Input { drive: -0.8 } }
+    let look = ahead(t.yaw)
+    // Which pallet, and where to stand for it.
+    let stand = P {}
+    let face: f32 = 0.0
+    let line = P {}
+    if t.load is .Some(l) {
+        let f = s.flights[s.pallets[l].flight]
+        stand = P { x: BAYS[f.bay], z: RAMP_Z + REACH + 0.75 }
+        line = P { x: stand.x, z: stand.z + 3.6 }
+        face = 0.0
+        if f.stage != .Loading { return Input {} }
+    } else {
+        let old = b.job
+        if old is .Some(j) && (j >= s.pallets.len() || s.pallets[j].place != .Floor) { b.job = .None }
+        if b.job.is_none() {
+            let best: f32 = 1.0e9
+            for i in 0..s.pallets.len() { let p = s.pallets[i];
+                if p.place != .Floor || s.flights[p.flight].stage != .Loading { continue }
+                // The plane that leaves first, then what gets warm, then what is near.
+                let cost = s.flights[p.flight].left * 1.0 + p.pos.sub(t.pos).len() * 0.8 - if p.kind == .Cool { 25.0 } else { 0.0 }
+                if cost < best { best = cost; b.job = .Some(i) }
+            }
+        }
+        let .Some(j) = b.job else { return Input { drive: 0.0 } }
+        let p = s.pallets[j]
+        // Cargo at the gates is taken from the hall side; what was set down elsewhere, as it lies.
+        face = if p.pos.z > 16.0 { std.f32.PI } else { p.yaw }
+        stand = p.pos.sub(ahead(face).scale(REACH))
+        line = p.pos.sub(ahead(face).scale(REACH + 3.4))
+    }
+    let rest = stand.sub(t.pos)
+    let turn = wrapped(face - t.yaw)
+    let aside = rest.dot(P { x: 0.0 - ahead(face).z, z: ahead(face).x })
+    let ready = if t.load.is_some() { s.at_ramp().is_some() } else { s.within() is .Some(w) && b.job == .Some(w) && rest.dot(look) < 0.25 }
+    if ready {
+        if t.speed().abs() > 0.8 { return Input { drive: 0.0 } }
+        if b.wait == 0.0 && b.stuck < 100.0 { b.wait = b.dawdle + DT; b.stuck = 100.0; return Input {} }
+        if b.wait > 0.0 { return Input {} }
+        b.stuck = 0.0
+        b.back = 0.9
+        b.job = .None
+        b.lined = false
+        return Input { lift: true }
+    }
+    if b.stuck >= 100.0 { b.stuck = 0.0 }
+    // Two ways of driving: over the floor to the start of the line in front of the job, and from there straight in. Once on the line it
+    // stays there: what went wrong is put right backwards, never by another round.
+    let along = rest.dot(ahead(face))
+    let from = line.sub(t.pos).len()
+    if from < 0.9 || (aside.abs() < 0.3 && turn.abs() < 0.4 && along > 0.0 && along < 4.0) { b.lined = true } else if from > 5.0 { b.lined = false }
+    if b.lined && (along < -0.35 || (along < 1.0 && (aside.abs() > 0.4 || turn.abs() > 0.4))) { b.back = 1.1 }
+    // Backwards the same angle leads the other way.
+    if b.back > 0.0 { b.back -= DT; return Input { drive: -0.45, steer: ((turn + (aside * 0.7).clamp(-0.45, 0.45)) * 2.2).clamp(-1.0, 1.0) } }
+    // The way is thought over six times a second.
+    b.think -= DT
+    if !b.lined && b.think <= 0.0 { b.corner = s.corner(line); b.think = 0.16 }
+    if b.lined { b.think = 0.0 }
+    let goal = if b.lined { stand } else { b.corner }
+    let to = goal.sub(t.pos)
+    let bearing = (0.0 - to.x).atan2(0.0 - to.z)
+    let off = if b.lined { turn + ((0.0 - aside) * 0.9).clamp(-0.55, 0.55) } else { wrapped(bearing - t.yaw) }
+    // Looking elsewhere at the start of the line, or the next corner is inside the turning circle: turned on the spot, back and forth.
+    if (b.lined && turn.abs() > 0.95) || (!b.lined && off.abs() > 0.9 && to.len() < 3.0) {
+        b.swing = if b.swing <= 0.0 { 1.4 } else { b.swing - DT }
+        let hard = (off * -3.0).clamp(-1.0, 1.0)
+        // The wheel turns over while the truck still rolls the old way: it follows the way it rolls, not the pedal.
+        return Input { drive: if b.swing > 0.7 { -0.3 } else { 0.22 }, steer: if t.speed() < 0.0 { 0.0 - hard } else { hard } }
+    }
+    // The wheel takes a moment to turn back: what the truck will have turned by then counts already.
+    off += t.speed() * (t.steer * 0.8).tan() / 1.45 * 0.28
+    let steer = ((0.0 - off) * 2.2).clamp(-1.0, 1.0)
+    let pace: f32 = if b.lined && turn.abs() > 0.4 { 0.2 } else if b.lined { (0.1 + along * 0.14).clamp(0.1, 0.5) } else if off.abs() > 0.8 { 0.25 } else { (1.1 - off.abs()).min(0.12 + to.len() * 0.16) }
+    let fragile = t.load is .Some(l) && s.pallets[l].kind == .Glass
+    if fragile && b.careful { pace = pace.min(0.75) }
+    let horn = false
+    if s.robot.on && b.careful {
+        let d = s.robot.pos.sub(t.pos)
+        if d.len() < 6.0 && d.dot(look) > 0.0 {
+            if b.honk == 0.0 { horn = true; b.honk = 2.5 }
+        }
+    }
+    // Held by something: back a little and try again.
+    if t.speed().abs() < 0.15 { b.stuck += DT } else { b.stuck = 0.0 }
+    if b.stuck > 1.2 { b.stuck = 0.0; b.back = 1.3 }
+    Input { drive: (pace * b.top).max(0.12), steer, horn }
+}
+/// A whole night by one driver, hour after hour. A lost hour is tried again, as a player may, up to `again` times. Gives also the seconds of
+/// work and the hours lost.
+pub fn whole_night(seed: u64, name: str, again: u32 = 0) -> (Shift, f32, u32) {
+    let s = Shift.new(seed)
+    let b = Bot.of(name)
+    let work: f32 = 0.0
+    let lost: u32 = 0
+    for _ in 0..200000u64 {
+        if s.phase == .Won || s.phase == .Lost && lost >= again { break }
+        if s.phase == .Lost { lost += 1 }
+        if s.phase != .Work { s.go(); continue }
+        let i = b.drive(s)
+        s.step(i)
+        work += DT
+    }
+    (s, work, lost)
+}

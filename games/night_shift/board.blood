@@ -1,0 +1,275 @@
+/// The public leaderboard. Nothing is asked or sent before the player presses a button for it. The system's own curl does the talking, on a thread
+/// beside the game, so that no picture waits for a server; what comes back is checked before a letter of it is drawn.
+/// Setting from outside: BOARD=off, or BOARD=http://localhost:8787 for another server.
+namespace night_shift
+
+/// Where the leaderboard lives, https and without a slash at the end. Empty: the game has none.
+const BOARD_URL: str = "https://night-shift-leaderboard.konrad-5bb.workers.dev"
+const SIGNS: str = "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789"
+/// More than ten rows never need.
+const REPLY_MOST: u64 = 8192
+
+/// Drivers in code, chosen hours and tests never talk to the real server.
+fn board_url() -> str needs { plat.Plat } {
+    if app.env("BOARD") is .Some(b) { return if b.starts_with("http") { b } else { "" } }
+    for n in ["BOT", "HOUR", "SKIP", "POSE", "BONES_HEADLESS", "BONES_SCRIPT", "BONES_FRAMES"] { if app.env(n).is_some() { return "" } }
+    BOARD_URL.clone()
+}
+
+@derive(std.Json) pub struct Row { pub rank: u64, pub name: str, pub pay: u64, pub clean: u64 }
+@derive(std.Json) struct Reply { rank: Option<u64> = .None, top: Vec<Row> }
+pub enum Heard { Table { rank: u64, top: Vec<Row> }, Sorry { why: str } }
+/// curl's output: what the server said, and its number on a line of its own; 000 when nobody answered.
+pub fn heard(text: str) -> Heard {
+    let cut = text.rfind("\n") ?? 0
+    let code = std.num.parse_u64(text[cut..text.len()].trim()) ?? 0
+    if code == 0 { return .Sorry { why: "The leaderboard does not answer. Are you online?" } }
+    if code == 429 { return .Sorry { why: "Too many at once. Wait a minute and try again." } }
+    if code >= 400 && code < 500 { return .Sorry { why: "The leaderboard did not accept this. Try other letters." } }
+    let trouble: Heard = .Sorry { why: "The leaderboard has trouble tonight. Try again later." }
+    if code != 200 { return trouble }
+    let r = std.json.decode<Reply>(text[0..cut]) catch { std.json.Bad { .. } => return trouble }
+    if r.top.len() > 10 || (r.rank ?? 0) > 9999999 { return trouble }
+    for e in r.top { if e.rank == 0 || e.rank > 10 || e.pay > 99999 || e.clean > 99 || e.name.len() != 3 || strange(e.name) { return trouble } }
+    .Table { rank: r.rank ?? 0, top: r.top }
+}
+
+fn strange(name: str) -> bool { for i in 0..name.len() { if !SIGNS.contains(name[i..i + 1]) { return true } }; false }
+
+/// One question for the thread that runs curl. `body`: empty to read the table, else the night to send.
+pub struct Ask { pub n: u64, pub url: str, pub body: str }
+pub struct Answer { pub n: u64, pub text: str }
+/// Between the game and that thread. `now`: the question still wanted; another number there ends the one under way.
+pub linear struct Line { asks: std.sync.Channel<Ask>, answers: std.sync.Channel<Answer>, now: std.sync.Atomic<u64> }
+pub fn Line.new() -> Line { Line { asks: std.sync.Channel.new(8), answers: std.sync.Channel.new(8), now: std.sync.Atomic.new(0) } }
+pub fn Line.close(move l: Line) {
+    let Line { asks, answers, .. } = move l
+    std.sync.Channel.release(move asks)
+    std.sync.Channel.release(move answers)
+}
+/// What both threads hold of it.
+pub fn Line.desk(l: Line) -> Desk { Desk { asks: l.asks, answers: l.answers, now: l.now } }
+@derive(Copy) pub struct Desk { asks: view std.sync.Channel<Ask>, answers: view std.sync.Channel<Answer>, now: view std.sync.Atomic<u64> }
+fn want(now: std.sync.Atomic<u64>, n: u64) { now.store(n, .Release) }
+fn wanted(now: std.sync.Atomic<u64>) -> u64 { now.load(.Acquire) }
+/// Takes the question of the page along and brings the answer. Never waits.
+pub fn Desk.carry(l: Desk, mut b: Board) needs { std.sys.Random } {
+    if b.fresh[0] == 0 { b.fresh = new_night() }
+    want(l.now, b.n)
+    if b.ask is .Some(a) { let _ = l.asks.try_send(Ask { n: a.n, url: a.url.clone(), body: a.body.clone() }) }
+    b.ask = .None
+    if l.answers.try_recv() is .Ok(a) { if a.n == b.n && b.page == .Waiting { b.take(heard(a.text)) } }
+}
+pub fn Desk.hang_up(l: Desk, move thread: std.tasks.Task<(), std.tasks.NoError>) needs { std.tasks.Tasks } {
+    want(l.now, 0xffff_ffff_ffff_ffff)
+    l.asks.close()
+    l.answers.close()
+    let _ = std.tasks.Task.join(move thread)
+}
+/// The thread: one question after the other until the line closes.
+pub fn Desk.serve(l: Desk, program: str) needs { std.sys.Process, std.sys.Clock } {
+    loop {
+        let a = l.asks.recv() catch { std.sync.ChannelClosed { .. } => return }
+        if wanted(l.now) == a.n { let _ = l.answers.try_send(Answer { n: a.n, text: curl(program, a, l.now) }) }
+    }
+}
+/// Where every Mac and every Windows since 2018 keeps its own curl.
+fn curl_path() -> str needs { plat.Plat } { if std.os.target() is .Windows { "${app.env("SystemRoot") ?? "C:\\Windows"}\\System32\\curl.exe" } else { "/usr/bin/curl" } }
+fn curl(program: str, a: Ask, now: std.sync.Atomic<u64>) -> str needs { std.sys.Process, std.sys.Clock } {
+    let c = std.sys.command(program)
+    // -q: nobody's own curl settings.
+    c.args = ["-q", "--silent", "--max-time", "8", "--proto", "=https,http", "--user-agent", "night-shift/$VERSION", "--write-out", "\\n%{http_code}"]
+    if a.body.is_empty() { c.args.push("${a.url}/top") } else { for s in ["--header", "Content-Type: application/json", "--data-raw", a.body.clone(), "${a.url}/nights"] { c.args.push(s.clone()) } }
+    // Detached: no black window on Windows.
+    let child = std.sys.spawn_io(c, std.sys.SpawnOptions { stdin: .Null, stdout: .Capture, stderr: .Null, own_group: true, reset_sigpipe: true, detached: std.os.target() is .Windows }) catch { std.sys.IoError { .. } => return "" }
+    let rx = std.bytes.Bytes.new()
+    let end = std.sys.Clock.now() + 10000000000
+    let whole = false
+    while wanted(now) == a.n && std.sys.Clock.now() < end && rx.len() <= REPLY_MOST {
+        let before = rx.len()
+        let _ = child.read_stdout_within(mut rx, 20000000) catch { std.sys.IoError { kind, .. } => if kind == .TimedOut { continue } else { break } }
+        if rx.len() == before { whole = true; break }
+    }
+    child.abort()
+    if whole { std.text.from_utf8_lossy(rx.view_range(0, rx.len())) } else if rx.len() > REPLY_MOST { "\n500" } else { "" }
+}
+
+/// Two random numbers that name a night, so that sending it twice makes one entry. Zeros when the system has none to give.
+fn new_night() -> [u64; 2] needs { std.sys.Random } {
+    let b = std.sys.Random.bytes(16) catch { std.os.Errno { .. } => return [0; 2] }
+    let n: [u64; 2] = [0; 2]
+    for i in 0..16u64 { n[i / 8] = (n[i / 8] << 8) | b[i].to_u64() }
+    [(n[0] & 0xffff_ffff_ffff_0fff) | 0x4000, (n[1] & 0x3fff_ffff_ffff_ffff) | 0x8000_0000_0000_0000]
+}
+fn uuid(n: [u64; 2]) -> str {
+    let out = ""
+    for i in 0..32u64 {
+        if i == 8 || i == 12 || i == 16 || i == 20 { out = "$out-" }
+        let d = (n[i / 16] >> (60 - 4 * (i % 16))) & 15
+        out = "$out${"0123456789abcdef"[d..d + 1]}"
+    }
+    out
+}
+
+@derive(Copy, std.Eq) pub enum Page { Off, Letters, Waiting, Table, Sorry }
+pub struct Board {
+    pub url: str = "", pub page: Page = .Off
+    /// Places in SIGNS, and the one being chosen.
+    pub letters: [u64; 3] = [0; 3], pub at: u64 = 0
+    /// Counts the questions. The last body stays for "Try again".
+    pub n: u64 = 0, pub ask: Option<Ask> = .None, pub body: str = ""
+    pub rank: u64 = 0, pub top: Vec<Row> = [], pub why: str = ""
+    /// The random name for the next night.
+    pub fresh: [u64; 2] = [0; 2]
+    /// The direction held, and for how long.
+    held: u32 = 0, held_t: f32 = 0.0
+}
+pub fn Board.name(b: Board) -> str { let o = ""; for l in b.letters { o = "$o${SIGNS[l..l + 1]}" }; o }
+/// Asks for the table, or sends `body` and gets the table back.
+pub fn Board.send(mut b: Board, body: str) {
+    b.n += 1
+    b.page = .Waiting
+    b.body = body.clone()
+    b.ask = .Some(Ask { n: b.n, url: b.url.clone(), body: b.body.clone() })
+}
+fn Board.take(mut b: Board, move h: Heard) {
+    match move h {
+        .Table { rank, top } => { b.rank = rank; b.top = top; b.page = .Table }
+        .Sorry { why } => { b.why = why; b.page = .Sorry }
+    }
+}
+/// Away from the page. The number moves on, so that an answer still under way is not wanted any more.
+fn Board.leave(mut b: Board) { b.page = .Off; b.n += 1 }
+/// Back from a question: to the letters, when a night was to be sent.
+fn Board.back(mut b: Board) { b.leave(); if !b.body.is_empty() { b.page = .Letters } }
+/// A letter or number typed: it is taken and the next place is on.
+fn Board.typed(mut b: Board, code: u32) {
+    let c = if code >= 97 && code <= 122 { code - 32 } else { code }
+    for i in 0..SIGNS.len() { if SIGNS.byte(i).to_u32() == c { b.letters[b.at] = i; b.at = std.num.min(b.at + 1, 2) } }
+}
+/// One step: 1 left, 2 right, 3 up, 4 down.
+fn Board.nudge(mut b: Board, way: u32) {
+    let n = SIGNS.len()
+    match way {
+        1 => { if b.at > 0 { b.at -= 1 } }
+        2 => { if b.at < 2 { b.at += 1 } }
+        3 => b.letters[b.at] = (b.letters[b.at] + 1) % n
+        4 => b.letters[b.at] = (b.letters[b.at] + n - 1) % n
+        _ => {}
+    }
+}
+/// What the arrow keys, the d-pad or the stick ask for in this picture; held down it goes on.
+fn Game.way(mut g: Game) -> u32 {
+    let p = g.k.pad
+    let now: u32 = 0
+    let keys = [app.KEY_LEFT, app.KEY_RIGHT, app.KEY_UP, app.KEY_DOWN]
+    let pads = [ui.PAD_LEFT, ui.PAD_RIGHT, ui.PAD_UP, ui.PAD_DOWN]
+    let lean = [p.lx < -0.6, p.lx > 0.6, p.ly < -0.6, p.ly > 0.6]
+    for i in 0..4u64 { if g.k.app.input.held(keys[i]) || g.k.ui.keys.contains(keys[i]) || p.down[pads[i].to_u64()] || lean[i] { now = i.to_u32() + 1 } }
+    if now != g.board.held { g.board.held = now; g.board.held_t = -0.35; return now }
+    g.board.held_t += g.k.app.dt
+    if g.board.held_t < 0.09 { return 0 }
+    g.board.held_t = 0.0
+    now
+}
+
+/// What the title offers below its first button. The leaderboard comes last.
+fn Game.offers(g: Game) -> Vec<str> {
+    let o: Vec<str> = []
+    if g.kept.live { o.push("New night") }
+    if !g.board.url.is_empty() { o.push("Leaderboard") }
+    o
+}
+/// The night just won, as the server wants it.
+fn Game.entry(g: Game) -> str {
+    "{\"night\":\"${uuid(g.night)}\",\"name\":\"${g.board.name()}\",\"pay\":${g.s.pay},\"pallets\":${g.s.total},\"clean\":${g.s.clean},\"missed\":${g.s.missed},\"version\":\"$VERSION\"}"
+}
+/// After a won night: ask for three letters, over the closing screen.
+fn Game.ask_letters(mut g: Game) {
+    if g.board.url.is_empty() || g.night[0] == 0 { return }
+    g.board.page = .Letters
+    g.board.at = 0
+    for i in 0..3u64 { g.board.letters[i] = std.num.min((g.kept.letters >> (8 * i.to_u32())).to_u64() & 255, SIGNS.len() - 1) }
+    g.k.lay_aside(true)
+}
+fn Game.board_page(mut g: Game) needs { plat.Plat } {
+    if g.board.page == .Off { return }
+    let (go, away) = (g.k.ui.main, g.k.ui.back)
+    match g.board.page {
+        .Letters => g.letters_page(go, away)
+        .Waiting => {
+            g.k.ui.dialog("board_wait", ui.Area { pad: 26.0, gap: 14.0, w: .Px(420.0) })
+            g.k.ui.heading("Leaderboard")
+            g.k.ui.text("Asking the leaderboard ...")
+            if g.k.ui.button_as("Stop", ui.Button { w: .Percent(100.0) }) || away { g.board.back() }
+            g.k.ui.close()
+        }
+        .Sorry => {
+            g.k.ui.dialog("board_sorry", ui.Area { pad: 26.0, gap: 14.0, w: .Px(460.0) })
+            g.k.ui.heading("Leaderboard")
+            g.k.ui.text(g.board.why)
+            if !g.board.body.is_empty() { g.k.ui.small("Your night is not lost. You can send it again from here.") }
+            let again = g.k.ui.button_as("Try again", ui.Button { tone: .Accent, main: true, w: .Percent(100.0) }) || go
+            if g.k.ui.button_as("Back", ui.Button { w: .Percent(100.0) }) || away { g.board.back() } else if again { let b = g.board.body.clone(); g.board.send(b) }
+            g.k.ui.close()
+        }
+        _ => g.table_page(go, away)
+    }
+    if g.board.page == .Off { g.k.lay_aside(false) }
+}
+fn Game.letters_page(mut g: Game, go: bool, away: bool) needs { plat.Plat } {
+    // The arrows choose letters here and not buttons.
+    g.k.ui.nav = false
+    let way = g.way()
+    g.board.nudge(way)
+    for e in g.k.app.input.events { if e.kind == app.EV_TEXT { g.board.typed(e.code) } }
+    g.k.ui.dialog("board_letters", ui.Area { pad: 26.0, gap: 14.0, w: .Px(480.0) })
+    g.k.ui.heading("The sun is up")
+    g.k.ui.text("You earned <b>$$${g.s.pay}</b>. Three letters for the leaderboard?")
+    g.k.ui.open("letters", ui.Area { dir: .Row, gap: 16.0, w: .Percent(100.0), justify: .Center })
+    for i in 0..3u64 {
+        let on = i == g.board.at
+        g.k.ui.open("letter$i", ui.Area { gap: 6.0, w: .Px(74.0), align: .Some(.Center) })
+        if g.k.ui.button_as("+", ui.Button { w: .Px(74.0) }) { g.board.at = i; g.board.nudge(3) }
+        let l = g.board.letters[i]
+        big(mut g.k.ui, "${SIGNS[l..l + 1]}", 58.0, if on { ui.rgb(0xffb52e) } else { ui.rgb(0xffffff) })
+        if g.k.ui.button_as("-", ui.Button { w: .Px(74.0) }) { g.board.at = i; g.board.nudge(4) }
+        g.k.ui.close()
+    }
+    g.k.ui.close()
+    g.k.ui.small("Type them, or choose with the arrows. Sent and shown to everyone: the letters, your pay, pallets and planes missed.")
+    // Enter goes from letter to letter, so that one press too many sends nothing.
+    let last = g.board.at == 2
+    let send = g.k.ui.button_as("Send to the leaderboard", ui.Button { tone: .Accent, main: last, w: .Percent(100.0) })
+    let skip = g.k.ui.button_as("Skip", ui.Button { w: .Percent(100.0) })
+    g.k.ui.close()
+    if skip || away { g.board.leave() } else if send || go && last {
+        g.kept.letters = 0
+        for i in 0..3u64 { g.kept.letters |= g.board.letters[i].to_u32() << (8 * i.to_u32()) }
+        g.write()
+        let e = g.entry()
+        g.board.send(e)
+    } else if go { g.board.at += 1 }
+}
+fn Game.table_page(mut g: Game, go: bool, away: bool) {
+    g.k.ui.dialog("board_table", ui.Area { pad: 26.0, gap: 10.0, w: .Px(460.0) })
+    g.k.ui.heading("Leaderboard")
+    let mine = !g.board.body.is_empty() && g.board.rank > 0
+    if mine { g.k.ui.text("Your night is number <b>${g.board.rank}</b>.") }
+    if g.board.top.is_empty() { g.k.ui.text("Nobody has sent a night yet.") }
+    let name = g.board.name()
+    for i in 0..g.board.top.len() {
+        let e = g.board.top[i]
+        let color = if mine && e.rank == g.board.rank && e.name == name { ui.rgb(0xffb52e) } else { ui.rgb(0xffffff) }
+        g.k.ui.open("row$i", ui.Area { dir: .Row, gap: 10.0, w: .Percent(100.0), align: .Some(.Center) })
+        for c in [("${e.rank}", 34.0f32), (e.name.clone(), 90.0f32), ("$$${e.pay}", 110.0f32)] {
+            g.k.ui.open("cell${c.1}", ui.Area { w: .Px(c.1) })
+            big(mut g.k.ui, c.0, 20.0, color)
+            g.k.ui.close()
+        }
+        g.k.ui.label("${e.clean} without a scratch")
+        g.k.ui.close()
+    }
+    if g.k.ui.button_as("Close", ui.Button { tone: .Accent, main: true, w: .Percent(100.0) }) || go || away { g.board.leave() }
+    g.k.ui.close()
+}

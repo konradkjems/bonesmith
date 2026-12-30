@@ -1,0 +1,28 @@
+# sculta eval --strict --scene --out ../assets/load_drums.glb load_drums.sculta   (run in this folder)
+# Four steel drums with a ratchet strap, one with a hand pump: 1.1 x 1.06, drums 0.89 high, pump to 1.22.
+# Metres, Z up, origin at the bottom in the middle.
+# tag: two cards 0.45 x 0.45 facing +X and -X at x = +-0.544, recoloured by code (material Tag); tag_back is their dark border.
+def tagm(p) = p | flat() | mat("Tag",color=(0.95,0.78,0.2),roughness=0.55)
+def tagb(p) = p | flat() | mat("Dark",color=(0.12,0.125,0.14),roughness=0.6)
+def blue(p) = p | smooth(angle=35) | mat("DrumBlue",color=(0.10,0.27,0.45),metallic=0.3,roughness=0.38)
+def red(p) = p | smooth(angle=35) | mat("DrumRed",color=(0.52,0.12,0.08),metallic=0.3,roughness=0.4)
+def metal(p) = p | smooth(angle=35) | mat("Metal",color=(0.62,0.64,0.66),metallic=0.85,roughness=0.35)
+def label(p) = p | smooth(angle=35) | mat("Label",color=(0.88,0.88,0.84),roughness=0.6)
+def strap(p) = p | smooth(angle=35) | mat("Strap",color=(0.85,0.42,0.06),roughness=0.55)
+_drum = revolve([(0,0.014),(0.248,0.014),(0.248,0),(0.262,0),(0.262,0.022),(0.253,0.032),(0.253,0.28),(0.262,0.296),(0.253,0.312),(0.253,0.578),(0.262,0.594),(0.253,0.61),(0.253,0.858),(0.262,0.868),(0.262,0.89),(0.248,0.89),(0.248,0.874),(0,0.874)],segs=20)
+drums = blue([_drum | move(a,b,0) for (a,b) in [(-0.267,-0.267),(0.267,-0.267),(0.267,0.267)]])
+drum_red = red(_drum | move(-0.267,0.267,0))
+# Paper labels, bent round the drums, on the two Y sides.
+_paper = pipe(0.2555,0.25,0.2,segs=20) | intersect(box(0.24,0.2,0.2,at=(0,-0.25,0)))
+papers = label([_paper | move(a,-0.267,0.445) for a in [-0.267,0.267]] + [_paper | rot(0,0,180) | move(a,0.267,0.445) for a in [-0.267,0.267]])
+bungs = metal([cyl(0.03,0.014,segs=10,at=(a,b,0.8815)) for (a,b) in [(0.4,-0.267),(0.13,-0.2),(-0.13,-0.267),(-0.4,-0.3),(0.4,0.267),(-0.4,0.3)]])
+# Strap: the outline round four circles, 45 mm wide, clear of the hoops.
+_ring = box(1.066,1.066,0.045,at=(0,0,0.73)) | bevel(vertical,0.262,segs=5)
+_core = box(1.058,1.058,0.06,at=(0,0,0.73)) | bevel(vertical,0.258,segs=5)
+strap_band = strap(_ring | cut(_core))
+pump = metal(tube([(-0.13,0.267,0.875),(-0.13,0.267,1.12)],r=0.022,segs=10))
+pump_head = red(cyl(0.045,0.1,segs=12,at=(-0.13,0.267,1.12)))
+spout = metal(tube([(-0.13,0.24,1.12),(-0.13,0.1,1.13),(-0.13,0.05,1.1),(-0.13,0.04,1.02)],r=0.017,segs=8))
+crank = metal(tube([(-0.09,0.267,1.13),(-0.06,0.267,1.13),(-0.06,0.40,1.2),(0.03,0.40,1.2)],r=0.011,segs=8))
+tag = tagm([box(0.008,0.45,0.45,at=(s*0.544,0,0.44)) for s in [-1,1]])
+tag_back = tagb([box(0.005,0.5,0.5,at=(s*0.537,0,0.44)) for s in [-1,1]])

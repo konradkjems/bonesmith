@@ -1,0 +1,34 @@
+# sculta eval --strict --scene --out ../assets/load_cool.glb load_cool.sculta   (run in this folder)
+# Chilled box: white insulated container with a cooling unit on top: 1.1 x 1.07, 1.2 high.
+# Metres, Z up, origin at the bottom in the middle. glow: the small cold blue lamps alone (one on each X end), material Glow.
+# tag: two cards 0.45 x 0.45 facing +X and -X at x = +-0.544, recoloured by code (material Tag); tag_back is their dark border.
+def tagm(p) = p | flat() | mat("Tag",color=(0.95,0.78,0.2),roughness=0.55)
+def tagb(p) = p | flat() | mat("Dark",color=(0.12,0.125,0.14),roughness=0.6)
+def white(p) = p | smooth(angle=35) | mat("Insulated",color=(0.88,0.91,0.92),roughness=0.42)
+def dark(p) = p | flat() | mat("Dark",color=(0.12,0.125,0.14),roughness=0.6)
+def metal(p) = p | smooth(angle=35) | mat("Metal",color=(0.62,0.64,0.66),metallic=0.85,roughness=0.35)
+def cold(p) = p | flat() | mat("Cold",color=(0.10,0.42,0.62),roughness=0.4)
+def glowm(p) = p | mat("Glow",color=(0.35,0.75,1.0),emissive=(0.25,0.7,1.0),roughness=0.3)
+feet = dark([box(0.16,0.14,0.09,at=(a,b,0.045)) for (a,b) in [(-0.4,-0.31),(0.4,-0.31),(-0.4,0.31),(0.4,0.31)]])
+# The tub narrows downward on the Y sides (0.40 to 0.52 half width), so the outline is not that of a carton.
+def _rr(a,b,r) = [(a-r+r*cos(pi*i/8),b-r+r*sin(pi*i/8)) for i in range(5)] + [(-a+r-r*sin(pi*i/8),b-r+r*cos(pi*i/8)) for i in range(5)] + [(-a+r-r*cos(pi*i/8),-b+r-r*sin(pi*i/8)) for i in range(5)] + [(a-r+r*sin(pi*i/8),-b+r-r*cos(pi*i/8)) for i in range(5)]
+tub = white(loft([(0.09,_rr(0.52,0.40,0.1)),(0.77,_rr(0.52,0.52,0.12))]))
+bumper = dark(loft([(0.10,_rr(0.528,0.41,0.105)),(0.2,_rr(0.528,0.4276,0.108))]))
+gasket = dark(box(1.0,1.0,0.03,at=(0,0,0.78)) | bevel(vertical,0.11,segs=4))
+lid = white(box(1.06,1.06,0.13,at=(0,0,0.86)) | bevel(vertical,0.13,segs=4) | bevel(top_rim,0.035,segs=2))
+# Stripe and six-armed frost star lie on the sloping Y sides: 10 degrees off upright.
+_arm = box(0.034,0.004,0.32)
+_deco = [box(0.76,0.004,0.09) | move(0,0,0.24)] + [_arm | rot(0,60*i,0) | move(0,0,-0.02) for i in range(3)]
+stripe = cold([d | rot(10,0,0) | move(0,-0.4665,0.455) for d in _deco])
+stripe_back = cold([d | rot(-10,0,0) | move(0,0.4665,0.455) for d in _deco])
+latches = metal([box(0.09,0.02,0.15,at=(a,s*0.5395,0.8)) | bevel(outer_rim,0.004) for (a,s) in [(-0.3,-1),(0.3,-1),(-0.3,1),(0.3,1)]])
+# Cooling unit: to one side of the lid, a fan on top, fins at the ends.
+unit = white(box(0.62,0.56,0.22,at=(0,0.16,1.036)) | bevel(vertical,0.09,segs=3) | bevel(top_rim,0.05,segs=2))
+fan_ring = dark(pipe(0.19,0.165,0.03) | move(0,0.16,1.16) | smooth(angle=35))
+fan_hub = dark(cyl(0.05,0.024,segs=12,at=(0,0.16,1.16)))
+fan_blades = metal([box(0.1,0.05,0.006,at=(0.107,0,0)) | rot(25,0,0) | rot(0,0,60*i) | move(0,0.16,1.162) for i in range(6)])
+fins = dark([box(0.008,0.34,0.012,at=(-0.3135,0.16,0.955+0.026*i)) for i in range(3)] + [box(0.008,0.34,0.012,at=(0.3135,0.16,0.955+0.026*i)) for i in range(3)])
+handle = metal(tube([(-0.3,-0.3,0.92),(-0.3,-0.3,1.0),(-0.27,-0.3,1.03),(0.27,-0.3,1.03),(0.3,-0.3,1.0),(0.3,-0.3,0.92)],r=0.015,segs=8))
+glow = glowm([box(0.014,0.32,0.045,at=(s*0.316,0.16,1.068)) for s in [-1,1]])
+tag = tagm([box(0.008,0.45,0.45,at=(s*0.544,0,0.42)) for s in [-1,1]])
+tag_back = tagb([box(0.005,0.5,0.5,at=(s*0.537,0,0.42)) for s in [-1,1]])

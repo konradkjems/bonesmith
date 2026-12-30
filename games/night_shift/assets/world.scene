@@ -1,0 +1,1219 @@
+// Made by art/hall.py: change that and run it. Inside: x -36..36, z -24 (doors) .. 24 (gates). The apron lies beyond -24.
+scene hall min=-260,-10,-170 max=260,40,40
+
+entity view at=0,3,14
+  camera target=0,1.5,-4 fov=50
+entity air at=0,0,0
+  sky look=night roofs=0.6 bounce=1 ao=0.9
+entity apron at=0,-0.24,-94
+  mesh box size=520,0.2,139.4 color=#14181b rough=0.85
+entity wall_s at=0,0,24.15
+  mesh box size=72,11.8,0.3 color=#7d8890 rough=0.7
+entity wall_w at=-36.15,0,0
+  mesh box size=0.3,11.8,48.6 color=#7d8890 rough=0.7
+entity wall_e at=36.15,0,0
+  mesh box size=0.3,11.8,48.6 color=#7d8890 rough=0.7
+entity head at=0,9.9,-24.15
+  mesh box size=72,1.9,0.3 color=#7d8890 rough=0.7
+entity roof at=0,11.75,0
+  mesh box size=72.6,0.2,48.9 color=#2b3035 rough=0.85
+entity kick_0 at=0,0,23.97
+  mesh box size=72,1.3,0.08 color=#20262b rough=0.4
+entity band_0 at=0,1.3,23.97
+  mesh box size=72,0.16,0.08 color=#e0a21c rough=0.4
+entity kick_1 at=-35.97,0,0
+  mesh box size=0.08,1.3,48 color=#20262b rough=0.4
+entity band_1 at=-35.97,1.3,0
+  mesh box size=0.08,0.16,48 color=#e0a21c rough=0.4
+entity kick_2 at=35.97,0,0
+  mesh box size=0.08,1.3,48 color=#20262b rough=0.4
+entity band_2 at=35.97,1.3,0
+  mesh box size=0.08,0.16,48 color=#e0a21c rough=0.4
+entity rib_s0 at=-36,1.46,23.95
+  mesh box size=0.12,10.2,0.12 color=#4d575f rough=0.6
+entity rib_s1 at=-34,1.46,23.95
+  mesh box size=0.12,10.2,0.12 color=#4d575f rough=0.6
+entity rib_s2 at=-32,1.46,23.95
+  mesh box size=0.12,10.2,0.12 color=#4d575f rough=0.6
+entity rib_s3 at=-30,1.46,23.95
+  mesh box size=0.12,10.2,0.12 color=#4d575f rough=0.6
+entity rib_s4 at=-28,1.46,23.95
+  mesh box size=0.12,10.2,0.12 color=#4d575f rough=0.6
+entity rib_s5 at=-26,1.46,23.95
+  mesh box size=0.12,10.2,0.12 color=#4d575f rough=0.6
+entity rib_s6 at=-24,1.46,23.95
+  mesh box size=0.12,10.2,0.12 color=#4d575f rough=0.6
+entity rib_s7 at=-22,1.46,23.95
+  mesh box size=0.12,10.2,0.12 color=#4d575f rough=0.6
+entity rib_s8 at=-20,1.46,23.95
+  mesh box size=0.12,10.2,0.12 color=#4d575f rough=0.6
+entity rib_s9 at=-18,1.46,23.95
+  mesh box size=0.12,10.2,0.12 color=#4d575f rough=0.6
+entity rib_s10 at=-16,1.46,23.95
+  mesh box size=0.12,10.2,0.12 color=#4d575f rough=0.6
+entity rib_s11 at=-14,1.46,23.95
+  mesh box size=0.12,10.2,0.12 color=#4d575f rough=0.6
+entity rib_s12 at=-12,1.46,23.95
+  mesh box size=0.12,10.2,0.12 color=#4d575f rough=0.6
+entity rib_s13 at=-10,1.46,23.95
+  mesh box size=0.12,10.2,0.12 color=#4d575f rough=0.6
+entity rib_s14 at=-8,1.46,23.95
+  mesh box size=0.12,10.2,0.12 color=#4d575f rough=0.6
+entity rib_s15 at=-6,1.46,23.95
+  mesh box size=0.12,10.2,0.12 color=#4d575f rough=0.6
+entity rib_s16 at=-4,1.46,23.95
+  mesh box size=0.12,10.2,0.12 color=#4d575f rough=0.6
+entity rib_s17 at=-2,1.46,23.95
+  mesh box size=0.12,10.2,0.12 color=#4d575f rough=0.6
+entity rib_s18 at=0,1.46,23.95
+  mesh box size=0.12,10.2,0.12 color=#4d575f rough=0.6
+entity rib_s19 at=2,1.46,23.95
+  mesh box size=0.12,10.2,0.12 color=#4d575f rough=0.6
+entity rib_s20 at=4,1.46,23.95
+  mesh box size=0.12,10.2,0.12 color=#4d575f rough=0.6
+entity rib_s21 at=6,1.46,23.95
+  mesh box size=0.12,10.2,0.12 color=#4d575f rough=0.6
+entity rib_s22 at=8,1.46,23.95
+  mesh box size=0.12,10.2,0.12 color=#4d575f rough=0.6
+entity rib_s23 at=10,1.46,23.95
+  mesh box size=0.12,10.2,0.12 color=#4d575f rough=0.6
+entity rib_s24 at=12,1.46,23.95
+  mesh box size=0.12,10.2,0.12 color=#4d575f rough=0.6
+entity rib_s25 at=14,1.46,23.95
+  mesh box size=0.12,10.2,0.12 color=#4d575f rough=0.6
+entity rib_s26 at=16,1.46,23.95
+  mesh box size=0.12,10.2,0.12 color=#4d575f rough=0.6
+entity rib_s27 at=18,1.46,23.95
+  mesh box size=0.12,10.2,0.12 color=#4d575f rough=0.6
+entity rib_s28 at=20,1.46,23.95
+  mesh box size=0.12,10.2,0.12 color=#4d575f rough=0.6
+entity rib_s29 at=22,1.46,23.95
+  mesh box size=0.12,10.2,0.12 color=#4d575f rough=0.6
+entity rib_s30 at=24,1.46,23.95
+  mesh box size=0.12,10.2,0.12 color=#4d575f rough=0.6
+entity rib_s31 at=26,1.46,23.95
+  mesh box size=0.12,10.2,0.12 color=#4d575f rough=0.6
+entity rib_s32 at=28,1.46,23.95
+  mesh box size=0.12,10.2,0.12 color=#4d575f rough=0.6
+entity rib_s33 at=30,1.46,23.95
+  mesh box size=0.12,10.2,0.12 color=#4d575f rough=0.6
+entity rib_s34 at=32,1.46,23.95
+  mesh box size=0.12,10.2,0.12 color=#4d575f rough=0.6
+entity rib_s35 at=34,1.46,23.95
+  mesh box size=0.12,10.2,0.12 color=#4d575f rough=0.6
+entity rib_s36 at=36,1.46,23.95
+  mesh box size=0.12,10.2,0.12 color=#4d575f rough=0.6
+entity rib_w0 at=-35.95,1.46,-24
+  mesh box size=0.12,10.2,0.12 color=#4d575f rough=0.6
+entity rib_e0 at=35.95,1.46,-24
+  mesh box size=0.12,10.2,0.12 color=#4d575f rough=0.6
+entity rib_w1 at=-35.95,1.46,-22
+  mesh box size=0.12,10.2,0.12 color=#4d575f rough=0.6
+entity rib_e1 at=35.95,1.46,-22
+  mesh box size=0.12,10.2,0.12 color=#4d575f rough=0.6
+entity rib_w2 at=-35.95,1.46,-20
+  mesh box size=0.12,10.2,0.12 color=#4d575f rough=0.6
+entity rib_e2 at=35.95,1.46,-20
+  mesh box size=0.12,10.2,0.12 color=#4d575f rough=0.6
+entity rib_w3 at=-35.95,1.46,-18
+  mesh box size=0.12,10.2,0.12 color=#4d575f rough=0.6
+entity rib_e3 at=35.95,1.46,-18
+  mesh box size=0.12,10.2,0.12 color=#4d575f rough=0.6
+entity rib_w4 at=-35.95,1.46,-16
+  mesh box size=0.12,10.2,0.12 color=#4d575f rough=0.6
+entity rib_e4 at=35.95,1.46,-16
+  mesh box size=0.12,10.2,0.12 color=#4d575f rough=0.6
+entity rib_w5 at=-35.95,1.46,-14
+  mesh box size=0.12,10.2,0.12 color=#4d575f rough=0.6
+entity rib_e5 at=35.95,1.46,-14
+  mesh box size=0.12,10.2,0.12 color=#4d575f rough=0.6
+entity rib_w6 at=-35.95,1.46,-12
+  mesh box size=0.12,10.2,0.12 color=#4d575f rough=0.6
+entity rib_e6 at=35.95,1.46,-12
+  mesh box size=0.12,10.2,0.12 color=#4d575f rough=0.6
+entity rib_w7 at=-35.95,1.46,-10
+  mesh box size=0.12,10.2,0.12 color=#4d575f rough=0.6
+entity rib_e7 at=35.95,1.46,-10
+  mesh box size=0.12,10.2,0.12 color=#4d575f rough=0.6
+entity rib_w8 at=-35.95,1.46,-8
+  mesh box size=0.12,10.2,0.12 color=#4d575f rough=0.6
+entity rib_e8 at=35.95,1.46,-8
+  mesh box size=0.12,10.2,0.12 color=#4d575f rough=0.6
+entity rib_w9 at=-35.95,1.46,-6
+  mesh box size=0.12,10.2,0.12 color=#4d575f rough=0.6
+entity rib_e9 at=35.95,1.46,-6
+  mesh box size=0.12,10.2,0.12 color=#4d575f rough=0.6
+entity rib_w10 at=-35.95,1.46,-4
+  mesh box size=0.12,10.2,0.12 color=#4d575f rough=0.6
+entity rib_e10 at=35.95,1.46,-4
+  mesh box size=0.12,10.2,0.12 color=#4d575f rough=0.6
+entity rib_w11 at=-35.95,1.46,-2
+  mesh box size=0.12,10.2,0.12 color=#4d575f rough=0.6
+entity rib_e11 at=35.95,1.46,-2
+  mesh box size=0.12,10.2,0.12 color=#4d575f rough=0.6
+entity rib_w12 at=-35.95,1.46,0
+  mesh box size=0.12,10.2,0.12 color=#4d575f rough=0.6
+entity rib_e12 at=35.95,1.46,0
+  mesh box size=0.12,10.2,0.12 color=#4d575f rough=0.6
+entity rib_w13 at=-35.95,1.46,2
+  mesh box size=0.12,10.2,0.12 color=#4d575f rough=0.6
+entity rib_e13 at=35.95,1.46,2
+  mesh box size=0.12,10.2,0.12 color=#4d575f rough=0.6
+entity rib_w14 at=-35.95,1.46,4
+  mesh box size=0.12,10.2,0.12 color=#4d575f rough=0.6
+entity rib_e14 at=35.95,1.46,4
+  mesh box size=0.12,10.2,0.12 color=#4d575f rough=0.6
+entity rib_w15 at=-35.95,1.46,6
+  mesh box size=0.12,10.2,0.12 color=#4d575f rough=0.6
+entity rib_e15 at=35.95,1.46,6
+  mesh box size=0.12,10.2,0.12 color=#4d575f rough=0.6
+entity rib_w16 at=-35.95,1.46,8
+  mesh box size=0.12,10.2,0.12 color=#4d575f rough=0.6
+entity rib_e16 at=35.95,1.46,8
+  mesh box size=0.12,10.2,0.12 color=#4d575f rough=0.6
+entity rib_w17 at=-35.95,1.46,10
+  mesh box size=0.12,10.2,0.12 color=#4d575f rough=0.6
+entity rib_e17 at=35.95,1.46,10
+  mesh box size=0.12,10.2,0.12 color=#4d575f rough=0.6
+entity rib_w18 at=-35.95,1.46,12
+  mesh box size=0.12,10.2,0.12 color=#4d575f rough=0.6
+entity rib_e18 at=35.95,1.46,12
+  mesh box size=0.12,10.2,0.12 color=#4d575f rough=0.6
+entity rib_w19 at=-35.95,1.46,14
+  mesh box size=0.12,10.2,0.12 color=#4d575f rough=0.6
+entity rib_e19 at=35.95,1.46,14
+  mesh box size=0.12,10.2,0.12 color=#4d575f rough=0.6
+entity rib_w20 at=-35.95,1.46,16
+  mesh box size=0.12,10.2,0.12 color=#4d575f rough=0.6
+entity rib_e20 at=35.95,1.46,16
+  mesh box size=0.12,10.2,0.12 color=#4d575f rough=0.6
+entity rib_w21 at=-35.95,1.46,18
+  mesh box size=0.12,10.2,0.12 color=#4d575f rough=0.6
+entity rib_e21 at=35.95,1.46,18
+  mesh box size=0.12,10.2,0.12 color=#4d575f rough=0.6
+entity rib_w22 at=-35.95,1.46,20
+  mesh box size=0.12,10.2,0.12 color=#4d575f rough=0.6
+entity rib_e22 at=35.95,1.46,20
+  mesh box size=0.12,10.2,0.12 color=#4d575f rough=0.6
+entity rib_w23 at=-35.95,1.46,22
+  mesh box size=0.12,10.2,0.12 color=#4d575f rough=0.6
+entity rib_e23 at=35.95,1.46,22
+  mesh box size=0.12,10.2,0.12 color=#4d575f rough=0.6
+entity rib_w24 at=-35.95,1.46,24
+  mesh box size=0.12,10.2,0.12 color=#4d575f rough=0.6
+entity rib_e24 at=35.95,1.46,24
+  mesh box size=0.12,10.2,0.12 color=#4d575f rough=0.6
+entity truss_0 at=-32,0,0
+  model file=truss.glb
+entity truss_1 at=-24,0,0
+  model file=truss.glb
+entity truss_2 at=-16,0,0
+  model file=truss.glb
+entity truss_3 at=-8,0,0
+  model file=truss.glb
+entity truss_4 at=0,0,0
+  model file=truss.glb
+entity truss_5 at=8,0,0
+  model file=truss.glb
+entity truss_6 at=16,0,0
+  model file=truss.glb
+entity truss_7 at=24,0,0
+  model file=truss.glb
+entity truss_8 at=32,0,0
+  model file=truss.glb
+entity column_0 at=-11,0,-2
+  model file=column.glb
+entity column_1 at=11,0,-2
+  model file=column.glb
+entity column_2 at=-24,0,8.5
+  model file=column.glb
+entity column_3 at=24,0,8.5
+  model file=column.glb
+entity column_4 at=0,0,8.5
+  model file=column.glb
+entity rack_0a at=-12,0,7.94
+  model file=rack.glb
+entity rack_0b at=-12,0,9.06 yaw=180
+  model file=rack.glb
+entity rack_1a at=12,0,7.94
+  model file=rack.glb
+entity rack_1b at=12,0,9.06 yaw=180
+  model file=rack.glb
+entity rack_s0 at=-24,0,23.2
+  model file=rack.glb
+entity rack_s1 at=-12,0,23.2 yaw=180
+  model file=rack.glb
+entity rack_s2 at=0,0,23.2
+  model file=rack.glb
+entity rack_s3 at=12,0,23.2 yaw=180
+  model file=rack.glb
+entity rack_s4 at=24,0,23.2
+  model file=rack.glb
+entity bench_w at=-35.1,0,2 yaw=180
+  model file=bench.glb
+entity bench_e at=35.1,0,2
+  model file=bench.glb
+entity ext_0 at=-35.8,1,6 yaw=180
+  model file=extinguisher.glb
+entity ext_1 at=35.8,1,6
+  model file=extinguisher.glb
+entity ext_2 at=-35.8,1,-10 yaw=180
+  model file=extinguisher.glb
+entity ext_3 at=35.8,1,-10
+  model file=extinguisher.glb
+entity gate_0 at=-30,0,23.55 yaw=-90
+  model file=gate.glb
+entity gate_1 at=-18,0,23.55 yaw=-90
+  model file=gate.glb
+entity gate_2 at=-6,0,23.55 yaw=-90
+  model file=gate.glb
+entity gate_3 at=6,0,23.55 yaw=-90
+  model file=gate.glb
+entity gate_4 at=18,0,23.55 yaw=-90
+  model file=gate.glb
+entity gate_5 at=30,0,23.55 yaw=-90
+  model file=gate.glb
+entity door_0 at=-22,0,-23.9 yaw=90
+  model file=door_frame.glb
+entity door_1 at=0,0,-23.9 yaw=90
+  model file=door_frame.glb
+entity door_2 at=22,0,-23.9 yaw=90
+  model file=door_frame.glb
+entity rod0_0 at=-17.82,7.6,-5
+  mesh box size=0.05,4,0.05 color=#20262b rough=0.5
+entity rod0_2 at=-16.98,7.6,-5
+  mesh box size=0.05,4,0.05 color=#20262b rough=0.5
+entity rod1_0 at=4.18,7.6,-5
+  mesh box size=0.05,4,0.05 color=#20262b rough=0.5
+entity rod1_2 at=5.02,7.6,-5
+  mesh box size=0.05,4,0.05 color=#20262b rough=0.5
+entity rod2_0 at=26.18,7.6,-5
+  mesh box size=0.05,4,0.05 color=#20262b rough=0.5
+entity rod2_2 at=27.02,7.6,-5
+  mesh box size=0.05,4,0.05 color=#20262b rough=0.5
+entity bollard_0 at=-31.5,0,-7.75
+  model file=bollard.glb
+entity bollard_1 at=-28.5,0,-7.75
+  model file=bollard.glb
+entity bollard_2 at=-25.5,0,-7.75
+  model file=bollard.glb
+entity bollard_3 at=-18.5,0,-7.75
+  model file=bollard.glb
+entity bollard_4 at=-15.5,0,-7.75
+  model file=bollard.glb
+entity bollard_5 at=-12.5,0,-7.75
+  model file=bollard.glb
+entity bollard_6 at=-9.5,0,-7.75
+  model file=bollard.glb
+entity bollard_7 at=-6.5,0,-7.75
+  model file=bollard.glb
+entity bollard_8 at=-3.5,0,-7.75
+  model file=bollard.glb
+entity bollard_9 at=3.5,0,-7.75
+  model file=bollard.glb
+entity bollard_10 at=6.5,0,-7.75
+  model file=bollard.glb
+entity bollard_11 at=9.5,0,-7.75
+  model file=bollard.glb
+entity bollard_12 at=12.5,0,-7.75
+  model file=bollard.glb
+entity bollard_13 at=15.5,0,-7.75
+  model file=bollard.glb
+entity bollard_14 at=18.5,0,-7.75
+  model file=bollard.glb
+entity bollard_15 at=25.5,0,-7.75
+  model file=bollard.glb
+entity bollard_16 at=28.5,0,-7.75
+  model file=bollard.glb
+entity bollard_17 at=31.5,0,-7.75
+  model file=bollard.glb
+entity cone_0 at=-33.4,0,-3
+  model file=cone.glb
+entity cone_1 at=33.4,0,-3
+  model file=cone.glb
+entity cone_2 at=-9.2,0,6.1
+  model file=cone.glb
+entity cone_3 at=9.2,0,6.1
+  model file=cone.glb
+entity cone_4 at=-14.8,0,10.9
+  model file=cone.glb
+entity cone_5 at=14.8,0,10.9
+  model file=cone.glb
+entity stop at=0,0,-7.4
+  mesh box size=69,0.006,0.14 color=#e2a81e rough=0.16
+entity bay0_side0 at=-23.7,0,-1.3
+  mesh box size=0.16,0.006,5.2 color=#2f8cff rough=0.16
+entity bay0_side2 at=-20.3,0,-1.3
+  mesh box size=0.16,0.006,5.2 color=#2f8cff rough=0.16
+entity bay0_foot at=-22,0,1.25
+  mesh box size=3.56,0.006,0.16 color=#2f8cff rough=0.16
+entity bay0_dash0 at=-22,0,3
+  mesh box size=0.16,0.006,0.5 color=#2f8cff rough=0.16
+entity bay0_dash1 at=-22,0,4
+  mesh box size=0.16,0.006,0.5 color=#2f8cff rough=0.16
+entity bay0_dash2 at=-22,0,5
+  mesh box size=0.16,0.006,0.5 color=#2f8cff rough=0.16
+entity bay0_dash3 at=-22,0,6
+  mesh box size=0.16,0.006,0.5 color=#2f8cff rough=0.16
+entity bay0_dash4 at=-22,0,7
+  mesh box size=0.16,0.006,0.5 color=#2f8cff rough=0.16
+entity bay1_side0 at=-1.7,0,-1.3
+  mesh box size=0.16,0.006,5.2 color=#ffb01c rough=0.16
+entity bay1_side2 at=1.7,0,-1.3
+  mesh box size=0.16,0.006,5.2 color=#ffb01c rough=0.16
+entity bay1_foot at=0,0,1.25
+  mesh box size=3.56,0.006,0.16 color=#ffb01c rough=0.16
+entity bay1_dash0 at=0,0,3
+  mesh box size=0.16,0.006,0.5 color=#ffb01c rough=0.16
+entity bay1_dash1 at=0,0,4
+  mesh box size=0.16,0.006,0.5 color=#ffb01c rough=0.16
+entity bay1_dash2 at=0,0,5
+  mesh box size=0.16,0.006,0.5 color=#ffb01c rough=0.16
+entity bay1_dash3 at=0,0,6
+  mesh box size=0.16,0.006,0.5 color=#ffb01c rough=0.16
+entity bay1_dash4 at=0,0,7
+  mesh box size=0.16,0.006,0.5 color=#ffb01c rough=0.16
+entity bay2_side0 at=20.3,0,-1.3
+  mesh box size=0.16,0.006,5.2 color=#ff3f9a rough=0.16
+entity bay2_side2 at=23.7,0,-1.3
+  mesh box size=0.16,0.006,5.2 color=#ff3f9a rough=0.16
+entity bay2_foot at=22,0,1.25
+  mesh box size=3.56,0.006,0.16 color=#ff3f9a rough=0.16
+entity bay2_dash0 at=22,0,3
+  mesh box size=0.16,0.006,0.5 color=#ff3f9a rough=0.16
+entity bay2_dash1 at=22,0,4
+  mesh box size=0.16,0.006,0.5 color=#ff3f9a rough=0.16
+entity bay2_dash2 at=22,0,5
+  mesh box size=0.16,0.006,0.5 color=#ff3f9a rough=0.16
+entity bay2_dash3 at=22,0,6
+  mesh box size=0.16,0.006,0.5 color=#ff3f9a rough=0.16
+entity bay2_dash4 at=22,0,7
+  mesh box size=0.16,0.006,0.5 color=#ff3f9a rough=0.16
+entity in0_side0 at=-30.95,0,19.4
+  mesh box size=0.1,0.006,5.4 color=#d8dcdc rough=0.16
+entity in0_side2 at=-29.05,0,19.4
+  mesh box size=0.1,0.006,5.4 color=#d8dcdc rough=0.16
+entity in0_front at=-30,0,16.72
+  mesh box size=2,0.006,0.1 color=#d8dcdc rough=0.16
+entity in1_side0 at=-18.95,0,19.4
+  mesh box size=0.1,0.006,5.4 color=#d8dcdc rough=0.16
+entity in1_side2 at=-17.05,0,19.4
+  mesh box size=0.1,0.006,5.4 color=#d8dcdc rough=0.16
+entity in1_front at=-18,0,16.72
+  mesh box size=2,0.006,0.1 color=#d8dcdc rough=0.16
+entity in2_side0 at=-6.95,0,19.4
+  mesh box size=0.1,0.006,5.4 color=#d8dcdc rough=0.16
+entity in2_side2 at=-5.05,0,19.4
+  mesh box size=0.1,0.006,5.4 color=#d8dcdc rough=0.16
+entity in2_front at=-6,0,16.72
+  mesh box size=2,0.006,0.1 color=#d8dcdc rough=0.16
+entity in3_side0 at=5.05,0,19.4
+  mesh box size=0.1,0.006,5.4 color=#d8dcdc rough=0.16
+entity in3_side2 at=6.95,0,19.4
+  mesh box size=0.1,0.006,5.4 color=#d8dcdc rough=0.16
+entity in3_front at=6,0,16.72
+  mesh box size=2,0.006,0.1 color=#d8dcdc rough=0.16
+entity in4_side0 at=17.05,0,19.4
+  mesh box size=0.1,0.006,5.4 color=#d8dcdc rough=0.16
+entity in4_side2 at=18.95,0,19.4
+  mesh box size=0.1,0.006,5.4 color=#d8dcdc rough=0.16
+entity in4_front at=18,0,16.72
+  mesh box size=2,0.006,0.1 color=#d8dcdc rough=0.16
+entity in5_side0 at=29.05,0,19.4
+  mesh box size=0.1,0.006,5.4 color=#d8dcdc rough=0.16
+entity in5_side2 at=30.95,0,19.4
+  mesh box size=0.1,0.006,5.4 color=#d8dcdc rough=0.16
+entity in5_front at=30,0,16.72
+  mesh box size=2,0.006,0.1 color=#d8dcdc rough=0.16
+entity walk0_0 at=-33.75,0,3
+  mesh box size=1.2,0.006,0.09 color=#d8dcdc rough=0.16
+entity walk0_1 at=-31.25,0,3
+  mesh box size=1.2,0.006,0.09 color=#d8dcdc rough=0.16
+entity walk0_2 at=-28.75,0,3
+  mesh box size=1.2,0.006,0.09 color=#d8dcdc rough=0.16
+entity walk0_3 at=-26.25,0,3
+  mesh box size=1.2,0.006,0.09 color=#d8dcdc rough=0.16
+entity walk0_4 at=-23.75,0,3
+  mesh box size=1.2,0.006,0.09 color=#d8dcdc rough=0.16
+entity walk0_5 at=-21.25,0,3
+  mesh box size=1.2,0.006,0.09 color=#d8dcdc rough=0.16
+entity walk0_6 at=-18.75,0,3
+  mesh box size=1.2,0.006,0.09 color=#d8dcdc rough=0.16
+entity walk0_7 at=-16.25,0,3
+  mesh box size=1.2,0.006,0.09 color=#d8dcdc rough=0.16
+entity walk0_8 at=-13.75,0,3
+  mesh box size=1.2,0.006,0.09 color=#d8dcdc rough=0.16
+entity walk0_9 at=-11.25,0,3
+  mesh box size=1.2,0.006,0.09 color=#d8dcdc rough=0.16
+entity walk0_10 at=-8.75,0,3
+  mesh box size=1.2,0.006,0.09 color=#d8dcdc rough=0.16
+entity walk0_11 at=-6.25,0,3
+  mesh box size=1.2,0.006,0.09 color=#d8dcdc rough=0.16
+entity walk0_12 at=-3.75,0,3
+  mesh box size=1.2,0.006,0.09 color=#d8dcdc rough=0.16
+entity walk0_13 at=-1.25,0,3
+  mesh box size=1.2,0.006,0.09 color=#d8dcdc rough=0.16
+entity walk0_14 at=1.25,0,3
+  mesh box size=1.2,0.006,0.09 color=#d8dcdc rough=0.16
+entity walk0_15 at=3.75,0,3
+  mesh box size=1.2,0.006,0.09 color=#d8dcdc rough=0.16
+entity walk0_16 at=6.25,0,3
+  mesh box size=1.2,0.006,0.09 color=#d8dcdc rough=0.16
+entity walk0_17 at=8.75,0,3
+  mesh box size=1.2,0.006,0.09 color=#d8dcdc rough=0.16
+entity walk0_18 at=11.25,0,3
+  mesh box size=1.2,0.006,0.09 color=#d8dcdc rough=0.16
+entity walk0_19 at=13.75,0,3
+  mesh box size=1.2,0.006,0.09 color=#d8dcdc rough=0.16
+entity walk0_20 at=16.25,0,3
+  mesh box size=1.2,0.006,0.09 color=#d8dcdc rough=0.16
+entity walk0_21 at=18.75,0,3
+  mesh box size=1.2,0.006,0.09 color=#d8dcdc rough=0.16
+entity walk0_22 at=21.25,0,3
+  mesh box size=1.2,0.006,0.09 color=#d8dcdc rough=0.16
+entity walk0_23 at=23.75,0,3
+  mesh box size=1.2,0.006,0.09 color=#d8dcdc rough=0.16
+entity walk0_24 at=26.25,0,3
+  mesh box size=1.2,0.006,0.09 color=#d8dcdc rough=0.16
+entity walk0_25 at=28.75,0,3
+  mesh box size=1.2,0.006,0.09 color=#d8dcdc rough=0.16
+entity walk0_26 at=31.25,0,3
+  mesh box size=1.2,0.006,0.09 color=#d8dcdc rough=0.16
+entity walk0_27 at=33.75,0,3
+  mesh box size=1.2,0.006,0.09 color=#d8dcdc rough=0.16
+entity walk1_0 at=-33.75,0,4.2
+  mesh box size=1.2,0.006,0.09 color=#d8dcdc rough=0.16
+entity walk1_1 at=-31.25,0,4.2
+  mesh box size=1.2,0.006,0.09 color=#d8dcdc rough=0.16
+entity walk1_2 at=-28.75,0,4.2
+  mesh box size=1.2,0.006,0.09 color=#d8dcdc rough=0.16
+entity walk1_3 at=-26.25,0,4.2
+  mesh box size=1.2,0.006,0.09 color=#d8dcdc rough=0.16
+entity walk1_4 at=-23.75,0,4.2
+  mesh box size=1.2,0.006,0.09 color=#d8dcdc rough=0.16
+entity walk1_5 at=-21.25,0,4.2
+  mesh box size=1.2,0.006,0.09 color=#d8dcdc rough=0.16
+entity walk1_6 at=-18.75,0,4.2
+  mesh box size=1.2,0.006,0.09 color=#d8dcdc rough=0.16
+entity walk1_7 at=-16.25,0,4.2
+  mesh box size=1.2,0.006,0.09 color=#d8dcdc rough=0.16
+entity walk1_8 at=-13.75,0,4.2
+  mesh box size=1.2,0.006,0.09 color=#d8dcdc rough=0.16
+entity walk1_9 at=-11.25,0,4.2
+  mesh box size=1.2,0.006,0.09 color=#d8dcdc rough=0.16
+entity walk1_10 at=-8.75,0,4.2
+  mesh box size=1.2,0.006,0.09 color=#d8dcdc rough=0.16
+entity walk1_11 at=-6.25,0,4.2
+  mesh box size=1.2,0.006,0.09 color=#d8dcdc rough=0.16
+entity walk1_12 at=-3.75,0,4.2
+  mesh box size=1.2,0.006,0.09 color=#d8dcdc rough=0.16
+entity walk1_13 at=-1.25,0,4.2
+  mesh box size=1.2,0.006,0.09 color=#d8dcdc rough=0.16
+entity walk1_14 at=1.25,0,4.2
+  mesh box size=1.2,0.006,0.09 color=#d8dcdc rough=0.16
+entity walk1_15 at=3.75,0,4.2
+  mesh box size=1.2,0.006,0.09 color=#d8dcdc rough=0.16
+entity walk1_16 at=6.25,0,4.2
+  mesh box size=1.2,0.006,0.09 color=#d8dcdc rough=0.16
+entity walk1_17 at=8.75,0,4.2
+  mesh box size=1.2,0.006,0.09 color=#d8dcdc rough=0.16
+entity walk1_18 at=11.25,0,4.2
+  mesh box size=1.2,0.006,0.09 color=#d8dcdc rough=0.16
+entity walk1_19 at=13.75,0,4.2
+  mesh box size=1.2,0.006,0.09 color=#d8dcdc rough=0.16
+entity walk1_20 at=16.25,0,4.2
+  mesh box size=1.2,0.006,0.09 color=#d8dcdc rough=0.16
+entity walk1_21 at=18.75,0,4.2
+  mesh box size=1.2,0.006,0.09 color=#d8dcdc rough=0.16
+entity walk1_22 at=21.25,0,4.2
+  mesh box size=1.2,0.006,0.09 color=#d8dcdc rough=0.16
+entity walk1_23 at=23.75,0,4.2
+  mesh box size=1.2,0.006,0.09 color=#d8dcdc rough=0.16
+entity walk1_24 at=26.25,0,4.2
+  mesh box size=1.2,0.006,0.09 color=#d8dcdc rough=0.16
+entity walk1_25 at=28.75,0,4.2
+  mesh box size=1.2,0.006,0.09 color=#d8dcdc rough=0.16
+entity walk1_26 at=31.25,0,4.2
+  mesh box size=1.2,0.006,0.09 color=#d8dcdc rough=0.16
+entity walk1_27 at=33.75,0,4.2
+  mesh box size=1.2,0.006,0.09 color=#d8dcdc rough=0.16
+entity taxi0_0 at=-204,0,-42
+  mesh box size=0.22,0.28,0.22 color=#2a62ff glow=9
+entity taxi1_0 at=-204,0,-60
+  mesh box size=0.22,0.28,0.22 color=#2a62ff glow=9
+entity taxi0_1 at=-196,0,-42
+  mesh box size=0.22,0.28,0.22 color=#2a62ff glow=9
+entity taxi1_1 at=-196,0,-60
+  mesh box size=0.22,0.28,0.22 color=#2a62ff glow=9
+entity taxi0_2 at=-188,0,-42
+  mesh box size=0.22,0.28,0.22 color=#2a62ff glow=9
+entity taxi1_2 at=-188,0,-60
+  mesh box size=0.22,0.28,0.22 color=#2a62ff glow=9
+entity taxi0_3 at=-180,0,-42
+  mesh box size=0.22,0.28,0.22 color=#2a62ff glow=9
+entity taxi1_3 at=-180,0,-60
+  mesh box size=0.22,0.28,0.22 color=#2a62ff glow=9
+entity taxi0_4 at=-172,0,-42
+  mesh box size=0.22,0.28,0.22 color=#2a62ff glow=9
+entity taxi1_4 at=-172,0,-60
+  mesh box size=0.22,0.28,0.22 color=#2a62ff glow=9
+entity taxi0_5 at=-164,0,-42
+  mesh box size=0.22,0.28,0.22 color=#2a62ff glow=9
+entity taxi1_5 at=-164,0,-60
+  mesh box size=0.22,0.28,0.22 color=#2a62ff glow=9
+entity taxi0_6 at=-156,0,-42
+  mesh box size=0.22,0.28,0.22 color=#2a62ff glow=9
+entity taxi1_6 at=-156,0,-60
+  mesh box size=0.22,0.28,0.22 color=#2a62ff glow=9
+entity taxi0_7 at=-148,0,-42
+  mesh box size=0.22,0.28,0.22 color=#2a62ff glow=9
+entity taxi1_7 at=-148,0,-60
+  mesh box size=0.22,0.28,0.22 color=#2a62ff glow=9
+entity taxi0_8 at=-140,0,-42
+  mesh box size=0.22,0.28,0.22 color=#2a62ff glow=9
+entity taxi1_8 at=-140,0,-60
+  mesh box size=0.22,0.28,0.22 color=#2a62ff glow=9
+entity taxi0_9 at=-132,0,-42
+  mesh box size=0.22,0.28,0.22 color=#2a62ff glow=9
+entity taxi1_9 at=-132,0,-60
+  mesh box size=0.22,0.28,0.22 color=#2a62ff glow=9
+entity taxi0_10 at=-124,0,-42
+  mesh box size=0.22,0.28,0.22 color=#2a62ff glow=9
+entity taxi1_10 at=-124,0,-60
+  mesh box size=0.22,0.28,0.22 color=#2a62ff glow=9
+entity taxi0_11 at=-116,0,-42
+  mesh box size=0.22,0.28,0.22 color=#2a62ff glow=9
+entity taxi1_11 at=-116,0,-60
+  mesh box size=0.22,0.28,0.22 color=#2a62ff glow=9
+entity taxi0_12 at=-108,0,-42
+  mesh box size=0.22,0.28,0.22 color=#2a62ff glow=9
+entity taxi1_12 at=-108,0,-60
+  mesh box size=0.22,0.28,0.22 color=#2a62ff glow=9
+entity taxi0_13 at=-100,0,-42
+  mesh box size=0.22,0.28,0.22 color=#2a62ff glow=9
+entity taxi1_13 at=-100,0,-60
+  mesh box size=0.22,0.28,0.22 color=#2a62ff glow=9
+entity taxi0_14 at=-92,0,-42
+  mesh box size=0.22,0.28,0.22 color=#2a62ff glow=9
+entity taxi1_14 at=-92,0,-60
+  mesh box size=0.22,0.28,0.22 color=#2a62ff glow=9
+entity taxi0_15 at=-84,0,-42
+  mesh box size=0.22,0.28,0.22 color=#2a62ff glow=9
+entity taxi1_15 at=-84,0,-60
+  mesh box size=0.22,0.28,0.22 color=#2a62ff glow=9
+entity taxi0_16 at=-76,0,-42
+  mesh box size=0.22,0.28,0.22 color=#2a62ff glow=9
+entity taxi1_16 at=-76,0,-60
+  mesh box size=0.22,0.28,0.22 color=#2a62ff glow=9
+entity taxi0_17 at=-68,0,-42
+  mesh box size=0.22,0.28,0.22 color=#2a62ff glow=9
+entity taxi1_17 at=-68,0,-60
+  mesh box size=0.22,0.28,0.22 color=#2a62ff glow=9
+entity taxi0_18 at=-60,0,-42
+  mesh box size=0.22,0.28,0.22 color=#2a62ff glow=9
+entity taxi1_18 at=-60,0,-60
+  mesh box size=0.22,0.28,0.22 color=#2a62ff glow=9
+entity taxi0_19 at=-52,0,-42
+  mesh box size=0.22,0.28,0.22 color=#2a62ff glow=9
+entity taxi1_19 at=-52,0,-60
+  mesh box size=0.22,0.28,0.22 color=#2a62ff glow=9
+entity taxi0_20 at=-44,0,-42
+  mesh box size=0.22,0.28,0.22 color=#2a62ff glow=9
+entity taxi1_20 at=-44,0,-60
+  mesh box size=0.22,0.28,0.22 color=#2a62ff glow=9
+entity taxi0_21 at=-36,0,-42
+  mesh box size=0.22,0.28,0.22 color=#2a62ff glow=9
+entity taxi1_21 at=-36,0,-60
+  mesh box size=0.22,0.28,0.22 color=#2a62ff glow=9
+entity taxi0_22 at=-28,0,-42
+  mesh box size=0.22,0.28,0.22 color=#2a62ff glow=9
+entity taxi1_22 at=-28,0,-60
+  mesh box size=0.22,0.28,0.22 color=#2a62ff glow=9
+entity taxi0_23 at=-20,0,-42
+  mesh box size=0.22,0.28,0.22 color=#2a62ff glow=9
+entity taxi1_23 at=-20,0,-60
+  mesh box size=0.22,0.28,0.22 color=#2a62ff glow=9
+entity taxi0_24 at=-12,0,-42
+  mesh box size=0.22,0.28,0.22 color=#2a62ff glow=9
+entity taxi1_24 at=-12,0,-60
+  mesh box size=0.22,0.28,0.22 color=#2a62ff glow=9
+entity taxi0_25 at=-4,0,-42
+  mesh box size=0.22,0.28,0.22 color=#2a62ff glow=9
+entity taxi1_25 at=-4,0,-60
+  mesh box size=0.22,0.28,0.22 color=#2a62ff glow=9
+entity taxi0_26 at=4,0,-42
+  mesh box size=0.22,0.28,0.22 color=#2a62ff glow=9
+entity taxi1_26 at=4,0,-60
+  mesh box size=0.22,0.28,0.22 color=#2a62ff glow=9
+entity taxi0_27 at=12,0,-42
+  mesh box size=0.22,0.28,0.22 color=#2a62ff glow=9
+entity taxi1_27 at=12,0,-60
+  mesh box size=0.22,0.28,0.22 color=#2a62ff glow=9
+entity taxi0_28 at=20,0,-42
+  mesh box size=0.22,0.28,0.22 color=#2a62ff glow=9
+entity taxi1_28 at=20,0,-60
+  mesh box size=0.22,0.28,0.22 color=#2a62ff glow=9
+entity taxi0_29 at=28,0,-42
+  mesh box size=0.22,0.28,0.22 color=#2a62ff glow=9
+entity taxi1_29 at=28,0,-60
+  mesh box size=0.22,0.28,0.22 color=#2a62ff glow=9
+entity taxi0_30 at=36,0,-42
+  mesh box size=0.22,0.28,0.22 color=#2a62ff glow=9
+entity taxi1_30 at=36,0,-60
+  mesh box size=0.22,0.28,0.22 color=#2a62ff glow=9
+entity taxi0_31 at=44,0,-42
+  mesh box size=0.22,0.28,0.22 color=#2a62ff glow=9
+entity taxi1_31 at=44,0,-60
+  mesh box size=0.22,0.28,0.22 color=#2a62ff glow=9
+entity taxi0_32 at=52,0,-42
+  mesh box size=0.22,0.28,0.22 color=#2a62ff glow=9
+entity taxi1_32 at=52,0,-60
+  mesh box size=0.22,0.28,0.22 color=#2a62ff glow=9
+entity taxi0_33 at=60,0,-42
+  mesh box size=0.22,0.28,0.22 color=#2a62ff glow=9
+entity taxi1_33 at=60,0,-60
+  mesh box size=0.22,0.28,0.22 color=#2a62ff glow=9
+entity taxi0_34 at=68,0,-42
+  mesh box size=0.22,0.28,0.22 color=#2a62ff glow=9
+entity taxi1_34 at=68,0,-60
+  mesh box size=0.22,0.28,0.22 color=#2a62ff glow=9
+entity taxi0_35 at=76,0,-42
+  mesh box size=0.22,0.28,0.22 color=#2a62ff glow=9
+entity taxi1_35 at=76,0,-60
+  mesh box size=0.22,0.28,0.22 color=#2a62ff glow=9
+entity taxi0_36 at=84,0,-42
+  mesh box size=0.22,0.28,0.22 color=#2a62ff glow=9
+entity taxi1_36 at=84,0,-60
+  mesh box size=0.22,0.28,0.22 color=#2a62ff glow=9
+entity taxi0_37 at=92,0,-42
+  mesh box size=0.22,0.28,0.22 color=#2a62ff glow=9
+entity taxi1_37 at=92,0,-60
+  mesh box size=0.22,0.28,0.22 color=#2a62ff glow=9
+entity taxi0_38 at=100,0,-42
+  mesh box size=0.22,0.28,0.22 color=#2a62ff glow=9
+entity taxi1_38 at=100,0,-60
+  mesh box size=0.22,0.28,0.22 color=#2a62ff glow=9
+entity taxi0_39 at=108,0,-42
+  mesh box size=0.22,0.28,0.22 color=#2a62ff glow=9
+entity taxi1_39 at=108,0,-60
+  mesh box size=0.22,0.28,0.22 color=#2a62ff glow=9
+entity taxi0_40 at=116,0,-42
+  mesh box size=0.22,0.28,0.22 color=#2a62ff glow=9
+entity taxi1_40 at=116,0,-60
+  mesh box size=0.22,0.28,0.22 color=#2a62ff glow=9
+entity taxi0_41 at=124,0,-42
+  mesh box size=0.22,0.28,0.22 color=#2a62ff glow=9
+entity taxi1_41 at=124,0,-60
+  mesh box size=0.22,0.28,0.22 color=#2a62ff glow=9
+entity taxi0_42 at=132,0,-42
+  mesh box size=0.22,0.28,0.22 color=#2a62ff glow=9
+entity taxi1_42 at=132,0,-60
+  mesh box size=0.22,0.28,0.22 color=#2a62ff glow=9
+entity taxi0_43 at=140,0,-42
+  mesh box size=0.22,0.28,0.22 color=#2a62ff glow=9
+entity taxi1_43 at=140,0,-60
+  mesh box size=0.22,0.28,0.22 color=#2a62ff glow=9
+entity taxi0_44 at=148,0,-42
+  mesh box size=0.22,0.28,0.22 color=#2a62ff glow=9
+entity taxi1_44 at=148,0,-60
+  mesh box size=0.22,0.28,0.22 color=#2a62ff glow=9
+entity taxi0_45 at=156,0,-42
+  mesh box size=0.22,0.28,0.22 color=#2a62ff glow=9
+entity taxi1_45 at=156,0,-60
+  mesh box size=0.22,0.28,0.22 color=#2a62ff glow=9
+entity taxi0_46 at=164,0,-42
+  mesh box size=0.22,0.28,0.22 color=#2a62ff glow=9
+entity taxi1_46 at=164,0,-60
+  mesh box size=0.22,0.28,0.22 color=#2a62ff glow=9
+entity taxi0_47 at=172,0,-42
+  mesh box size=0.22,0.28,0.22 color=#2a62ff glow=9
+entity taxi1_47 at=172,0,-60
+  mesh box size=0.22,0.28,0.22 color=#2a62ff glow=9
+entity taxi0_48 at=180,0,-42
+  mesh box size=0.22,0.28,0.22 color=#2a62ff glow=9
+entity taxi1_48 at=180,0,-60
+  mesh box size=0.22,0.28,0.22 color=#2a62ff glow=9
+entity taxi0_49 at=188,0,-42
+  mesh box size=0.22,0.28,0.22 color=#2a62ff glow=9
+entity taxi1_49 at=188,0,-60
+  mesh box size=0.22,0.28,0.22 color=#2a62ff glow=9
+entity taxi0_50 at=196,0,-42
+  mesh box size=0.22,0.28,0.22 color=#2a62ff glow=9
+entity taxi1_50 at=196,0,-60
+  mesh box size=0.22,0.28,0.22 color=#2a62ff glow=9
+entity taxi0_51 at=204,0,-42
+  mesh box size=0.22,0.28,0.22 color=#2a62ff glow=9
+entity taxi1_51 at=204,0,-60
+  mesh box size=0.22,0.28,0.22 color=#2a62ff glow=9
+entity joint_x0 at=-195,-0.04,-52
+  mesh box size=0.12,0.005,56 color=#07090b rough=0.9
+entity joint_x1 at=-180,-0.04,-52
+  mesh box size=0.12,0.005,56 color=#07090b rough=0.9
+entity joint_x2 at=-165,-0.04,-52
+  mesh box size=0.12,0.005,56 color=#07090b rough=0.9
+entity joint_x3 at=-150,-0.04,-52
+  mesh box size=0.12,0.005,56 color=#07090b rough=0.9
+entity joint_x4 at=-135,-0.04,-52
+  mesh box size=0.12,0.005,56 color=#07090b rough=0.9
+entity joint_x5 at=-120,-0.04,-52
+  mesh box size=0.12,0.005,56 color=#07090b rough=0.9
+entity joint_x6 at=-105,-0.04,-52
+  mesh box size=0.12,0.005,56 color=#07090b rough=0.9
+entity joint_x7 at=-90,-0.04,-52
+  mesh box size=0.12,0.005,56 color=#07090b rough=0.9
+entity joint_x8 at=-75,-0.04,-52
+  mesh box size=0.12,0.005,56 color=#07090b rough=0.9
+entity joint_x9 at=-60,-0.04,-52
+  mesh box size=0.12,0.005,56 color=#07090b rough=0.9
+entity joint_x10 at=-45,-0.04,-52
+  mesh box size=0.12,0.005,56 color=#07090b rough=0.9
+entity joint_x11 at=-30,-0.04,-52
+  mesh box size=0.12,0.005,56 color=#07090b rough=0.9
+entity joint_x12 at=-15,-0.04,-52
+  mesh box size=0.12,0.005,56 color=#07090b rough=0.9
+entity joint_x13 at=0,-0.04,-52
+  mesh box size=0.12,0.005,56 color=#07090b rough=0.9
+entity joint_x14 at=15,-0.04,-52
+  mesh box size=0.12,0.005,56 color=#07090b rough=0.9
+entity joint_x15 at=30,-0.04,-52
+  mesh box size=0.12,0.005,56 color=#07090b rough=0.9
+entity joint_x16 at=45,-0.04,-52
+  mesh box size=0.12,0.005,56 color=#07090b rough=0.9
+entity joint_x17 at=60,-0.04,-52
+  mesh box size=0.12,0.005,56 color=#07090b rough=0.9
+entity joint_x18 at=75,-0.04,-52
+  mesh box size=0.12,0.005,56 color=#07090b rough=0.9
+entity joint_x19 at=90,-0.04,-52
+  mesh box size=0.12,0.005,56 color=#07090b rough=0.9
+entity joint_x20 at=105,-0.04,-52
+  mesh box size=0.12,0.005,56 color=#07090b rough=0.9
+entity joint_x21 at=120,-0.04,-52
+  mesh box size=0.12,0.005,56 color=#07090b rough=0.9
+entity joint_x22 at=135,-0.04,-52
+  mesh box size=0.12,0.005,56 color=#07090b rough=0.9
+entity joint_x23 at=150,-0.04,-52
+  mesh box size=0.12,0.005,56 color=#07090b rough=0.9
+entity joint_x24 at=165,-0.04,-52
+  mesh box size=0.12,0.005,56 color=#07090b rough=0.9
+entity joint_x25 at=180,-0.04,-52
+  mesh box size=0.12,0.005,56 color=#07090b rough=0.9
+entity joint_x26 at=195,-0.04,-52
+  mesh box size=0.12,0.005,56 color=#07090b rough=0.9
+entity joint_z0 at=0,-0.04,-32
+  mesh box size=420,0.005,0.12 color=#07090b rough=0.9
+entity joint_z1 at=0,-0.04,-47
+  mesh box size=420,0.005,0.12 color=#07090b rough=0.9
+entity joint_z2 at=0,-0.04,-62
+  mesh box size=420,0.005,0.12 color=#07090b rough=0.9
+entity joint_z3 at=0,-0.04,-77
+  mesh box size=420,0.005,0.12 color=#07090b rough=0.9
+entity lead_0 at=-22,-0.035,-37
+  mesh box size=0.25,0.006,26 color=#8a6a18 rough=0.8
+entity lead_1 at=0,-0.035,-37
+  mesh box size=0.25,0.006,26 color=#8a6a18 rough=0.8
+entity lead_2 at=22,-0.035,-37
+  mesh box size=0.25,0.006,26 color=#8a6a18 rough=0.8
+entity lead_along at=0,-0.035,-50
+  mesh box size=400,0.006,0.25 color=#8a6a18 rough=0.8
+entity stain_0 at=-36.9533,-0.038,-67.4607
+  mesh box size=6.16847,0.004,2.61989 color=#0a0c0e rough=0.7
+entity stain_1 at=-60.6879,-0.038,-54.33
+  mesh box size=10.3436,0.004,5.20181 color=#0a0c0e rough=0.7
+entity stain_2 at=37.1228,-0.038,-62.2352
+  mesh box size=7.29344,0.004,3.10673 color=#0a0c0e rough=0.7
+entity stain_3 at=-45.827,-0.038,-67.3279
+  mesh box size=4.7152,0.004,5.7099 color=#0a0c0e rough=0.7
+entity stain_4 at=46.0488,-0.038,-36.5073
+  mesh box size=9.40358,0.004,2.77374 color=#0a0c0e rough=0.7
+entity stain_5 at=-26.621,-0.038,-44.4131
+  mesh box size=8.85516,0.004,5.41859 color=#0a0c0e rough=0.7
+entity stain_6 at=53.2071,-0.038,-68.1844
+  mesh box size=7.84682,0.004,4.68681 color=#0a0c0e rough=0.7
+entity stain_7 at=0.833529,-0.038,-64.1772
+  mesh box size=6.7887,0.004,2.35738 color=#0a0c0e rough=0.7
+entity stain_8 at=60.8424,-0.038,-33.9187
+  mesh box size=7.38111,0.004,3.20098 color=#0a0c0e rough=0.7
+entity stain_9 at=57.2418,-0.038,-46.8159
+  mesh box size=10.0585,0.004,5.39218 color=#0a0c0e rough=0.7
+entity stain_10 at=1.17213,-0.038,-53.7864
+  mesh box size=7.7913,0.004,3.72417 color=#0a0c0e rough=0.7
+entity stain_11 at=-47.4151,-0.038,-58.5751
+  mesh box size=9.50074,0.004,2.17295 color=#0a0c0e rough=0.7
+entity stain_12 at=-63.5149,-0.038,-44.4406
+  mesh box size=5.24347,0.004,4.13849 color=#0a0c0e rough=0.7
+entity stain_13 at=-4.02639,-0.038,-56.9149
+  mesh box size=10.9782,0.004,2.78229 color=#0a0c0e rough=0.7
+entity stain_14 at=-12.2087,-0.038,-63.0825
+  mesh box size=8.06132,0.004,3.10522 color=#0a0c0e rough=0.7
+entity stain_15 at=-20.1837,-0.038,-39.1345
+  mesh box size=5.56535,0.004,4.23412 color=#0a0c0e rough=0.7
+entity grass at=0,-0.2,-114
+  mesh box size=520,0.19,62 color=#0b110c rough=1
+entity hills at=0,-0.2,-168
+  mesh box size=520,6,1 color=#0c1018 rough=1
+entity house_0 at=-244.718,-0.2,-158.498
+  mesh box size=20.5647,3.40731,6 color=#121824 rough=1
+entity town_0_0 at=-251.732,2.11525,-155.398
+  mesh box size=0.574555,0.407703,0.1 color=#ffb86a glow=2.1
+entity town_0_1 at=-237.367,2.14361,-155.398
+  mesh box size=0.840927,0.68796,0.1 color=#ffd9a0 glow=1.1
+entity town_0_2 at=-248.028,1.01519,-155.398
+  mesh box size=0.791154,0.658412,0.1 color=#ffe9cc glow=3.6
+entity house_1 at=-228.735,-0.2,-153.504
+  mesh box size=11.4012,4.63053,6 color=#121824 rough=1
+entity town_1_0 at=-227.806,1.218,-150.404
+  mesh box size=0.743854,0.508997,0.1 color=#cfe0ff glow=2.4
+entity town_1_1 at=-226.067,1.75416,-150.404
+  mesh box size=0.574201,0.429131,0.1 color=#ffe9cc glow=3.9
+entity town_1_2 at=-224.819,1.09888,-150.404
+  mesh box size=0.437326,0.621136,0.1 color=#cfe0ff glow=2.8
+entity house_2 at=-214.985,-0.2,-152.989
+  mesh box size=16.0978,7.97014,6 color=#0e131c rough=1
+entity town_2_0 at=-210.265,2.5487,-149.889
+  mesh box size=0.998143,0.595484,0.1 color=#ffd9a0 glow=1.6
+entity town_2_1 at=-218.624,3.25147,-149.889
+  mesh box size=0.422122,0.526366,0.1 color=#ffb86a glow=1.7
+entity town_2_2 at=-210.318,3.77659,-149.889
+  mesh box size=0.41899,0.476318,0.1 color=#cfe0ff glow=1.7
+entity town_2_3 at=-211.146,3.29035,-149.889
+  mesh box size=0.557012,0.497504,0.1 color=#ffb86a glow=3.7
+entity town_2_4 at=-214.064,6.71384,-149.889
+  mesh box size=0.641777,0.670286,0.1 color=#ffe9cc glow=3.0
+entity house_3 at=-199.729,-0.2,-161.159
+  mesh box size=14.4143,2.91613,6 color=#0a0e15 rough=1
+entity town_3_0 at=-201.758,1.40181,-158.059
+  mesh box size=0.879703,0.592748,0.1 color=#ffb86a glow=3.4
+entity town_3_1 at=-197.808,1.42843,-158.059
+  mesh box size=0.560979,0.67684,0.1 color=#ffb86a glow=3.9
+entity house_4 at=-182.582,-0.2,-158.02
+  mesh box size=19.8791,5.92355,6 color=#0e131c rough=1
+entity town_4_0 at=-175.449,1.30077,-154.92
+  mesh box size=0.981121,0.600157,0.1 color=#cfe0ff glow=1.2
+entity town_4_1 at=-179.224,2.62279,-154.92
+  mesh box size=0.68331,0.521118,0.1 color=#ffb86a glow=2.2
+entity town_4_2 at=-187.746,1.41499,-154.92
+  mesh box size=0.766005,0.477202,0.1 color=#ffd9a0 glow=2.2
+entity town_4_3 at=-175.826,2.96034,-154.92
+  mesh box size=0.927224,0.460501,0.1 color=#cfe0ff glow=3.0
+entity town_4_4 at=-176.889,3.00649,-154.92
+  mesh box size=0.870602,0.67457,0.1 color=#ffe9cc glow=2.3
+entity house_5 at=-168.887,-0.2,-156.73
+  mesh box size=7.51275,6.76133,6 color=#121824 rough=1
+entity town_5_0 at=-171.415,1.17943,-153.63
+  mesh box size=0.927443,0.671511,0.1 color=#ffb86a glow=1.9
+entity town_5_1 at=-167.081,1.20538,-153.63
+  mesh box size=0.726027,0.514347,0.1 color=#ffe9cc glow=3.4
+entity house_6 at=-157.715,-0.2,-161.595
+  mesh box size=12.8295,14.9199,6 color=#0e131c rough=1
+entity town_6_0 at=-161.891,8.82277,-158.495
+  mesh box size=0.931206,0.553742,0.1 color=#ffd9a0 glow=2.3
+entity town_6_1 at=-162.405,12.1866,-158.495
+  mesh box size=0.517512,0.490692,0.1 color=#cfe0ff glow=3.5
+entity town_6_2 at=-161.85,8.01307,-158.495
+  mesh box size=0.622962,0.448846,0.1 color=#cfe0ff glow=3.1
+entity town_6_3 at=-157.778,5.17449,-158.495
+  mesh box size=0.725118,0.671222,0.1 color=#ffe9cc glow=3.1
+entity town_6_4 at=-156.112,2.3627,-158.495
+  mesh box size=0.466503,0.635866,0.1 color=#ffd9a0 glow=2.8
+entity town_6_5 at=-157.491,6.11237,-158.495
+  mesh box size=0.576071,0.468763,0.1 color=#ffd9a0 glow=1.5
+entity town_6_6 at=-155.801,8.67514,-158.495
+  mesh box size=0.587964,0.673837,0.1 color=#ffd9a0 glow=2.4
+entity town_6_7 at=-152.986,7.34602,-158.495
+  mesh box size=0.664451,0.585238,0.1 color=#ffe9cc glow=2.2
+entity house_7 at=-141.018,-0.2,-154.081
+  mesh box size=18.5656,5.97179,6 color=#121824 rough=1
+entity town_7_0 at=-139.268,3.4825,-150.981
+  mesh box size=0.77327,0.48561,0.1 color=#ffd9a0 glow=3.8
+entity town_7_1 at=-139.759,2.19188,-150.981
+  mesh box size=0.772498,0.42804,0.1 color=#ffb86a glow=2.2
+entity town_7_2 at=-143.84,2.27708,-150.981
+  mesh box size=0.504774,0.664985,0.1 color=#ffb86a glow=2.8
+entity town_7_3 at=-136.03,4.00623,-150.981
+  mesh box size=0.971999,0.44754,0.1 color=#ffd9a0 glow=2.8
+entity town_7_4 at=-138.351,4.74207,-150.981
+  mesh box size=0.446139,0.677712,0.1 color=#cfe0ff glow=4.0
+entity house_8 at=-123.348,-0.2,-152.666
+  mesh box size=16.7733,12.6998,6 color=#0a0e15 rough=1
+entity town_8_0 at=-118.137,8.15891,-149.566
+  mesh box size=0.928623,0.47123,0.1 color=#ffe9cc glow=2.5
+entity town_8_1 at=-126.16,3.26491,-149.566
+  mesh box size=0.59597,0.588039,0.1 color=#ffb86a glow=4.0
+entity town_8_2 at=-123.256,11.1736,-149.566
+  mesh box size=0.587876,0.531487,0.1 color=#cfe0ff glow=2.8
+entity town_8_3 at=-128.018,6.58003,-149.566
+  mesh box size=0.815974,0.584428,0.1 color=#ffe9cc glow=2.1
+entity town_8_4 at=-121.528,2.46974,-149.566
+  mesh box size=0.44063,0.692137,0.1 color=#cfe0ff glow=4.0
+entity town_8_5 at=-121.815,4.14088,-149.566
+  mesh box size=0.454804,0.477371,0.1 color=#ffe9cc glow=1.7
+entity town_8_6 at=-117.549,9.1236,-149.566
+  mesh box size=0.489236,0.471505,0.1 color=#cfe0ff glow=1.9
+entity town_8_7 at=-128.322,9.2576,-149.566
+  mesh box size=0.808418,0.564141,0.1 color=#ffd9a0 glow=3.9
+entity town_8_8 at=-130.461,3.42559,-149.566
+  mesh box size=0.850785,0.461647,0.1 color=#ffe9cc glow=3.8
+entity house_9 at=-110.548,-0.2,-157.72
+  mesh box size=8.82657,3.45446,6 color=#0a0e15 rough=1
+entity town_9_0 at=-108.969,1.75293,-154.62
+  mesh box size=0.971568,0.663544,0.1 color=#ffb86a glow=3.2
+entity town_9_1 at=-109.226,1.8526,-154.62
+  mesh box size=0.731412,0.550765,0.1 color=#ffe9cc glow=1.5
+entity house_10 at=-98.0037,-0.2,-151.961
+  mesh box size=14.2629,2.85116,6 color=#121824 rough=1
+entity town_10_0 at=-97.5457,1.05778,-148.861
+  mesh box size=0.640372,0.451079,0.1 color=#cfe0ff glow=1.2
+entity town_10_1 at=-100.719,1.37557,-148.861
+  mesh box size=0.582399,0.636839,0.1 color=#ffd9a0 glow=1.3
+entity house_11 at=-81.0079,-0.2,-152.775
+  mesh box size=19.7288,12.0923,6 color=#0e131c rough=1
+entity town_11_0 at=-73.721,6.17149,-149.675
+  mesh box size=0.931282,0.535693,0.1 color=#cfe0ff glow=3.2
+entity town_11_1 at=-83.9113,2.54167,-149.675
+  mesh box size=0.718194,0.456386,0.1 color=#cfe0ff glow=2.4
+entity town_11_2 at=-84.4623,7.32816,-149.675
+  mesh box size=0.938297,0.58003,0.1 color=#ffe9cc glow=1.1
+entity town_11_3 at=-85.3396,9.45879,-149.675
+  mesh box size=0.79717,0.492218,0.1 color=#ffb86a glow=3.7
+entity town_11_4 at=-75.5595,1.64078,-149.675
+  mesh box size=0.541621,0.494811,0.1 color=#ffe9cc glow=1.3
+entity town_11_5 at=-79.152,6.11955,-149.675
+  mesh box size=0.992466,0.505918,0.1 color=#ffd9a0 glow=1.2
+entity town_11_6 at=-81.0418,6.30678,-149.675
+  mesh box size=0.758724,0.474962,0.1 color=#ffd9a0 glow=1.6
+entity town_11_7 at=-83.9084,6.87269,-149.675
+  mesh box size=0.482695,0.492566,0.1 color=#ffd9a0 glow=2.5
+entity town_11_8 at=-88.6048,3.08214,-149.675
+  mesh box size=0.564532,0.686339,0.1 color=#ffd9a0 glow=3.7
+entity town_11_9 at=-89.686,7.84117,-149.675
+  mesh box size=0.527885,0.474764,0.1 color=#ffd9a0 glow=3.2
+entity house_12 at=-60.5241,-0.2,-157.586
+  mesh box size=19.2388,5.71581,6 color=#121824 rough=1
+entity town_12_0 at=-66.1635,2.63448,-154.486
+  mesh box size=0.438352,0.553188,0.1 color=#ffd9a0 glow=2.5
+entity town_12_1 at=-55.5449,3.41803,-154.486
+  mesh box size=0.662441,0.452461,0.1 color=#ffe9cc glow=1.1
+entity town_12_2 at=-53.0798,1.82536,-154.486
+  mesh box size=0.85347,0.522134,0.1 color=#cfe0ff glow=2.9
+entity town_12_3 at=-63.6062,3.10424,-154.486
+  mesh box size=0.553593,0.553336,0.1 color=#cfe0ff glow=1.1
+entity town_12_4 at=-58.6467,3.31076,-154.486
+  mesh box size=0.784905,0.583877,0.1 color=#ffe9cc glow=1.9
+entity house_13 at=-42.7532,-0.2,-161.197
+  mesh box size=16.3031,9.73106,6 color=#0a0e15 rough=1
+entity town_13_0 at=-37.167,4.65967,-158.097
+  mesh box size=0.468413,0.502149,0.1 color=#ffb86a glow=2.4
+entity town_13_1 at=-47.5237,2.68762,-158.097
+  mesh box size=0.905948,0.434201,0.1 color=#ffb86a glow=3.9
+entity town_13_2 at=-37.4718,5.29889,-158.097
+  mesh box size=0.490458,0.623879,0.1 color=#ffe9cc glow=3.0
+entity town_13_3 at=-37.0451,6.5746,-158.097
+  mesh box size=0.853558,0.64037,0.1 color=#ffb86a glow=3.0
+entity town_13_4 at=-49.4061,3.30809,-158.097
+  mesh box size=0.596884,0.694877,0.1 color=#ffe9cc glow=2.8
+entity town_13_5 at=-35.7977,2.05518,-158.097
+  mesh box size=0.853256,0.414854,0.1 color=#ffe9cc glow=1.2
+entity town_13_6 at=-40.1197,8.36587,-158.097
+  mesh box size=0.434492,0.671069,0.1 color=#ffb86a glow=3.1
+entity house_14 at=-26.3198,-0.2,-154.708
+  mesh box size=8.56357,4.47642,6 color=#0a0e15 rough=1
+entity town_14_0 at=-26.0532,1.69694,-151.608
+  mesh box size=0.846226,0.651527,0.1 color=#cfe0ff glow=3.3
+entity town_14_1 at=-28.4121,1.68698,-151.608
+  mesh box size=0.578006,0.509106,0.1 color=#ffd9a0 glow=3.6
+entity house_15 at=-4.45696,-0.2,-158.497
+  mesh box size=17.1622,5.67283,6 color=#0e131c rough=1
+entity town_15_0 at=3.06327,1.47963,-155.397
+  mesh box size=0.7207,0.406359,0.1 color=#ffb86a glow=1.4
+entity town_15_1 at=0.477018,3.48589,-155.397
+  mesh box size=0.96306,0.549199,0.1 color=#ffe9cc glow=1.1
+entity town_15_2 at=0.0973423,3.74622,-155.397
+  mesh box size=0.498241,0.698574,0.1 color=#ffe9cc glow=2.9
+entity town_15_3 at=-6.64147,2.43959,-155.397
+  mesh box size=0.481778,0.408929,0.1 color=#ffe9cc glow=3.4
+entity house_16 at=13.2102,-0.2,-156.7
+  mesh box size=10.1721,4.59106,6 color=#0e131c rough=1
+entity town_16_0 at=10.4426,2.55005,-153.6
+  mesh box size=0.436632,0.650516,0.1 color=#cfe0ff glow=1.7
+entity town_16_1 at=14.021,2.6776,-153.6
+  mesh box size=0.413724,0.531087,0.1 color=#ffe9cc glow=3.4
+entity house_17 at=26.4586,-0.2,-153.427
+  mesh box size=16.3246,3.49274,6 color=#121824 rough=1
+entity town_17_0 at=27.0452,1.35521,-150.327
+  mesh box size=0.837972,0.678492,0.1 color=#ffe9cc glow=3.5
+entity town_17_1 at=22.9921,1.30018,-150.327
+  mesh box size=0.722574,0.563224,0.1 color=#ffe9cc glow=2.1
+entity town_17_2 at=26.3771,2.037,-150.327
+  mesh box size=0.444363,0.588295,0.1 color=#ffb86a glow=1.6
+entity house_18 at=39.1953,-0.2,-160.057
+  mesh box size=9.14892,9.41549,6 color=#0a0e15 rough=1
+entity town_18_0 at=41.8704,1.39717,-156.957
+  mesh box size=0.965022,0.635488,0.1 color=#ffe9cc glow=2.8
+entity town_18_1 at=37.5021,1.22474,-156.957
+  mesh box size=0.685277,0.659784,0.1 color=#ffb86a glow=1.6
+entity town_18_2 at=41.0561,4.72687,-156.957
+  mesh box size=0.852146,0.418733,0.1 color=#cfe0ff glow=1.4
+entity town_18_3 at=35.9425,3.37002,-156.957
+  mesh box size=0.762054,0.675197,0.1 color=#cfe0ff glow=2.1
+entity house_19 at=50.5201,-0.2,-159.467
+  mesh box size=13.5007,3.36092,6 color=#0e131c rough=1
+entity town_19_0 at=47.0566,1.72214,-156.367
+  mesh box size=0.517581,0.451586,0.1 color=#ffe9cc glow=3.1
+entity town_19_1 at=56.2542,0.814414,-156.367
+  mesh box size=0.402163,0.487431,0.1 color=#ffd9a0 glow=2.6
+entity house_20 at=65.2566,-0.2,-158.013
+  mesh box size=7.97228,8.44961,6 color=#0a0e15 rough=1
+entity town_20_0 at=65.3201,4.3427,-154.913
+  mesh box size=0.813873,0.419337,0.1 color=#ffb86a glow=2.3
+entity town_20_1 at=67.5953,7.02372,-154.913
+  mesh box size=0.710271,0.554098,0.1 color=#ffb86a glow=3.0
+entity town_20_2 at=65.7777,1.56228,-154.913
+  mesh box size=0.784693,0.42112,0.1 color=#ffb86a glow=3.9
+entity house_21 at=73.0665,-0.2,-155.099
+  mesh box size=7.6474,5.0905,6 color=#121824 rough=1
+entity town_21_0 at=75.6847,1.27164,-151.999
+  mesh box size=0.6175,0.537101,0.1 color=#ffe9cc glow=4.0
+entity town_21_1 at=71.2062,2.29104,-151.999
+  mesh box size=0.790864,0.563262,0.1 color=#cfe0ff glow=2.7
+entity house_22 at=96.6424,-0.2,-158.206
+  mesh box size=21.5044,5.91536,6 color=#0a0e15 rough=1
+entity town_22_0 at=105.294,1.4341,-155.106
+  mesh box size=0.496297,0.687318,0.1 color=#cfe0ff glow=3.6
+entity town_22_1 at=97.2937,3.21674,-155.106
+  mesh box size=0.561446,0.658115,0.1 color=#ffb86a glow=1.5
+entity town_22_2 at=103.73,3.92251,-155.106
+  mesh box size=0.597111,0.650328,0.1 color=#ffd9a0 glow=1.5
+entity town_22_3 at=105.901,2.01427,-155.106
+  mesh box size=0.712661,0.413942,0.1 color=#ffd9a0 glow=3.8
+entity town_22_4 at=91.2368,1.76126,-155.106
+  mesh box size=0.980307,0.518037,0.1 color=#ffb86a glow=1.7
+entity house_23 at=122.009,-0.2,-151.069
+  mesh box size=21.2288,5.49755,6 color=#0e131c rough=1
+entity town_23_0 at=115.946,2.22136,-147.969
+  mesh box size=0.635469,0.44918,0.1 color=#ffd9a0 glow=3.1
+entity town_23_1 at=123.119,4.20959,-147.969
+  mesh box size=0.605903,0.50483,0.1 color=#ffd9a0 glow=3.0
+entity town_23_2 at=119.056,1.138,-147.969
+  mesh box size=0.627128,0.464334,0.1 color=#ffd9a0 glow=2.1
+entity town_23_3 at=123.024,1.11929,-147.969
+  mesh box size=0.494603,0.534663,0.1 color=#cfe0ff glow=2.6
+entity town_23_4 at=114.166,1.15132,-147.969
+  mesh box size=0.476201,0.531344,0.1 color=#ffd9a0 glow=2.0
+entity house_24 at=142.506,-0.2,-159.414
+  mesh box size=11.7658,10.1598,6 color=#0a0e15 rough=1
+entity town_24_0 at=145.418,3.58032,-156.314
+  mesh box size=0.625345,0.552783,0.1 color=#ffd9a0 glow=1.2
+entity town_24_1 at=141.872,6.65424,-156.314
+  mesh box size=0.92712,0.572753,0.1 color=#cfe0ff glow=2.9
+entity town_24_2 at=140.403,3.53523,-156.314
+  mesh box size=0.421323,0.663344,0.1 color=#cfe0ff glow=2.9
+entity town_24_3 at=143.621,7.12684,-156.314
+  mesh box size=0.538842,0.555389,0.1 color=#ffb86a glow=3.8
+entity town_24_4 at=141.704,7.69046,-156.314
+  mesh box size=0.474353,0.659684,0.1 color=#cfe0ff glow=1.0
+entity house_25 at=161.616,-0.2,-158.992
+  mesh box size=18.4534,6.91749,6 color=#0e131c rough=1
+entity town_25_0 at=158.869,1.55146,-155.892
+  mesh box size=0.724755,0.684503,0.1 color=#ffb86a glow=3.7
+entity town_25_1 at=166.111,4.69261,-155.892
+  mesh box size=0.981995,0.678631,0.1 color=#cfe0ff glow=3.2
+entity town_25_2 at=163.62,4.82928,-155.892
+  mesh box size=0.967612,0.692208,0.1 color=#ffe9cc glow=1.1
+entity town_25_3 at=157.574,3.85654,-155.892
+  mesh box size=0.512163,0.594094,0.1 color=#cfe0ff glow=1.5
+entity town_25_4 at=160.95,4.17505,-155.892
+  mesh box size=0.743262,0.439732,0.1 color=#ffd9a0 glow=1.0
+entity house_26 at=180.128,-0.2,-153.936
+  mesh box size=18.5699,3.70456,6 color=#121824 rough=1
+entity town_26_0 at=176.381,0.896218,-150.836
+  mesh box size=0.438049,0.532306,0.1 color=#ffb86a glow=3.2
+entity town_26_1 at=175.567,2.16043,-150.836
+  mesh box size=0.437874,0.584209,0.1 color=#ffb86a glow=1.5
+entity town_26_2 at=185.987,1.67501,-150.836
+  mesh box size=0.514282,0.686547,0.1 color=#ffd9a0 glow=2.5
+entity house_27 at=196.53,-0.2,-151.581
+  mesh box size=12.2352,7.69872,6 color=#121824 rough=1
+entity town_27_0 at=197.724,2.3041,-148.481
+  mesh box size=0.434533,0.693508,0.1 color=#ffd9a0 glow=3.7
+entity town_27_1 at=200.392,2.99204,-148.481
+  mesh box size=0.524123,0.474421,0.1 color=#ffd9a0 glow=2.5
+entity town_27_2 at=195.166,6.1666,-148.481
+  mesh box size=0.855072,0.615169,0.1 color=#cfe0ff glow=1.3
+entity town_27_3 at=198.838,5.49591,-148.481
+  mesh box size=0.822305,0.528408,0.1 color=#ffb86a glow=3.5
+entity house_28 at=207.429,-0.2,-155.469
+  mesh box size=9.56251,2.60381,6 color=#0a0e15 rough=1
+entity town_28_0 at=210.115,1.02126,-152.369
+  mesh box size=0.739336,0.474102,0.1 color=#cfe0ff glow=2.9
+entity house_29 at=220.991,-0.2,-156.764
+  mesh box size=15.5613,4.79655,6 color=#0a0e15 rough=1
+entity town_29_0 at=224.864,2.7708,-153.664
+  mesh box size=0.471547,0.554003,0.1 color=#ffe9cc glow=1.6
+entity town_29_1 at=223.593,1.89173,-153.664
+  mesh box size=0.726267,0.595232,0.1 color=#ffb86a glow=2.8
+entity town_29_2 at=221.835,1.00085,-153.664
+  mesh box size=0.845859,0.643411,0.1 color=#ffb86a glow=1.1
+entity house_30 at=244.728,-0.2,-150.085
+  mesh box size=13.9127,3.17652,6 color=#121824 rough=1
+entity town_30_0 at=247.93,1.02074,-146.985
+  mesh box size=0.886892,0.57462,0.1 color=#ffb86a glow=1.8
+entity town_30_1 at=238.847,1.2694,-146.985
+  mesh box size=0.759232,0.448792,0.1 color=#ffe9cc glow=2.5
+entity house_31 at=263.318,-0.2,-161.706
+  mesh box size=21.268,9.63753,6 color=#0e131c rough=1
+entity town_31_0 at=271.936,2.0835,-158.606
+  mesh box size=0.839631,0.679697,0.1 color=#ffb86a glow=1.6
+entity town_31_1 at=271.838,3.2646,-158.606
+  mesh box size=0.765767,0.644332,0.1 color=#cfe0ff glow=2.7
+entity town_31_2 at=269.492,4.2312,-158.606
+  mesh box size=0.596756,0.674087,0.1 color=#cfe0ff glow=3.1
+entity town_31_3 at=269.206,4.50127,-158.606
+  mesh box size=0.556083,0.433599,0.1 color=#ffd9a0 glow=3.0
+entity town_31_4 at=271.068,7.82134,-158.606
+  mesh box size=0.702173,0.546668,0.1 color=#cfe0ff glow=3.9
+entity town_31_5 at=258.862,6.50434,-158.606
+  mesh box size=0.459657,0.490707,0.1 color=#ffd9a0 glow=1.0
+entity town_31_6 at=263.476,2.14353,-158.606
+  mesh box size=0.630359,0.453709,0.1 color=#cfe0ff glow=2.0
+entity town_31_7 at=261.369,2.08273,-158.606
+  mesh box size=0.681272,0.600981,0.1 color=#ffb86a glow=1.9
+entity terminal at=-78,-0.2,-112
+  mesh box size=64,8,12 color=#1a212b rough=0.8
+entity terminal_window_0 at=-107,2.6,-105.9
+  mesh box size=3.5,2.2,0.1 color=#ffdfae glow=0.50
+entity terminal_window_1 at=-102.9,2.6,-105.9
+  mesh box size=3.5,2.2,0.1 color=#ffdfae glow=1.55
+entity terminal_window_2 at=-98.8,2.6,-105.9
+  mesh box size=3.5,2.2,0.1 color=#ffdfae glow=1.20
+entity terminal_window_3 at=-94.7,2.6,-105.9
+  mesh box size=3.5,2.2,0.1 color=#ffdfae glow=0.85
+entity terminal_window_4 at=-90.6,2.6,-105.9
+  mesh box size=3.5,2.2,0.1 color=#ffdfae glow=0.50
+entity terminal_window_5 at=-86.5,2.6,-105.9
+  mesh box size=3.5,2.2,0.1 color=#ffdfae glow=1.55
+entity terminal_window_6 at=-82.4,2.6,-105.9
+  mesh box size=3.5,2.2,0.1 color=#ffdfae glow=1.20
+entity terminal_window_7 at=-78.3,2.6,-105.9
+  mesh box size=3.5,2.2,0.1 color=#ffdfae glow=0.85
+entity terminal_window_8 at=-74.2,2.6,-105.9
+  mesh box size=3.5,2.2,0.1 color=#ffdfae glow=0.50
+entity terminal_window_9 at=-70.1,2.6,-105.9
+  mesh box size=3.5,2.2,0.1 color=#ffdfae glow=1.55
+entity terminal_window_10 at=-66,2.6,-105.9
+  mesh box size=3.5,2.2,0.1 color=#ffdfae glow=1.20
+entity terminal_window_11 at=-61.9,2.6,-105.9
+  mesh box size=3.5,2.2,0.1 color=#ffdfae glow=0.85
+entity terminal_window_12 at=-57.8,2.6,-105.9
+  mesh box size=3.5,2.2,0.1 color=#ffdfae glow=0.50
+entity terminal_window_13 at=-53.7,2.6,-105.9
+  mesh box size=3.5,2.2,0.1 color=#ffdfae glow=1.55
+entity terminal_window_14 at=-49.6,2.6,-105.9
+  mesh box size=3.5,2.2,0.1 color=#ffdfae glow=1.20
+entity tower at=-36,-0.2,-118
+  mesh box size=4,17,4 color=#1a212b rough=0.8
+entity tower_top at=-36,16.8,-118
+  mesh box size=7,2.6,7 color=#3f5f80 glow=0.5
+entity tower_roof at=-36,19.4,-118
+  mesh box size=8,0.7,8 color=#141a22 rough=0.8
+entity tower_lamp at=-36,20.1,-118
+  mesh box size=0.6,0.6,0.6 color=#ff2a1a glow=9

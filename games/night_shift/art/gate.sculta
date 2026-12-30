@@ -1,0 +1,31 @@
+# sculta eval --strict --scene --out ../assets/gate.glb gate.sculta   (run in this folder)
+# Inbound cargo gate, 2.2 wide (Y), 0.5 deep (X), 2.6 high with the lamp. Front +X: cargo comes out that way.
+# Clear opening 1.76 wide, 2.04 high, hung with a strip curtain. Metres, Z up, origin on the floor in the middle.
+# lamp: the glowing signal dome alone, material Glow, centre (0, 0, 2.52). Nothing moves.
+def paint(p) = p | smooth(angle=35) | mat("GatePaint",color=(0.16,0.24,0.30),metallic=0.2,roughness=0.45)
+def yellow(p) = p | flat() | mat("SafetyYellow",color=(0.93,0.66,0.06),roughness=0.5)
+def dark(p) = p | flat() | mat("Dark",color=(0.12,0.125,0.14),roughness=0.6)
+def metal(p) = p | smooth(angle=35) | mat("Metal",color=(0.62,0.64,0.66),metallic=0.85,roughness=0.35)
+def white(p) = p | flat() | mat("Label",color=(0.88,0.88,0.84),roughness=0.6)
+def strip(p) = p | flat() | mat("Strip",color=(0.90,0.72,0.35),alpha=0.55,roughness=0.25)
+def glowm(p) = p | smooth(angle=50) | mat("Glow",color=(1.0,0.62,0.12),emissive=(1.0,0.5,0.05),roughness=0.3)
+posts = paint([box(0.2,0.44,2.04,at=(0,0,1.04)) | bevel(vertical,0.03,segs=2) | rot(0,0,90) | move(0,s*0.99,0) for s in [-1,1]])
+header = paint(box(0.484,2.2,0.34,at=(0,0,2.232)) | bevel(outer_rim,0.03,segs=2))
+feet = dark([box(0.5,0.22,0.02,at=(0,s*0.99,0.01)) for s in [-1,1]])
+# Hazard sleeves on both posts to 1.1 m: a yellow jacket with slanting black bars on the X faces.
+jackets = yellow([box(0.47,0.216,1.0,at=(0,s*0.99,0.55)) for s in [-1,1]])
+_bar = extrude2d([(-0.108,0),(0.108,0.14),(0.108,0.26),(-0.108,0.12)],0,0.003) | rot(90,0,90)
+bars = dark([_bar | move(0.2355,s*0.99,0.07+0.235*i) for (s,i) in [(-1,0),(-1,1),(-1,2),(-1,3),(1,0),(1,1),(1,2),(1,3)]] + [_bar | rot(0,0,180) | move(-0.2355,s*0.99,0.07+0.235*i) for (s,i) in [(-1,0),(-1,1),(-1,2),(-1,3),(1,0),(1,1),(1,2),(1,3)]])
+# Curtain: two staggered rows so the strips overlap.
+rail = metal(box(0.09,1.758,0.05,at=(0,0,2.03)))
+curtain_back = strip([box(0.004,0.24,1.98-0.02*(i%2),at=(0,0,-0.99+0.01*(i%2))) | rot(0,-1.5*(i%3),0) | move(-0.02,-0.75+0.375*i,2.02) for i in range(5)])
+curtain_front = strip([box(0.004,0.24,1.97+0.02*(i%2),at=(0,0,-0.985-0.01*(i%2))) | rot(0,-2*((i+1)%3),0) | move(0.02,-0.5625+0.375*i,2.02) for i in range(4)])
+# Sign on the header, both faces: a white panel with an arrow down to the floor.
+panel = white([box(0.004,1.1,0.24,at=(s*0.2445,0,2.232)) for s in [-1,1]])
+_arrow = extrude2d([(-0.03,0.09),(0.03,0.09),(0.03,-0.005),(0.085,-0.005),(0,-0.09),(-0.085,-0.005),(-0.03,-0.005)],0,0.003) | rot(90,0,90)
+arrows = dark([_arrow | move(0.2468,0.36*i,2.232) for i in [-1,0,1]] + [_arrow | rot(0,0,180) | move(-0.2468,0.36*i,2.232) for i in [-1,0,1]])
+# Bright edge trim round the opening on the +X and -X faces.
+trim = metal([box(0.012,0.02,0.98,at=(q*0.226,s*0.9,1.55)) for (q,s) in [(-1,-1),(1,-1),(-1,1),(1,1)]] + [box(0.012,1.76,0.02,at=(q*0.236,0,2.052)) for q in [-1,1]])
+conduit = metal(tube([(-0.1,-1.088,1.0),(-0.1,-1.088,2.1)],r=0.012,segs=8))
+lamp_base = dark(cyl(0.15,0.04,segs=20,at=(0,0,2.42)) | smooth(angle=35))
+lamp = glowm(revolve([(0,2.44),(0.12,2.44),(0.12,2.52),(0.1,2.57),(0.055,2.594),(0,2.6)],segs=20))

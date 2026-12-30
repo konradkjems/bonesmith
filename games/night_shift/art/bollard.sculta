@@ -1,0 +1,9 @@
+# sculta eval --strict --scene --out ../assets/bollard.glb bollard.sculta   (run in this folder)
+# Steel bollard, 0.17 across, 1.00 high, plate 0.30 x 0.30. Metres, Z up, origin on the floor in the middle.
+def metal(p) = p | smooth(angle=35) | mat("Metal",color=(0.62,0.64,0.66),metallic=0.85,roughness=0.35)
+def yellow(p) = p | smooth(angle=35) | mat("SafetyYellow",color=(0.93,0.66,0.06),roughness=0.5)
+def dark(p) = p | smooth(angle=35) | mat("Dark",color=(0.12,0.125,0.14),roughness=0.6)
+plate = dark(box(0.3,0.3,0.015,at=(0,0,0.0075)) | bevel(vertical,0.03))
+bolts = metal([cyl(0.013,0.02,segs=6,at=(a*0.115,b*0.115,0.0245)) for (a,b) in [(-1,-1),(1,-1),(-1,1),(1,1)]])
+post = yellow(revolve([(0,0.0155),(0.095,0.0155),(0.085,0.03),(0.085,0.93),(0.078,0.965),(0.058,0.987),(0.03,0.998),(0,1.0)],segs=24))
+bands = dark([revolve([(0.08,a),(0.0862,a),(0.0862,a+0.15),(0.08,a+0.15),(0.08,a)],segs=24) for a in [0.16,0.44,0.72]])

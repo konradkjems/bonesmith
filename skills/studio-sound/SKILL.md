@@ -44,6 +44,9 @@ which service) and the balance if the service reports one, and wait for a yes. A
 - Never regenerate a take that exists: a second run fills gaps only. Retry a "too many requests" answer with a wait;
   do not blindly repeat any other failed call, because a repeat can charge again.
 - Free routes first when they fit: an existing recording with a clear licence, or a sound computed in code.
+- `earshot` (MIT, on your own machine, no credits) makes new takes from models of public domain recordings. Best use: one recipe a sound, layers of
+  its catalogue pitched down, cut and filtered, in a script that writes the game's files. `games/night_shift/art/sounds.py` is a complete
+  one with 27 sounds. **(tried)** Its loops fade at both ends: cut a second off each and crossfade.
 
 **Not run for this kit:** no generation service was called while writing this skill. The step is described from the source
 project, which used a text-to-sound, a music and a speech service.
@@ -89,12 +92,26 @@ and fine balance between sounds that are nearly right.
 - Tell it to use its own hearing, not spectrograms or taggers, to say so if it receives no audio, and not to guess.
 - Do not tell it what you hope to hear. Name files neutrally, mix in one clip whose answer you know, and ask for the time of
   each fault.
-- Send single sounds, then 60 to 90 seconds of real play with a list of what happens when. OpenAI allows 20 minutes, and
+- **At most 20 seconds a file, one channel, 24 kHz, one file per call.** Through Codex bigger files, or two at once, were left out without
+  an error; it only says so if you ask it to. `ffmpeg -i clip.wav -ac 1 -ar 24000 -f segment -segment_time 20 part%d.wav` **(tried, four rounds)**
+- Send single sounds, then 60 to 90 seconds of real play cut that way, and keep the list of what happens when to yourself: ask it what is
+  happening. What it cannot tell is a finding. OpenAI allows 20 minutes, and
   warns that faint sounds can be missed and times can be wrong. Here they were up to half a second off, and it missed one of six
   clicks. Find the exact spot with a measurement before you cut.
 - Do not use it to tell real from synthetic: in the same test it took sounds made by a program for real recordings.
 - Other listeners cut more: in the source project one silently dropped pieces longer than 8 seconds. If a listener does,
   send 8 seconds, mono, 24 kHz: `ffmpeg -i take1.mp3 -ss 0 -t 8 -ac 1 -ar 24000 piece.wav`
+
+What it found in a whole mix, that no number showed **(tried, `games/night_shift`)**: a tune that tires, a success jingle "from another game",
+a regular tick one begins to count, a bell and a beep in the same instant, a propeller like water. Two or three rounds were worth it; a round is
+record, listen, fix the worst three. When it names a time, look up in your list what sounded just then, also what you no longer notice: the "piercing
+alert" was the reversing beeper, three rounds long blamed on the bell. Its times and its taste are one opinion.
+When it keeps naming something you cannot place, record the game again with one layer silent at a time and compare the bands. That showed a
+background file with scrapes in it, and a truck motor that nobody could have heard. Do this before the first round: is every layer there at all?
+What wore the listener out in the example game, round after round: **(tried)**
+- One event, two sounds: a bell for the full plane and, on top, the click of the radio that says so. One sound for one event.
+- A motor whose pitch and volume follow the speed closely. In a game of starts and stops it wails. A few per cent are enough.
+- A loop that swells: its volume must be even from end to end (print the level of 20 slices), not only join without a click.
 
 No such model? `earshot`, a listening tool that runs on your own machine, can rank takes against a description.
 Then measurement alone, and say so.
