@@ -19,14 +19,18 @@ Always `tools/bones` and `tools/blood`, never a bare `blood`. `tools/bones help 
 Tools read only files inside the checkout: copy outside files in first. **(tried)**
 **Windows**: `tools/bones` is a Node file (`node tools/bones check my_game`), `tools/blood` a shell script (`sh tools/blood ...`, never `node`). `node tools/bones
 test games/my_game` works as it is; `tools/blood test` ends with `exit 53` until the `LINK` line of `references/setup.md` is set. `tools/bones screenshot` hangs:
-use the bare program below. **(tried)** After `cd` into the checkout, name skill files by their whole path.
+use the bare program below. **(tried)** `go` and `playtest` hang as well: there the
+loop is `check`, `test`, then a picture from the bare program. Name skill files by their whole path. A command that waits for input (a bare `cat`, a game reading
+keys) blocks your shell for good: give it `< /dev/null`.
+
+`games/night_shift`, named here and there as an example, lies in the [Bonesmith repository](https://github.com/konradkjems/bonesmith), not in the Bones checkout.
 
 ## The loop
 
 ```sh
 tools/bones new my_game --kind third --empty --idea "a worker gathers five crates"   # --kind is required (tried)
 tools/bones guide blood                  # before the first line of Blood
-tools/bones go my_game                   # after every edit: check, tests, playtest, one picture; says PASS (tried)
+tools/bones go my_game                   # after every edit, not on Windows: check, tests, playtest, one picture; says PASS (tried)
 tools/bones check my_game                # type check alone (tried)
 tools/bones api kit.Hero ui.Area         # look a name up; never read engine/ source
 ```
@@ -129,7 +133,8 @@ entity crates at=-12.5,0,27 yaw=120 scale=1
 
 **See one model in the engine's light**, without building a viewer: `node /whole/path/studio-bones/scripts/view_model.mjs MODEL.glb` from the checkout writes
 `build/view_front.png`, `_left`, `_back`, `_right` in half a minute; `gears=20,0.6,0.9,0,0.4,0.2` adds a close-up (azimuth, camera height, distance, point
-looked at). Not yet run on Windows. `assets info` and `assets check` can take minutes there. **(tried on macOS)**
+looked at). `assets info`, `assets check` and `model look` can take minutes on Windows, and `model look` builds nothing while any game in `games/` has an error.
+**(tried on macOS; on Windows by a run that copied `SDL3.dll` by hand, which the script now does)**
 
 - **A box stands on its base.** `mesh box size=30,1,30` at 0 has its top at y = 1 and hides what stands on y = 0: give it `offset=0,-1,0`. **(tried)**
 - `model look` stops on a recipe `tube` with `from=` and `to=`: use another shape there. **(tried)**

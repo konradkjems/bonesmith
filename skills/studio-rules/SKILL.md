@@ -56,7 +56,8 @@ the plainest reading and write it in the hand-over.
 
 ## Before you hand over
 
-Read the diff as a stranger with the brief in the other hand, sentence by sentence, and point at the line and the test for each. If you can start a
-fresh agent, give it the brief and the folder, not your story, and ask for faults it can *show* with input and output; mend what it shows. Then
+Read the diff as a stranger with the brief in the other hand, sentence by sentence, and point at the line and the test for each. Then a second
+pair of eyes, which is part of the work, not an extra: start a fresh agent with the brief and the folder, not your story. Ask it for faults it can *show* with input and
+output, and for a score from 1 to 10 for rules with tests, balance report and hand-over, with what costs most in each. Mend it, and ask a new one about the new version. Then
 rebuild from nothing, run everything once more, and hand over in one page: what works, seeds and counts, choices you made where the brief was silent, what you
 did not check. No sentence in one document may say more than another one admits.

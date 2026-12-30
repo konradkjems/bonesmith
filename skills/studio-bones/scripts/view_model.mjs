@@ -52,6 +52,8 @@ mkdirSync(`${dir}/assets`, { recursive: true })
 copyFileSync(glb, `${dir}/assets/model.glb`)
 // A box stands on its base, so the floor hangs one thickness lower. yaw=180 undoes the half turn of imported models.
 writeFileSync(`${dir}/assets/world.scene`, `entity air\n  sky look=${look}\nentity floor\n  mesh box size=30,1,30 offset=0,-1,0 color=#77756f\nentity model at=0,0,0 yaw=180\n  model file=model.glb\n`)
+// Windows looks for the library beside the program
+if (process.platform === 'win32') { mkdirSync('build', { recursive: true }); copyFileSync('engine/plat/third_party/sdl3/windows/lib/SDL3.dll', 'build/SDL3.dll') }
 const bin = 'build/model_view' + (process.platform === 'win32' ? '.exe' : '')
 sh(process.platform === 'win32' ? 'sh' : 'tools/blood', [...(process.platform === 'win32' ? ['tools/blood'] : []), 'build', 'model_view.main', '--release', '-o', bin])
 for (const s of shots) {

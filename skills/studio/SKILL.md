@@ -61,8 +61,11 @@ Take pictures by key script at the title, the first ten seconds, the main action
 - **Second time round**: win, back to the title, start again; lose, press restart. Is the player's thing back at its place, on the title too?
 - **The end** tells why, shows the result against something (last, best, possible) and offers again with one key.
 
-Name the worst, mend it, take the same pictures again; three rounds. Then start a fresh agent and give it the brief, the pictures and the folder, not your story:
-"what is weakest for a new player, in the pictures, in the code?" Mend the top three. Test again after the last change, and take the delivered pictures last, from the
+Name the worst, mend it, take the same pictures again; three rounds.
+
+**A second pair of eyes is part of the work, not an extra**; most runs skipped it and handed over faults a stranger saw at once. Start a fresh agent with the brief, the
+pictures and the folder, not your story: "Score clarity, looks, code with tests, and hand-over from 1 to 10. For each: what costs most, and where?" Mend the top five, then ask
+a new one about the new version. Not finished while one of the four is under 9 and there is time. Test again after the last change, and take the delivered pictures last, from the
 delivered build.
 
 ## Hand over
