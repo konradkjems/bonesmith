@@ -52,6 +52,8 @@ Take pictures by key script at the title, the first ten seconds, the main action
 - **Nothing floats, sinks or cuts through**: things carried, stacked and tied especially, also in the end picture. Look at each from close by.
 - **Bare surfaces**: a large plain deck, wall or floor near the camera needs seams, wear and things that belong there.
 - **Text**: nothing cut off, covered or over a busy background; one hierarchy: goal, clock, hint.
+- **Another size**: the same page at 1280x720 and 1920x1080. A panel drawn in pixels does not grow with the text on it.
+- **Second time round**: win, back to the title, start again; lose, press restart. Is the player's thing back at its place, on the title too?
 - **The end** tells why, shows the result against something (last, best, possible) and offers again with one key.
 
 Name the worst, mend it, take the same pictures again; three rounds. Then, if you can start a fresh agent, give it the brief, the pictures and the folder, not your story:

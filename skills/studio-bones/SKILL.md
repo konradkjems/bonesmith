@@ -17,6 +17,9 @@ from `tools/bones help` and are not proven here.
 
 Always `tools/bones` and `tools/blood`, never a bare `blood`. `tools/bones help COMMAND` explains one command.
 Tools read only files inside the checkout: copy outside files in first. **(tried)**
+**Windows**: `tools/bones` is a Node file (`node tools/bones check my_game`), `tools/blood` a shell script (`sh tools/blood ...`, never `node`). `node tools/bones
+test games/my_game` works as it is; `tools/blood test` ends with `exit 53` until the `LINK` line of `references/setup.md` is set. `tools/bones screenshot` hangs:
+use the bare program below. **(tried)** After `cd` into the checkout, name skill files by their whole path.
 
 ## The loop
 
@@ -100,8 +103,8 @@ tools/bones profile my_game --seconds 5 --save                # percentiles, dra
   `sheet --cameras "a;b;c"` takes several.
 - `compare` ignores differences up to 8 of 255 per channel by default; `evidence.py diff` uses 2, and their
   mean differences are computed differently. Use one tool for a before and after pair, and name it.
-- Silhouettes on a flat background for `evidence.py iou`: not tried in Bones. `sculta eval --render` on the
-  source gives a studio picture on a plain background and is the quicker route for sculta props.
+- Silhouettes on a flat background for `evidence.py iou`: not tried in Bones. the picture `sheet.png` of
+  `studio-props` has a plain background.
 - On/off: change one word in `world.scene` (for example `sky look=`), render, `compare`, and put the line back.
 
 Light, in `world.scene` **(tried, pictures judged)**:
@@ -125,6 +128,12 @@ entity crates at=-12.5,0,27 yaw=120 scale=1
   model file=crates.glb
 ```
 
+**See one model in the engine's light**, without building a viewer: `node /whole/path/studio-bones/scripts/view_model.mjs MODEL.glb` from the checkout writes
+`build/view_front.png`, `_left`, `_back`, `_right` in half a minute; `gears=20,0.6,0.9,0,0.4,0.2` adds a close-up (azimuth, camera height, distance, point
+looked at). It works on Windows too. `assets info` and `assets check` can take minutes there. **(tried on macOS)**
+
+- **A box stands on its base.** `mesh box size=30,1,30` at 0 has its top at y = 1 and hides what stands on y = 0: give it `offset=0,-1,0`. **(tried)**
+- `model look` stops on a recipe `tube` with `from=` and `to=`: use another shape there. **(tried)**
 - **Size goes on the entity**: `scale=3`. `size=` on the `model` line does nothing. **(tried)**
 - **Imported models stand turned half a turn**: a model whose front is +X faces -X at `yaw=0`. Turn it and look.
   **(tried)**
