@@ -134,7 +134,7 @@ entity crates at=-12.5,0,27 yaw=120 scale=1
 **See one model in the engine's light**, without building a viewer: `node /whole/path/studio-bones/scripts/view_model.mjs MODEL.glb` from the checkout writes
 `build/view_front.png`, `_left`, `_back`, `_right` in half a minute; `gears=20,0.6,0.9,0,0.4,0.2` adds a close-up (azimuth, camera height, distance, point
 looked at). `assets info`, `assets check` and `model look` can take minutes on Windows, and `model look` builds nothing while any game in `games/` has an error.
-**(tried on macOS; on Windows by a run that copied `SDL3.dll` by hand, which the script now does)**
+**(tried on macOS and Windows)**
 
 - **A box stands on its base.** `mesh box size=30,1,30` at 0 has its top at y = 1 and hides what stands on y = 0: give it `offset=0,-1,0`. **(tried)**
 - `model look` stops on a recipe `tube` with `from=` and `to=`: use another shape there. **(tried)**
