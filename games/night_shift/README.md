@@ -21,7 +21,7 @@ A stand-alone program: `tools/blood build night_shift.main --release -o build/ni
 
 ```sh
 node tools/bones check night_shift
-tools/blood test night_shift '--timeout=night_shift.balance: every driver over many nights=500'   # 17 tests, two to four minutes
+tools/blood test night_shift '--timeout=night_shift.balance: every driver over many nights=500'   # 18 tests, two to four minutes
 tools/blood build night_shift.main --release -o build/night_shift.exe
 cp engine/plat/third_party/sdl3/windows/lib/SDL3.dll build/
 build/night_shift.exe                                      # from the checkout; opens a window unless BONES_HEADLESS=1
@@ -34,6 +34,21 @@ and `fonts`. It needs a graphics driver with Vulkan and Microsoft's Visual C++ r
 `BONES_HEADLESS=1` before a command keeps windows and sound away. Played to the end by a tool, without a window:
 `BONES_HEADLESS=1 BOT=good BONES_FRAMES=60000 BONES_DRAW=0 BONES_SIZE=320x180 build/night_shift`; its lines say `cue TIME what`,
 and the last one `won pay ... missed 0`, with a pay between about 5000 and 6500. `BOT=idle` is sent home instead.
+
+**With real keys instead of the driver in code.** A small program works out which keys win the night, and the game plays them through its keyboard input.
+Run this as one block, for `BONES_HEADLESS=1` must hold for the game as well: with a window the steps and the seed differ, and the keys no longer fit.
+
+```sh
+export BONES_HEADLESS=1 KIT_MENU=title                              # from the title, as a player; without KIT_MENU a tool lands in the first hour
+tools/blood run night_shift.write_keys.main 2> build/night.keys      # "# won: pay 5334, missed 2, last picture 55870"
+rm -rf build/fresh_save && mkdir build/fresh_save                    # empty: with a saved night Enter means "Continue"
+BONES_SAVE=build/fresh_save BONES_SCRIPT=build/night.keys BONES_FRAMES=56900 BONES_SIZE=640x360 BONES_SHOT=build/end.png build/night_shift
+```
+
+About six minutes on an M3 Pro, more than an agent's shell may wait: run it in the background. It prints nothing about the night. The end is in
+`build/end.png`: "The sun is up" and the same pay as in the first line of the keys. `BONES_FRAMES` is the last picture plus a
+thousand, for the dawn. Do not set `BONES_DRAW=0`: Enter is read where the notes are drawn. `LOST=1` before the second command writes a night in which
+nobody drives, which ends "Sent home". After a change to the rules write the keys anew.
 
 ## Play
 
@@ -74,5 +89,5 @@ The morning: `HOUR=5 SKIP=165 BOT=good` at 3100 frames. At 2900 the sky is still
 ## Files
 
 `rules.blood` the whole game without a picture · `bot.blood` drivers for tests · `night_shift.blood` pages, save, camera, light ·
-`look.blood` models · `panels.blood` what one reads · `sounds.blood` what one hears · `board.blood` the leaderboard · `art/` sources of every model
+`look.blood` models · `panels.blood` what one reads · `sounds.blood` what one hears · `board.blood` the leaderboard · `write_keys.blood` keys that win a night, for `BONES_SCRIPT` · `art/` sources of every model
 (first line = its build command; contract in `CONTRACT.md`) · [CREDITS.md](CREDITS.md)

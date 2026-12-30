@@ -1,0 +1,67 @@
+/// Writes down which keys win a night, as a file for BONES_SCRIPT: the keys-only driver plays the rules alone, and every press is noted
+/// with its picture. Holds for runs without a window only: there a picture is one step of the rules, and the seed is always 1.
+namespace night_shift.write_keys
+
+const ENTER: u32 = 40
+const SPACE: u32 = 44
+const H: u32 = 11
+const W: u32 = 26
+const A: u32 = 4
+const S: u32 = 22
+const D: u32 = 7
+/// Pictures between two pages, time enough for the level to load.
+const PAUSE: u64 = 120
+
+/// `lost`: nobody drives, and the night ends at the third plane.
+pub fn keys(lost: bool) -> (str, night_shift.Shift) {
+    let s = night_shift.Shift.load(night_shift.Saved { hour: 0, seed: 1 })
+    let b = night_shift.Bot.of(if lost { "idle" } else { "keys" })
+    let out: str = ""
+    let down: Vec<u32> = []
+    let at = PAUSE
+    // The title.
+    out.push("$at 1 $ENTER\n${at + 1} 2 $ENTER\n")
+    while s.phase != .Won && s.phase != .Lost {
+        at += PAUSE
+        out.push("$at 1 $ENTER\n${at + 1} 2 $ENTER\n")
+        s.go()
+        while s.phase == .Work {
+            at += 1
+            let i = b.drive(s)
+            let want: Vec<u32> = []
+            if i.drive > 0.0 { want.push(W) } else if i.drive < 0.0 { want.push(S) }
+            if i.steer > 0.0 { want.push(D) } else if i.steer < 0.0 { want.push(A) }
+            // A key held is one press.
+            i.lift = i.lift && !down.contains(SPACE)
+            i.horn = i.horn && !down.contains(H)
+            if i.lift { want.push(SPACE) }
+            if i.horn { want.push(H) }
+            for k in down { if !want.contains(k) { out.push("$at 2 $k\n") } }
+            for k in want { if !down.contains(k) { out.push("$at 1 $k\n") } }
+            down = want
+            // To the last digit as `Actions.stick` does with two keys at once: a night is long enough for a rounding to grow.
+            let v = math.Vec2.new(i.steer, i.drive)
+            if v.length() > 1.0 { v = v.scale(1.0 / v.length()) }
+            i.drive = v.y
+            i.steer = v.x
+            s.step(i)
+        }
+        for k in down { out.push("${at + 1} 2 $k\n") }
+        down = []
+    }
+    ("# ${if s.phase == .Won { "won" } else { "sent home" }}: pay ${s.pay}, missed ${s.missed}, last picture $at\n$out", s)
+}
+/// `tools/blood run night_shift.write_keys.main 2> build/night.keys` in the root of Bones; with `LOST=1` before it, a night that is lost.
+pub fn main() -> u8 {
+    provide { plat.Plat } {
+        let (text, _) = keys(app.env("LOST").is_some())
+        app.log(text)
+    }
+    0
+}
+
+test "the written keys win a night, and none lose it" {
+    let (text, s) = keys(false)
+    assert s.phase == .Won && app.script_problem(text) == ""
+    assert keys(true).1.phase == .Lost
+}

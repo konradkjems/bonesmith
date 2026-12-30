@@ -124,11 +124,15 @@ Not found in Bones: a headless run of many seeds with a table. Write the many-se
 
 ### Running the bare program without a window **(tried)**
 
+Set `BONES_HEADLESS=1` in the same shell call as the run. An agent's shell often forgets an `export` between two calls, and then a window with sound opens
+on the owner's screen (happened). Only without a window is a picture one step of the rules and the seed always 1, so only there do written keys fit.
+A driver in code can write its keys down for `BONES_SCRIPT`, so that the real input path is played to the end: `games/night_shift/write_keys.blood`.
+
 | Variable | Does |
 |---|---|
 | `BONES_FRAMES=900` | ends after so many frames; the time in the game is frames / 60, however slow the machine |
 | `BONES_SIZE=1920x1080` `BONES_SHOT=build/x.png` | the last frame as a picture |
-| `BONES_DRAW=0` | rules and sound only: 90 s of play in 2 s |
+| `BONES_DRAW=0` | rules and sound only: 90 s of play in 2 s. Buttons and pages are not there: Enter does nothing in what a game asks while it draws |
 | `BONES_SOUND=build/x.f32` | what the game's mixer puts out, 48 kHz stereo: `ffmpeg -f f32le -ar 48000 -ac 2 -i x.f32 x.wav` |
 | `BONES_SCRIPT=keys.txt` | lines `frame kind code x y`; kind 1 key down, 2 key up; codes 26 W, 4 A, 22 S, 7 D, 44 Space, 40 Enter, 41 Escape, 79 Right, 80 Left, 81 Down, 82 Up (SDL scancodes) |
 | `KIT_MENU=title` | starts at the title as for a player; without it a tool lands in the round |
