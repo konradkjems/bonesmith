@@ -57,10 +57,10 @@ Night Shift, above, is a much larger game, made over many sittings. What it cost
 
 ## Get started
 
-1. Install the skills, from your game's folder. On Mac, Linux and in Git Bash:
+1. Install the skills, from your game's folder:
 
    ```sh
-   curl -fsSL https://raw.githubusercontent.com/konradkjems/bonesmith/main/install.sh | sh
+   npx bonesmith
    ```
 
    Or with Homebrew:
@@ -70,10 +70,15 @@ Night Shift, above, is a much larger game, made over many sittings. What it cost
    bonesmith
    ```
 
-   Both copy `skills/` to `.claude/skills`. For every project, add `-s -- ~/.claude/skills` after `sh`, or run `bonesmith --global`.
-   With Node, for many agents:
-   `npx skills add konradkjems/bonesmith`. As a Claude Code plugin: `/plugin marketplace add konradkjems/bonesmith`, then
-   `/plugin install bonesmith@bonesmith`.
+   Or without Node, on Mac, Linux and in Git Bash:
+
+   ```sh
+   curl -fsSL https://raw.githubusercontent.com/konradkjems/bonesmith/main/install.sh | sh
+   ```
+
+   All three copy `skills/` to `.claude/skills`. For every project: `npx bonesmith --global`. For another agent: `npx bonesmith --dir FOLDER`,
+   or `npx skills add konradkjems/bonesmith`, which knows many agents. As a Claude Code plugin:
+   `/plugin marketplace add konradkjems/bonesmith`, then `/plugin install bonesmith@bonesmith`.
 
    Coming from 0.1? Delete the old skill `studio-sculta-props`; `studio-props` replaces it.
 
