@@ -1,0 +1,413 @@
+diff --git a/Cargo.lock b/Cargo.lock
+index 3e218bb..946fe9f 100644
+--- a/Cargo.lock
++++ b/Cargo.lock
+@@ -1171,6 +1171,7 @@ dependencies = [
+ name = "wgpu-native"
+ version = "0.0.0"
+ dependencies = [
++ "ash",
+  "bindgen",
+  "bitflags",
+  "log",
+diff --git a/Cargo.toml b/Cargo.toml
+index dde9a8c..3c0b9cd 100644
+--- a/Cargo.toml
++++ b/Cargo.toml
+@@ -109,6 +109,7 @@ workspace = true
+ hal = { workspace = true, features = ["renderdoc"] }
+ 
+ [target.'cfg(windows)'.dependencies]
++ash = { version = "0.38", default-features = false, features = ["std"] }
+ hal = { workspace = true, features = ["dx12", "renderdoc"] }
+ 
+ [dependencies.wgt]
+diff --git a/ffi/wgpu_vulkan.h b/ffi/wgpu_vulkan.h
+new file mode 100644
+index 0000000..9489b04
+--- /dev/null
++++ b/ffi/wgpu_vulkan.h
+@@ -0,0 +1,59 @@
++/* The Vulkan objects behind wgpu-native, for libraries that record Vulkan commands themselves. Windows only.
++ * No Vulkan header is needed for this one: dispatchable handles are void *, a VkImage is a uint64_t.
++ *
++ * How to record foreign commands into a frame:
++ *   1. An encoder with wgpuCommandEncoderVulkanTransition for every texture they touch. Finish it.
++ *   2. A second, FRESH encoder: wgpuCommandEncoderOpenVulkan, record, finish. Nothing of wgpu may go into it,
++ *      before or after: wgpu ends the program when the encoder was used already.
++ *   3. Both in one wgpuQueueSubmit, in this order, with whatever wgpu recorded before in front of them. The first
++ *      also keeps the textures alive until the card is done.
++ * The foreign commands may move an image to other layouts, but leave it in that of its state.
++ * wgpu does not see what they write: a texture that wgpu never wrote counts as empty and is cleared when wgpu
++ * first reads it. Write or clear it once with wgpu before.
++ * The device also has 16 bit floats and integers in shaders when the card has them, which FSR takes for granted.
++ * The queue belongs to wgpu. Submitting to it, or presenting, needs a lock against every wgpuQueueSubmit. */
++#ifndef WGPU_VULKAN_H_
++#define WGPU_VULKAN_H_
++#include "webgpu.h"
++#ifdef __cplusplus
++extern "C" {
++#endif
++
++typedef enum WGPUVulkanExtra {
++    WGPUVulkanExtra_BinaryImport = 1,        /* VK_NVX_binary_import */
++    WGPUVulkanExtra_ImageViewHandle = 2,     /* VK_NVX_image_view_handle */
++    WGPUVulkanExtra_PushDescriptor = 4,      /* VK_KHR_push_descriptor */
++    WGPUVulkanExtra_BufferDeviceAddress = 8, /* VK_KHR_buffer_device_address, with its feature */
++    WGPUVulkanExtra_ComputeDerivatives = 16, /* VK_KHR_compute_shader_derivatives, linear: for FSR */
++    WGPUVulkanExtra_Dlss = 15
++} WGPUVulkanExtra;
++
++typedef struct WGPUVulkanDevice {
++    void *instance, *physicalDevice, *device, *queue;
++    uint32_t queueFamily, queueIndex;
++    void const *getInstanceProcAddr, *getDeviceProcAddr; /* PFN_vkGetInstanceProcAddr, PFN_vkGetDeviceProcAddr */
++    uint32_t extras; /* WGPUVulkanExtra: what the driver had and the device was made with */
++} WGPUVulkanDevice;
++
++typedef enum WGPUVulkanState {
++    WGPUVulkanState_Sampled = 1, /* SHADER_READ_ONLY_OPTIMAL; depth: DEPTH_STENCIL_READ_ONLY_OPTIMAL. Needs TextureBinding */
++    WGPUVulkanState_Storage = 2, /* GENERAL. Needs StorageBinding */
++    WGPUVulkanState_CopySrc = 3, /* TRANSFER_SRC_OPTIMAL. Needs CopySrc */
++    WGPUVulkanState_CopyDst = 4  /* TRANSFER_DST_OPTIMAL. Needs CopyDst */
++} WGPUVulkanState;
++
++typedef struct WGPUVulkanTransition { WGPUTexture texture; uint32_t state; } WGPUVulkanTransition;
++
++/* False when the device is not one of Vulkan. The handles are borrowed: destroy none of them. */
++WGPUBool wgpuDeviceGetVulkan(WGPUDevice device, WGPUVulkanDevice *out);
++/* The VkImage, or 0. Good as long as the texture. */
++uint64_t wgpuTextureGetVulkanImage(WGPUTexture texture);
++/* False, with nothing recorded, when a texture lacks the usage or is of another instance. */
++WGPUBool wgpuCommandEncoderVulkanTransition(WGPUCommandEncoder encoder, size_t count, WGPUVulkanTransition const *list);
++/* The VkCommandBuffer, or NULL. Open until wgpuCommandEncoderFinish, which ends it: do not end it yourself. */
++void *wgpuCommandEncoderOpenVulkan(WGPUCommandEncoder encoder);
++
++#ifdef __cplusplus
++}
++#endif
++#endif
+diff --git a/src/lib.rs b/src/lib.rs
+index ba92673..d52408d 100644
+--- a/src/lib.rs
++++ b/src/lib.rs
+@@ -34,6 +34,8 @@ pub mod conv;
+ pub mod logging;
+ pub mod unimplemented;
+ pub mod utils;
++#[cfg(all(windows, feature = "vulkan"))]
++pub mod vulkan_bridge;
+ 
+ pub mod native {
+     #![allow(non_upper_case_globals)]
+@@ -665,8 +667,12 @@ pub unsafe extern "C" fn wgpuCreateInstance(
+         None => wgt::InstanceDescriptor::new_without_display_handle(),
+     };
+ 
++    #[cfg(all(windows, feature = "vulkan"))]
++    let context = vulkan_bridge::create_context(instance_desc);
++    #[cfg(not(all(windows, feature = "vulkan")))]
++    let context = Context::new("wgpu", instance_desc, None);
+     Arc::into_raw(Arc::new(WGPUInstanceImpl {
+-        context: Arc::new(Context::new("wgpu", instance_desc, None)),
++        context: Arc::new(context),
+     }))
+ }
+ 
+@@ -857,6 +863,9 @@ pub unsafe extern "C" fn wgpuAdapterRequestDevice(
+         ),
+     };
+ 
++    #[cfg(all(windows, feature = "vulkan"))]
++    let result = vulkan_bridge::request_device(context, adapter_id, &desc);
++    #[cfg(not(all(windows, feature = "vulkan")))]
+     let result = context.adapter_request_device(adapter_id, &desc, None, None);
+     match result {
+         Ok((device_id, queue_id)) => {
+diff --git a/src/vulkan_bridge.rs b/src/vulkan_bridge.rs
+new file mode 100644
+index 0000000..d6320af
+--- /dev/null
++++ b/src/vulkan_bridge.rs
+@@ -0,0 +1,281 @@
++//! A door to the Vulkan objects behind wgpu, for libraries that record Vulkan commands of their own
++//! (upscalers such as FSR and DLSS). Windows and Vulkan only; the C side is `ffi/wgpu_vulkan.h`.
++//!
++//! wgpu keeps the state (and with it the layout) of every image itself and never sees foreign commands.
++//! So foreign commands go into an encoder of their own, which holds nothing else, and before it goes one
++//! that brings the images into a named state. Whoever records them leaves the images in that same layout.
++
++use crate::{
++    make_slice, native, Context, WGPUCommandEncoderImpl, WGPUDeviceImpl, WGPUTextureImpl,
++};
++use ash::{ext, khr, nvx, vk};
++use hal::api::Vulkan;
++use std::{ffi::c_void, ffi::CStr, sync::Arc};
++use wgc::{id, instance::RequestDeviceError};
++
++/// ash has only the older twin of NVIDIA. Its structure is the same one, by number and by content.
++const COMPUTE_DERIVATIVES: &CStr = c"VK_KHR_compute_shader_derivatives";
++
++/// `WGPU_VULKAN_BRIDGE=0` leaves instance and device as wgpu makes them, to compare.
++fn wanted() -> bool {
++    std::env::var_os("WGPU_VULKAN_BRIDGE").map_or(true, |v| v != "0")
++}
++
++fn add(list: &mut Vec<&'static CStr>, name: &'static CStr) {
++    if !list.contains(&name) {
++        list.push(name);
++    }
++}
++
++pub fn create_context(desc: wgt::InstanceDescriptor) -> Context {
++    if desc.backends == wgt::Backends::VULKAN && desc.display.is_none() && wanted() {
++        let made = unsafe {
++            hal::vulkan::Instance::init_with_callback(
++                &hal::InstanceDescriptor {
++                    name: "wgpu",
++                    flags: desc.flags,
++                    memory_budget_thresholds: desc.memory_budget_thresholds,
++                    backend_options: desc.backend_options.clone(),
++                    telemetry: None,
++                    display: None,
++                },
++                Some(Box::new(|args| {
++                    let Ok(has) = args.entry.enumerate_instance_extension_properties(None) else {
++                        return;
++                    };
++                    for name in [
++                        khr::get_physical_device_properties2::NAME,
++                        khr::external_memory_capabilities::NAME,
++                        khr::external_semaphore_capabilities::NAME,
++                    ] {
++                        if has.iter().any(|e| e.extension_name_as_c_str() == Ok(name)) {
++                            add(args.extensions, name);
++                        }
++                    }
++                })),
++            )
++        };
++        if let Ok(instance) = made {
++            let mut context = unsafe { Context::from_hal_instance::<Vulkan>("wgpu", instance) };
++            // wgpu-core would otherwise put its defaults here, whatever the caller asked for.
++            context.instance.flags = desc.flags;
++            return context;
++        }
++    }
++    Context::new("wgpu", desc, None)
++}
++
++pub fn request_device(
++    context: &Context,
++    adapter: id::AdapterId,
++    desc: &wgt::DeviceDescriptor<wgc::Label>,
++) -> Result<(id::DeviceId, id::QueueId), RequestDeviceError> {
++    if let Some(open) = open_with_extras(context, adapter, desc) {
++        return unsafe { context.create_device_from_hal(adapter, open.into(), desc, None, None) };
++    }
++    context.adapter_request_device(adapter, desc, None, None)
++}
++
++/// `None` where this is no Vulkan adapter, where the driver refuses, and where wgpu itself would refuse
++/// the request: it then does so, with its own words.
++fn open_with_extras(
++    context: &Context,
++    adapter: id::AdapterId,
++    desc: &wgt::DeviceDescriptor<wgc::Label>,
++) -> Option<hal::OpenDevice<Vulkan>> {
++    let has = context.adapter_features(adapter);
++    if !wanted()
++        || !has.contains(desc.required_features)
++        || (desc
++            .required_features
++            .intersects(wgt::Features::all_experimental_mask())
++            && !desc.experimental_features.is_enabled())
++        || !desc
++            .required_limits
++            .check_limits(&context.adapter_limits(adapter))
++    {
++        return None;
++    }
++    let raw = unsafe { context.adapter_as_hal::<Vulkan>(adapter) }?;
++    // FSR takes its shaders with 16 bit numbers and derivatives wherever the card has them and does not ask
++    // whether the device was made with them. wgpu-core still knows only what the caller asked for.
++    let features =
++        desc.required_features | (has & (wgt::Features::SHADER_F16 | wgt::Features::SHADER_I16));
++    let shared = raw.shared_instance();
++    let mut derivatives = vk::PhysicalDeviceComputeShaderDerivativesFeaturesNV::default();
++    if raw.physical_device_capabilities().supports_extension(COMPUTE_DERIVATIVES) {
++        let mut all = vk::PhysicalDeviceFeatures2::default().push_next(&mut derivatives);
++        unsafe {
++            shared
++                .raw_instance()
++                .get_physical_device_features2(raw.raw_physical_device(), &mut all)
++        };
++    }
++    let derives = derivatives.compute_derivative_group_linear == vk::TRUE;
++    derivatives.p_next = std::ptr::null_mut();
++    let derivatives = &mut derivatives;
++    let mut address =
++        vk::PhysicalDeviceBufferDeviceAddressFeatures::default().buffer_device_address(true);
++    let address = &mut address;
++    let caps = raw.physical_device_capabilities();
++    unsafe {
++        raw.open_with_callback(
++            features,
++            &desc.required_limits,
++            &desc.memory_hints,
++            Some(Box::new(move |args| {
++                for name in [
++                    nvx::binary_import::NAME,
++                    nvx::image_view_handle::NAME,
++                    khr::push_descriptor::NAME,
++                ] {
++                    if caps.supports_extension(name) {
++                        add(args.extensions, name);
++                    }
++                }
++                if derives && !args.extensions.contains(&COMPUTE_DERIVATIVES) {
++                    args.extensions.push(COMPUTE_DERIVATIVES);
++                    *args.create_info = args.create_info.push_next(derivatives);
++                }
++                // Of the two extensions for addresses of buffers a device may have one (VUID 03328), and
++                // wgpu takes the one of KHR for ray queries.
++                let name = khr::buffer_device_address::NAME;
++                if !args.extensions.contains(&name)
++                    && !args.extensions.contains(&ext::buffer_device_address::NAME)
++                    && caps.supports_extension(name)
++                {
++                    args.extensions.push(name);
++                    *args.create_info = args.create_info.push_next(address);
++                }
++            })),
++        )
++    }
++    .ok()
++}
++
++#[repr(C)]
++pub struct WGPUVulkanDevice {
++    pub instance: *mut c_void,
++    pub physical_device: *mut c_void,
++    pub device: *mut c_void,
++    pub queue: *mut c_void,
++    pub queue_family: u32,
++    pub queue_index: u32,
++    pub get_instance_proc_addr: *const c_void,
++    pub get_device_proc_addr: *const c_void,
++    pub extras: u32,
++}
++
++#[no_mangle]
++pub unsafe extern "C" fn wgpuDeviceGetVulkan(
++    device: native::WGPUDevice,
++    out: Option<&mut WGPUVulkanDevice>,
++) -> native::WGPUBool {
++    use vk::Handle;
++    let device: &WGPUDeviceImpl = device.as_ref().expect("invalid device");
++    let out = out.expect("invalid return pointer \"out\"");
++    let Some(d) = device.context.device_as_hal::<Vulkan>(device.id) else {
++        return 0;
++    };
++    let shared = d.shared_instance();
++    let on = d.enabled_device_extensions();
++    let mut extras = 0;
++    for (bit, name) in [
++        nvx::binary_import::NAME,
++        nvx::image_view_handle::NAME,
++        khr::push_descriptor::NAME,
++        khr::buffer_device_address::NAME,
++        COMPUTE_DERIVATIVES,
++    ]
++    .into_iter()
++    .enumerate()
++    {
++        extras |= (on.contains(&name) as u32) << bit;
++    }
++    *out = WGPUVulkanDevice {
++        instance: shared.raw_instance().handle().as_raw() as *mut c_void,
++        physical_device: d.raw_physical_device().as_raw() as *mut c_void,
++        device: d.raw_device().handle().as_raw() as *mut c_void,
++        queue: d.raw_queue().as_raw() as *mut c_void,
++        queue_family: d.queue_family_index(),
++        // wgpu-hal opens one queue, the first.
++        queue_index: 0,
++        get_instance_proc_addr: shared.entry().static_fn().get_instance_proc_addr as *const c_void,
++        get_device_proc_addr: shared.raw_instance().fp_v1_0().get_device_proc_addr as *const c_void,
++        extras,
++    };
++    1
++}
++
++/// The `VkImage`, or 0.
++#[no_mangle]
++pub unsafe extern "C" fn wgpuTextureGetVulkanImage(texture: native::WGPUTexture) -> u64 {
++    use vk::Handle;
++    let texture: &WGPUTextureImpl = texture.as_ref().expect("invalid texture");
++    texture
++        .context
++        .texture_as_hal::<Vulkan>(texture.id)
++        .map_or(0, |t| t.raw_handle().as_raw())
++}
++
++#[repr(C)]
++pub struct WGPUVulkanTransition {
++    pub texture: native::WGPUTexture,
++    pub state: u32,
++}
++
++/// Brings textures into a state, by wgpu's own bookkeeping. 0 when it cannot be; nothing is recorded then.
++#[no_mangle]
++pub unsafe extern "C" fn wgpuCommandEncoderVulkanTransition(
++    encoder: native::WGPUCommandEncoder,
++    count: usize,
++    list: *const WGPUVulkanTransition,
++) -> native::WGPUBool {
++    let encoder: &WGPUCommandEncoderImpl = encoder.as_ref().expect("invalid command encoder");
++    let mut all = Vec::with_capacity(count);
++    for t in make_slice(list, count) {
++        let texture: &WGPUTextureImpl = t.texture.as_ref().expect("invalid texture");
++        // The usage that an image needs to be in the state at all.
++        let (state, usage) = match t.state {
++            1 => (
++                wgt::TextureUses::RESOURCE,
++                native::WGPUTextureUsage_TextureBinding,
++            ),
++            2 => (
++                wgt::TextureUses::STORAGE_READ_WRITE,
++                native::WGPUTextureUsage_StorageBinding,
++            ),
++            3 => (wgt::TextureUses::COPY_SRC, native::WGPUTextureUsage_CopySrc),
++            4 => (wgt::TextureUses::COPY_DST, native::WGPUTextureUsage_CopyDst),
++            _ => return 0,
++        };
++        if texture.data.usage & usage == 0 || !Arc::ptr_eq(&texture.context, &encoder.context) {
++            return 0;
++        }
++        all.push(wgt::TextureTransition {
++            texture: texture.id,
++            selector: None,
++            state,
++        });
++    }
++    encoder
++        .context
++        .command_encoder_transition_resources(encoder.id, std::iter::empty(), all.into_iter())
++        .is_ok() as native::WGPUBool
++}
++
++/// The `VkCommandBuffer` of a fresh encoder, open until `wgpuCommandEncoderFinish`.
++#[no_mangle]
++pub unsafe extern "C" fn wgpuCommandEncoderOpenVulkan(
++    encoder: native::WGPUCommandEncoder,
++) -> *mut c_void {
++    use vk::Handle;
++    let encoder: &WGPUCommandEncoderImpl = encoder.as_ref().expect("invalid command encoder");
++    encoder
++        .context
++        .command_encoder_as_hal_mut::<Vulkan, _, _>(encoder.id, |e| {
++            e.map_or(std::ptr::null_mut(), |e| {
++                e.raw_handle().as_raw() as *mut c_void
++            })
++        })
++}
