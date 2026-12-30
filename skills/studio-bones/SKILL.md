@@ -56,6 +56,8 @@ export BONES_STORE=my_name BONES_HEADLESS=1
   needs the playtest too. Use the bare program and the variables below, with `BONES_SHOT` for a picture and `BONES_SCRIPT` for keys.
 - `tools/bones test` stops a test after 30 s. For a longer one use `tools/blood test` with `--timeout`.
 - No rays: `fetch-native.sh` brings a library without them, and `tools/build-wgpu-rays.sh` knows only macOS and Linux.
+- A version for `pack.sh` needs four numbers, `VERSION=0.1.0.0`: with three the program may refuse to start (error 14001). Start the packed program, not
+  only the built one, and look for the builder's paths in it as under macOS. Players need Microsoft's Visual C++ runtime; say so on the download page. **(tried)**
 - For players: `sh tools/pack.sh my_game "My Game" windows` makes `build/release/my_game/My-Game-windows-x64.zip`, with program, `SDL3.dll`, assets and a README.
 
 ### A package for players on macOS **(tried)**
