@@ -36,7 +36,7 @@ triangulation, which got stuck; bake at 1024 while you work and at 2048 at the e
 5. **Compute, do not guess**: size, centre and ground; triangles; closed edges for each part; pieces that touch nothing; every moving part turned through
    its travel without running into something; its origin on its axis; no two faces in one plane.
    A fault you decide to keep goes into your hand-over with the reason.
-6. **Look like a buyer, four rounds at least.** Six views from outside and four close-ups, at the size you will be judged at: from behind, from above, into every
+6. **Look like a buyer, four rounds at least.** Six views from outside and four close-ups, as large as the player ever sees it: from behind, from above, into every
    opening, onto the main mechanism. In each round write down the two worst things *for every picture*, mend them, take the same pictures again. Ask each time:
    - Can a stranger follow the mechanism with a finger, from the hand to the load, without a hidden step? If a plate hides it, cut a window or move it out.
    - Where does each loose end go: rope, cable, chain, hose, rod, cover? An end in the air, a stub, or a fitting that lies on something is a fault.
