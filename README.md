@@ -52,22 +52,17 @@ Night Shift, above, is a much larger game, made over many sittings. What it cost
 
 ## Get started
 
-1. Install the skills, from your game's folder:
-
-   ```sh
-   npx bonesmith
-   ```
-
-   or with Homebrew: `brew install konradkjems/tap/bonesmith`, then `bonesmith` in the folder of the game. Or without Node, on Mac, Linux
-   and in Git Bash:
+1. Install the skills, from your game's folder. On Mac, Linux and in Git Bash:
 
    ```sh
    curl -fsSL https://raw.githubusercontent.com/konradkjems/bonesmith/main/install.sh | sh
    ```
 
-   All three copy `skills/` to `.claude/skills`. For every project: `npx bonesmith --global`. For another agent: `npx bonesmith --dir FOLDER`,
-   or `npx skills add konradkjems/bonesmith`, which knows many agents. As a Claude Code plugin:
-   `/plugin marketplace add konradkjems/bonesmith`, then `/plugin install bonesmith@bonesmith`.
+   It copies `skills/` to `.claude/skills`. For every project, add `-s -- ~/.claude/skills` after `sh`. With Node, for many agents:
+   `npx skills add konradkjems/bonesmith`. As a Claude Code plugin: `/plugin marketplace add konradkjems/bonesmith`, then
+   `/plugin install bonesmith@bonesmith`.
+
+   Coming from 0.1? Delete the old skill `studio-sculta-props`; `studio-props` replaces it.
 
 2. Get [Bones v0.9.0](https://github.com/spacemandev-git/bones-games-engine) and set it up as its README says; on Windows as
    "On Windows" in [`studio-bones`](skills/studio-bones/SKILL.md) says (about 9 GB of tools and caches).
