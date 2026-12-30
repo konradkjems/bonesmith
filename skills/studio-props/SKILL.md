@@ -42,7 +42,10 @@ triangulation, which got stuck; bake at 1024 while you work and at 2048 at the e
    - Where does each loose end go: rope, cable, chain, hose, rod, cover? An end in the air, a stub, or a fitting that lies on something is a fault.
    - What holds each thing on: bracket, bolt, weld, pin? A guard, a plate or a box without a holder floats, even when it touches.
    - Does a pattern change its size, direction or colour abruptly (rope layers, tread, chequer plate)?
-   - Would you see a repeat, an even sprinkle or a sticker-like patch in the wear?
+   - Would you see a repeat, an even sprinkle or a sticker-like patch in the wear? Blotches of mud and evenly spread chips cost points in almost every model.
+   - Is what the hand takes found at once from two metres: another colour than what lies behind it, and clear of frame and posts?
+   - Is the back of every box and panel as finished as its front: seams, screws, a cable that goes in?
+   - What feeds it? Fuel hose, ignition lead, cable, oil: follow each line from end to end. A gap where one belongs is seen.
 7. **A second pair of eyes is part of the work, not an extra.** Start a fresh agent with the pictures and the brief, nothing else: "A strict art lead will score this from
    1 to 10. Name the five things that cost most, with the picture." Mend them, and ask a new one once more. With time left, go round again: the last quarter
    of the time gives more than the first detail did.
@@ -66,6 +69,7 @@ triangulation, which got stuck; bake at 1024 while you work and at 2048 at the e
   welds and runs down from there. Mud only for what stands outside.
 - **Two paint colours, one dark and one bright**, and neutral metal, rubber and plastic. Vary shades a little between pieces.
 - **Lettering in one or two places**, small enough not to be the first thing one sees: a model name, a data plate, a warning. Invented names, no real brands.
+- **Relief is modelled where the outline shows it**: tyre tread, ribs, knurling. Painted on a smooth band it reads as a smudge.
 - **Spend triangles where the outline is**: 32 to 48 sides for the largest round, 16 for medium, 8 to 10 for tubes.
 
 ## Into the game

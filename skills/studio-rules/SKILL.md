@@ -28,7 +28,8 @@ the plainest reading and write it in the hand-over.
 3. **Saves.** At many points of a game: save, restore in a fresh process, go on, and get the same rest of the game, chance included. A preview or
    forecast draws nothing from the real generator.
 4. **Hostile input.** Unknown and unfinished commands, missing, negative, huge and non-numeric numbers, empty lines, very long lines, no final
-   line break, Windows line ends, paths with spaces, a folder that does not exist. One answer each, nothing changed.
+   line break, Windows line ends, input that arrives in pieces, bytes that are not UTF-8, paths with spaces, a folder that does not exist, on Windows the device names
+   `CON` and `NUL`. One answer each, nothing changed. Cap the length of a line and the size of a save before reading it.
 5. **Bad save files.** Cut off, edited, other version, random bytes. Refuse unless *every* field is possible: ranges, sums against capacity, unique ids,
    dates against each other, money that this day could have, result against state. A refused restore leaves the running game alone.
 
@@ -39,15 +40,21 @@ the plainest reading and write it in the hand-over.
 - Limits checked for one number but not for the product: money × amount overflows. Bound every number that can be loaded or typed.
 - Reading input by copying the whole rest of the line each time is quadratic. Keep a position.
 - A test that repeats the code's own formula proves nothing: write the expected number by hand.
+- `else { return }` in a test passes in silence when the answer has the wrong shape: fail there.
+- Test in the game's own language, too, what only the outside script covers: the text of each answer, broken saves, how often each chance falls.
 
 ## Balance that convinces
 
 - **Players**: at least five that differ in kind: idle, random but legal, one plain rule, a careful planner, one that looks ahead or samples futures, and one for
   each "always do X" trick a lazy player would try. If a trick wins as often as thought, the game has no decision in it: change it.
+- **Every command and every piece of information must be worth having.** Take the careful player and forbid one thing at a time: the forecast, building, refusing a bad
+  offer, planning the end. Each must cost it wins you can measure, five points or more. One that costs nothing is a dead command: turn the numbers the brief leaves
+  to you (chances, prices, tightness) until it matters, also far outside your first range. Only when a wide search shows that the brief's fixed numbers forbid it, say so with the table.
+  One thing at a time: two habits switched together prove nothing about either.
 - **A game that did not finish is an error, not a loss**: the experiment stops and names player and seed.
 - **Tune and measure on different seeds.** Tune on one block, then measure once on a fresh, larger block (1,000 or more) and report that. If you tune
   again, take a fresh block again.
-- **Play the shipped program**, not only the library: one player outside, through the real commands, on some of the same seeds, must get the same results.
+- **Play the shipped program**, not only the library or the second implementation: the main table comes from the built program, or every game of it is compared with it.
 - **The report** (`BALANCE.md`): the target; a table of players × win share with counts, seeds and an interval (at 1,000 games about ± 3 points); the
   spread of end results; *every* setting you tried and why it was dropped, with its numbers; which choices matter and how you know; the command
   that makes the table again; and what it does not show. Every sentence of the text points at a number in a table: "money rarely runs out" needs the count for each
@@ -58,6 +65,6 @@ the plainest reading and write it in the hand-over.
 
 Read the diff as a stranger with the brief in the other hand, sentence by sentence, and point at the line and the test for each. Then a second
 pair of eyes, which is part of the work, not an extra: start a fresh agent with the brief and the folder, not your story. Ask it for faults it can *show* with input and
-output, and for a score from 1 to 10 for rules with tests, balance report and hand-over, with what costs most in each. Mend it, and ask a new one about the new version. Then
-rebuild from nothing, run everything once more, and hand over in one page: what works, seeds and counts, choices you made where the brief was silent, what you
+output, and for a score from 1 to 10 for rules with tests, balance report and hand-over, with what costs most in each. Mend it, and ask a new one about the new version. If you were given a time and more than a quarter is left, go round once more instead of stopping: runs that ended early handed over exactly the faults the next look finds. Then
+rebuild from nothing, run everything once more, and hand over in one page: what works, the commands that build and test it, seeds and counts, choices you made where the brief was silent, what you
 did not check. No sentence in one document may say more than another one admits.
