@@ -11,9 +11,7 @@ def model(name, file, x, y, z, yaw=0): e(name, (x, y, z), f"model file={file}.gl
 o.append("// Made by art/hall.py: change that and run it. Inside: x -36..36, z -24 (doors) .. 24 (gates). The apron lies beyond -24.")
 o.append("scene hall min=-260,-10,-170 max=260,40,40\n")
 e("view", (0, 3, 14), "camera target=0,1.5,-4 fov=50")
-e("air", (0, 0, 0), "sky look=night mirror=1 roofs=0.6 bounce=1 ao=0.9")
-box("ground", 0, -0.22, 0, 72, 0.2, 48.6, "color=#30363a rough=0.8")
-model("floor", "floor", 0, 0, 0)
+e("air", (0, 0, 0), "sky look=night roofs=0.6 bounce=1 ao=0.9")
 box("apron", 0, -0.24, -94, 520, 0.2, 139.4, "color=#101316 rough=0.5")
 wall = "color=#7d8890 rough=0.7"
 box("wall_s", 0, 0, 24.15, 72, 11.8, 0.3, wall)

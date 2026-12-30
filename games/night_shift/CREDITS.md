@@ -7,7 +7,7 @@ paid generator was used. Names of planes, places and companies are invented or p
 |---|---|---|---|
 | `forklift` `driver` `robot` `pallet` `load_*` `rack` `truss` `column` `lamp` `gate` `door_frame` `bench` `cone` `bollard` `extinguisher` `letters` `.glb` | sculta, from code written by Claude | `art/<name>.sculta` | this repository's |
 | `freighter.glb` | Blender without a window, from a script written by Claude | `art/freighter.py` | this repository's |
-| `floor.glb`, `glint.glb` with their textures | Python (numpy, Pillow), computed | `art/floor.py` | this repository's |
+| `floor.glb` with its textures | Python (numpy, Pillow), computed | `art/floor.py` | this repository's |
 | `world.scene` | Python | `art/hall.py` | this repository's |
 | All sounds, the motors and the music | computed while the game runs, by the Bones engine | words in `sounds.blood`; song in `night_shift.blood` | Bones is MIT |
 

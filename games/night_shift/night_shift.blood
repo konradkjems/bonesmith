@@ -10,7 +10,7 @@ pub struct Game {
     level: kit.Level
     art: Art
     /// Empty, or the one tracer.
-    rays: Vec<rays.Rays> = []
+    mirror: Vec<u32>, rays: Vec<rays.Rays> = []
     pub s: Shift
     /// The tick before, to draw between two.
     old_truck: Truck = Truck {}, old_robot: Robot = Robot {}
@@ -48,7 +48,12 @@ pub fn init() -> Game needs { rhi.Host, plat.Plat } {
     k.bind("lift", "Lift / set down", app.KEY_SPACE, kit.PAD_A)
     k.bind("horn", "Horn", app.KEY_H, kit.PAD_X)
     k.ready()
-    let art = Art.load(mut k)
+    let art = Art.load(mut k, traced.is_empty())
+    let glass: Vec<u32> = []
+    if traced.is_empty() {
+        let c = k.add_camera(kit.CameraDesc { w: 960, h: 540, every: 1 })
+        for i in 0..STRIPS { glass.push(k.camera_mesh(c, strip(i), 1.0)) }
+    }
     let level = kit.Level.open(k, "world")
     let hour = std.num.parse_u64(app.env("HOUR") ?? "0") ?? 0
     let bot: Option<Bot> = .None
@@ -59,7 +64,7 @@ pub fn init() -> Game needs { rhi.Host, plat.Plat } {
     if app.env("BOT").is_some() || hour > 0 { k.start() }
     let pose: Vec<f32> = []
     if app.env("POSE") is .Some(at) { for n in at.split(",") { pose.push(std.num.parse_f32(n) ?? 0.0) } }
-    Game { k, pose, kept, level, art, rays: traced, s: Shift.load(Saved { hour }), bot, first_hour: hour, skip: std.num.parse_u64(app.env("SKIP") ?? "0") ?? 0 }
+    Game { k, pose, kept, level, art, rays: traced, mirror: glass, s: Shift.load(Saved { hour }), bot, first_hour: hour, skip: std.num.parse_u64(app.env("SKIP") ?? "0") ?? 0 }
 }
 fn Game.restart(mut g: Game) {
     // "Continue", or the lost hour once more: from the file. Else a new night.
@@ -163,9 +168,26 @@ fn Game.film(mut g: Game) {
     let shaken = math.Vec3.new(0.0, g.jolt * (g.clock * 70.0).sin(), 0.0)
     g.k.view = seq.View.look(g.eye.add(shaken), g.look_at, 0.98)
 }
+/// The floor's reflections without rays: a camera as deep under the floor as ours is above it sees the hall upside down. Its picture hangs far off
+/// below the ground, where only the floor, which is a little clear, lets one see it.
+fn Game.mirrored(mut g: Game) {
+    let v = g.k.view
+    let c = v.camera()
+    let down = math.Vec3.new(1.0, -1.0, 1.0)
+    g.k.aim(0, gfx.Camera { eye: c.eye.mul(down), target: c.target.mul(down), ..c })
+    let far: f32 = 80.0
+    let high = 2.0 * far * (v.fov * 0.5).tan()
+    let wide = high * g.k.app.w.to_f32() / g.k.app.h.to_f32()
+    let step = high / STRIPS.to_f32()
+    for i in 0..STRIPS {
+        let mid = v.eye.add(v.forward().scale(far)).add(v.up().scale((i.to_f32() + 0.5) * step - high * 0.5))
+        if mid.y + step * 0.5 < 0.0 { g.k.batch.push(g.mirror[i], v.billboard(mid, math.Vec2.new(wide, step))) }
+    }
+}
 const WARM: math.Vec3 = math.Vec3 { x: 1.0, y: 0.84, z: 0.64 }
 fn Game.lamps(mut g: Game) {
     let on = !g.s.dark
+    g.k.batch.push(g.art.floor, math.Mat4.IDENTITY)
     for x in [-30.0f32, -18.0f32, -6.0f32, 6.0f32, 18.0f32, 30.0f32] { for z in [-10.0f32, 2.0f32, 14.0f32] {
         g.k.batch.push(if on { g.art.lamp } else { g.art.lamp_off }, at(x, 10.0, z))
         if on { g.k.batch.push(g.art.disc, at(x, LAMP_Y, z).mul(math.Mat4.from_rotation_x(std.f32.PI)).mul(math.Mat4.from_scale(math.Vec3.new(LAMP_R, 1.0, LAMP_R)))) }
@@ -173,17 +195,6 @@ fn Game.lamps(mut g: Game) {
     } }
     // What walls and floor throw back, so that the racks and the roof do not drown in black.
     if on { for x in [-24.0f32, -8.0f32, 8.0f32, 24.0f32] { g.k.light(gfx.Light { pos: math.Vec3.new(x, 6.2, 13.5), range: 20.0, color: math.Vec3.new(0.62, 0.78, 1.0).scale(42.0), shadow: false }) } }
-    // The engine's own reflections do not reach up to the lamps without rays. A flat floor shows a thing where the line from the eye to its
-    // mirror image goes through: each lamp glows there once more. shortcut: racks do not hide it, the rays do that right.
-    if on && g.rays.is_empty() { for x in [-30.0f32, -18.0f32, -6.0f32, 6.0f32, 18.0f32, 30.0f32] { for z in [-10.0f32, 2.0f32, 14.0f32] {
-        let f = g.eye.y / (LAMP_Y + g.eye.y)
-        let p = math.Vec3.new(g.eye.x + (x - g.eye.x) * f, 0.012, g.eye.z + (z - g.eye.z) * f)
-        // Drawn out towards the eye, as a floor that is not quite a mirror does, and paler with the distance.
-        let far = math.Vec3.new(x - g.eye.x, 0.0, z - g.eye.z)
-        let turned = math.Mat4.from_rotation_y(far.x.atan2(far.z))
-        let size = LAMP_R * f * 3.4
-        g.k.batch.push(g.art.glint[std.num.min((far.length() / 11.0).to_u64(), 3)], math.Mat4.from_translation(p).mul(turned).mul(math.Mat4.from_scale(math.Vec3.new(size, 1.0, size * (1.6 + far.length() * 0.05)))))
-    } } }
     let t = g.s.truck
     let h = ahead(t.yaw)
     g.k.light(gfx.Light { pos: math.Vec3.new(t.pos.x + h.x * 1.05, 1.9, t.pos.z + h.z * 1.05), range: 24.0, color: math.Vec3.new(1.0, 0.94, 0.82).scale(if on { 160.0 } else { 520.0 }), spot: true, dir: math.Vec3.new(h.x, -0.34, h.z).normalize_or_zero(), angle: 0.62 })
@@ -261,6 +272,7 @@ pub fn frame(mut g: Game) needs { rhi.Host, plat.Plat, std.tasks.Tasks } {
     if g.k.menu == .Title { g.title_view() } else { g.film() }
     if !g.k.drawing() { return }
     g.level.draw(mut g.k)
+    if !g.mirror.is_empty() { g.mirrored() }
     g.world()
     g.lamps()
     if g.k.playing() && g.s.phase == .Work { g.hud(); g.marks() }

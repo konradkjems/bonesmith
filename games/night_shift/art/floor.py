@@ -1,6 +1,5 @@
 #!/usr/bin/env python3
-"""Writes ../assets/floor.glb (polished concrete: slabs of 6 m with joints, wear and a few stains) and ../assets/glint.glb (the soft
-mirror image of a lamp). Needs numpy and Pillow. Run in this folder: python3 floor.py"""
+"""Writes ../assets/floor.glb (polished concrete: slabs of 6 m with joints, wear and a few stains). Needs numpy and Pillow. Run in this folder: python3 floor.py"""
 import io, json, struct
 import numpy as np
 from PIL import Image
@@ -45,8 +44,3 @@ metal = np.full((N, N), 0.84)                # the same everywhere: a joint with
 glb("../assets/floor.glb", [[-36, 0, -24.3], [36, 0, -24.3], [36, 0, 24.3], [-36, 0, 24.3]], [[0, 0], [6, 0], [6, 4.05], [0, 4.05]], [0, 2, 1, 0, 3, 2],
     [png(albedo), png(np.stack([np.ones((N, N)), rough, metal], -1))],
     {"name": "Floor", "pbrMetallicRoughness": {"baseColorTexture": {"index": 0}, "metallicRoughnessTexture": {"index": 1}, "roughnessFactor": 1, "metallicFactor": 1}})
-# A bright round with a soft edge in a faint long glow. Black bare metal mirrors nothing, so that only the light itself is added.
-y, x = np.mgrid[-1:1:128j, -1:1:128j]; r = np.hypot(x, y)
-g = np.exp(-(r / 0.2) ** 2 * 1.2) * 0.8 + np.clip(1 - r, 0, 1) ** 3 * 0.2
-glb("../assets/glint.glb", [[-1, 0, -1], [1, 0, -1], [1, 0, 1], [-1, 0, 1]], [[0, 0], [1, 0], [1, 1], [0, 1]], [0, 2, 1, 0, 3, 2], [png(np.stack([g] * 3, -1))],
-    {"name": "Glint", "alphaMode": "BLEND", "pbrMetallicRoughness": {"baseColorFactor": [0, 0, 0, 0.004], "metallicFactor": 1, "roughnessFactor": 1}, "emissiveTexture": {"index": 0}, "emissiveFactor": [1, 1, 1]})
