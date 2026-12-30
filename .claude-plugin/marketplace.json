@@ -1,0 +1,8 @@
+{
+  "name": "bonesmith",
+  "description": "Bonesmith game-making skills",
+  "owner": { "name": "konradkjems" },
+  "plugins": [
+    { "name": "bonesmith", "source": "./", "description": "Skills for making games with a coding agent and the Bones engine" }
+  ]
+}

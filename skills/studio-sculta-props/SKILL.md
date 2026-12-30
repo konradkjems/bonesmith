@@ -1,5 +1,6 @@
 ---
 name: studio-sculta-props
+license: MIT
 description: >
   Make or change a hard-surface 3D prop or vehicle as sculta code: ground equipment, tools, furniture, machines,
   carts, trucks, landing gear and other mechanical parts built from boxes, cylinders, tubes, lathed and extruded

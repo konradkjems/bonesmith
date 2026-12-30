@@ -1,5 +1,6 @@
 ---
 name: studio
+license: MIT
 description: >
   Entry point for making a game with an agent: which studio skill to read for the task at hand, the order of work
   for a new game, and what "done" means. Use at the start of any game task: a new game, a model, a prop, a sound,

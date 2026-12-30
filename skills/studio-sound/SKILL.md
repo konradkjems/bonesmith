@@ -1,5 +1,6 @@
 ---
 name: studio-sound
+license: MIT
 description: >
   Make or change a game's sound with an agent: keep every sound, music track and spoken line in one written list, generate
   several takes of each, choose a take by measurement (and by a model that can hear, if there is one), fit it to the loudness

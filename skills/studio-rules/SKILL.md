@@ -1,5 +1,6 @@
 ---
 name: studio-rules
+license: MIT
 description: >
   Build and change game rules as a pure, deterministic, seeded simulation with no drawing in it, checked by tests,
   by bots that play whole games headless, and by balance reports over many seeds. Use when adding or changing

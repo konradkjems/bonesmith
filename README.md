@@ -39,6 +39,9 @@ You can [download it](https://github.com/konradkjems/night-shift/releases/latest
    cp -R ../bonesmith/skills/* .claude/skills/
    ```
 
+   Or let a command do it: `npx skills add konradkjems/bonesmith`. In Claude Code: `/plugin marketplace add konradkjems/bonesmith`, then
+   `/plugin install bonesmith@bonesmith`.
+
 2. Get [Bones v0.9.0](https://github.com/spacemandev-git/bones-games-engine) and set it up as its README says; on Windows as
    "On Windows" in [`studio-bones`](skills/studio-bones/SKILL.md) says (about 9 GB of tools and caches).
    The skills also use Python 3, `ffmpeg`, sculta and Blender 5, each only for its own task.

@@ -1,0 +1,11 @@
+{
+  "name": "bonesmith",
+  "displayName": "Bonesmith",
+  "version": "0.1.0",
+  "description": "Skills for making games with a coding agent: rules, 3D models, light, sound and tester builds, checked with pictures, tests and numbers. Engine steps are for Bones.",
+  "author": { "name": "konradkjems", "url": "https://github.com/konradkjems" },
+  "homepage": "https://github.com/konradkjems/bonesmith",
+  "repository": "https://github.com/konradkjems/bonesmith",
+  "license": "MIT",
+  "keywords": ["game-development", "bones-engine", "agent-skills"]
+}

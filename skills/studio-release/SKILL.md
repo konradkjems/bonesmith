@@ -1,5 +1,6 @@
 ---
 name: studio-release
+license: MIT
 description: >
   Make and hand out a test build of a game: pick the code, raise the version, build, check the packed file a tester will
   download, try what is new in the built game, upload it privately, write notes for testers and report honestly.

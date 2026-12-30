@@ -1,5 +1,6 @@
 ---
 name: studio-blender-kit
+license: MIT
 description: >
   Build or change a kit of 3D parts with a Blender Python script that runs headless and can be run again: parts the
   game assembles in many combinations (vehicle bodies, engines, noses, modular buildings), with named parts,
