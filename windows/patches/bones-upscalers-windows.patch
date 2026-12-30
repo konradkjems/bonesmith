@@ -1,0 +1,861 @@
+diff --git a/engine/gfx/between.blood b/engine/gfx/between.blood
+index 38954edc7..3d2b336bb 100644
+--- a/engine/gfx/between.blood
++++ b/engine/gfx/between.blood
+@@ -22,6 +22,8 @@ struct Between {
+     /// Whether this machine can: asked once, with the first picture that wants it.
+     asked: bool = false
+     can: bool = false
++    /// AMD's takes the depth as a colour, Apple's as depth.
++    plain: bool = false
+     pipe: rhi.Pipeline = rhi.Pipeline {}
+     layout: rhi.Layout = rhi.Layout {}
+     uni: rhi.Buffer = rhi.Buffer {}
+@@ -40,23 +42,27 @@ struct Between {
+     told: bool = false
+     made: rhi.Texture = rhi.Texture {}
+ }
+-/// The generated picture that goes before the last finished one, once that has been presented; id 0 when there is none.
++/// The generated picture that goes before the last finished one, once that has been presented; id 0 when there is none. Its alpha means nothing.
+ pub fn Frame.generated(f: Frame) -> rhi.Texture { f.mid.made }
+ /// Whether they are generated: asked for, and possible here. Known from the first `begin` on.
+ pub fn Frame.generates(f: Frame) -> bool { f.generate && f.mid.can }
+-/// Whether pictures are generated here: natively on a Mac with macOS 26 or later, with the wgpu-native of tools/build-wgpu-rays.sh.
++/// Whether pictures are generated here: natively on a Mac with macOS 26 or later, with the wgpu-native of tools/build-wgpu-rays.sh, or on Windows by AMD's FSR 3.1, from the DLLs in `generate_files`.
+ fn Frame.wants_between(mut f: Frame) -> bool needs { rhi.Host } {
+     if !f.generate { return false }
+     if !f.mid.asked {
+         f.mid.asked = true
+-        f.mid.can = rhi.can_between()
++        let files = if f.generate_files == "" && f.upscaler == .Fsr { f.upscaler_files } else { f.generate_files }
++        f.mid.plain = rhi.can_between_from(files)
++        f.mid.can = f.mid.plain || rhi.can_between()
+         if !f.mid.can { rhi.Host.say("frame generation is not there on this machine: every picture is drawn") }
+     }
+     // shortcut: no parallel cameras and no split screen, until a game of that kind asks for it.
+-    f.mid.can && f.camera.wide <= 0.0 && f.eyes.len() < 2
++    f.mid.can && f.camera.wide <= 0.0
+ }
+ /// Keeps how the camera moved, after `start_track`. `shift` is the jitter in pixels of the scene.
+ fn Frame.tell_between(mut f: Frame, aspect: f32, shift: (f32, f32)) needs { rhi.Host } {
++    // Another camera of the same moment, such as a mirror's: only the picture of the frame's own is generated.
++    if f.inside != 0 { return }
+     f.mid.made = rhi.Texture {}
+     f.mid.told = f.wants_between()
+     if !f.mid.told {
+@@ -67,8 +73,14 @@ fn Frame.tell_between(mut f: Frame, aspect: f32, shift: (f32, f32)) needs { rhi.
+         let fs = rhi.FRAGMENT
+         f.mid.uni = rhi.buffer(160, rhi.BUF_UNIFORM | rhi.BUF_COPY_DST)
+         f.mid.layout = rhi.layout([rhi.Slot.uniform(0, fs), rhi.Slot.texture_raw(1, fs, .D2), rhi.Slot.texture_raw(2, fs, .D2)])
+-        let s = rhi.shader(BETWEEN_WGSL)
+-        f.mid.pipe = rhi.pipeline(rhi.PipelineDesc { vs: s, fs: s, layouts: [f.mid.layout], cull: .None, depth_format: DEPTH, depth_cmp: .Always, targets: [rhi.Target { format: rhi.Format.RG16F }] })
++        let to = rhi.Target { format: rhi.Format.RG16F }
++        f.mid.pipe = if f.mid.plain {
++            let s = rhi.shader(BETWEEN_WGSL.replace("@builtin(frag_depth)", "@location(1)"))
++            rhi.pipeline(rhi.PipelineDesc { vs: s, fs: s, layouts: [f.mid.layout], cull: .None, targets: [to, rhi.Target { format: rhi.Format.R32F }] })
++        } else {
++            let s = rhi.shader(BETWEEN_WGSL)
++            rhi.pipeline(rhi.PipelineDesc { vs: s, fs: s, layouts: [f.mid.layout], cull: .None, depth_format: DEPTH, depth_cmp: .Always, targets: [to] })
++        }
+     }
+     let past = f.mid.was ?? f.camera
+     f.mid.cut = f.mid.was.is_none() || !f.track.has || is_cut(f.camera, past)
+@@ -82,15 +94,15 @@ fn Frame.tell_between(mut f: Frame, aspect: f32, shift: (f32, f32)) needs { rhi.
+ /// Keeps the picture that stands on the screen, before the interface comes over it, and draws depth and motion. `moves`: something was drawn into `was_map`.
+ fn Frame.record_between(mut f: Frame, mut c: rhi.Cmd, moves: bool) needs { rhi.Host } {
+     // `labels` may ask for another size.
+-    if !f.mid.told || f.track.w != f.w || f.track.h != f.h { return }
++    if f.inside != 0 || !f.mid.told || f.track.w != f.w || f.track.h != f.h { return }
+     if !moves { rhi.write_f32(f.mid.uni, 152, [0.0f32]) }
+     let size = [f.w, f.h, f.out_w, f.out_h]
+     if size != f.mid.size {
+         for t in [f.mid.color[0], f.mid.color[1], f.mid.depth, f.mid.motion] { if t.id != 0 { rhi.destroy_texture(t) } }
+         let to = rhi.TextureDesc { w: f.w, h: f.h, format: DEPTH, usage: rhi.TEX_RENDER | rhi.TEX_BIND }
+-        f.mid.depth = rhi.texture(to)
++        f.mid.depth = rhi.texture(rhi.TextureDesc { format: if f.mid.plain { rhi.Format.R32F } else { DEPTH }, ..to })
+         f.mid.motion = rhi.texture(rhi.TextureDesc { format: rhi.Format.RG16F, ..to })
+-        let whole = rhi.TextureDesc { w: f.out_w, h: f.out_h, format: rhi.Format.BGRA8, usage: rhi.TEX_BIND | rhi.TEX_COPY_DST }
++        let whole = rhi.TextureDesc { w: f.out_w, h: f.out_h, format: rhi.Format.BGRA8, usage: rhi.TEX_BIND | rhi.TEX_COPY_DST | rhi.TEX_COPY_SRC }
+         f.mid.color = [rhi.texture(whole), rhi.texture(whole)]
+         f.mid.size = size
+         f.mid.cut = true
+@@ -103,15 +115,20 @@ fn Frame.record_between(mut f: Frame, mut c: rhi.Cmd, moves: bool) needs { rhi.H
+         rhi.heed(f.scene_depth, .Depth)
+         f.mid.of = of
+     }
+-    c.render([rhi.Color { view: f.mid.motion.view(), clear: .Some((0.0f32, 0.0f32, 0.0f32, 0.0f32)) }], .Some(rhi.Depth { view: f.mid.depth.view(), clear: .Some(0.0f32) }), 0)
++    let black = Option.Some((0.0f32, 0.0f32, 0.0f32, 0.0f32))
++    let motion = rhi.Color { view: f.mid.motion.view(), clear: black }
++    if f.mid.plain { c.render([motion, rhi.Color { view: f.mid.depth.view(), clear: black }], .None, 0) } else { c.render([motion], .Some(rhi.Depth { view: f.mid.depth.view(), clear: .Some(0.0f32) }), 0) }
+     c.pipeline(f.mid.pipe)
+     c.group(0, f.mid.group)
+     c.draw(3, 1)
+     c.end()
+     f.mid.turn = 1 - f.mid.turn
+     c.copy_texture(rhi.SCREEN, f.mid.color[f.mid.turn], rhi.Region { w: f.out_w, h: f.out_h })
++    let ahead = f.camera.target.sub(f.camera.eye).normalize_or_zero()
++    let up = ahead.cross(f.camera.up).normalize_or_zero().cross(ahead)
+     f.mid.made = rhi.between(rhi.Between {
+         now: f.mid.color[f.mid.turn], before: f.mid.color[1 - f.mid.turn], depth: f.mid.depth, motion: f.mid.motion, cut: f.mid.cut
+         dt: f.track.dt, near: f.camera.near, fov: f.camera.fov * 57.29578, aspect: f.out_w.to_f32() / f.out_h.to_f32()
++        eye: [f.camera.eye.x, f.camera.eye.y, f.camera.eye.z], up: [up.x, up.y, up.z], ahead: [ahead.x, ahead.y, ahead.z]
+     })
+ }
+diff --git a/engine/gfx/frame.blood b/engine/gfx/frame.blood
+index 4ab7b0d62..b4f6bda88 100644
+--- a/engine/gfx/frame.blood
++++ b/engine/gfx/frame.blood
+@@ -302,7 +302,15 @@ pub struct Frame {
+     /// Set it before `begin`: each picture that stands for more than one beat of the screen gives the first half of them to one generated between it and the one before.
+     /// Motion looks twice as smooth, and everything comes half a picture later. It does nothing where the machine cannot, or the game draws every beat. See `between.blood`.
+     pub generate: bool = false
++    /// On Windows: the folder with AMD's DLLs, which make these pictures there. Not needed when `upscaler` is `.Fsr`.
++    pub generate_files: str = ""
+     mid: Between = Between {}
++    /// Set it before `begin`: AMD's FSR 3.1 or NVIDIA's DLSS take the place of `post.taa`, whether that is on or not, and fill up a `post.scale` below 1. `upscaler_files` is the folder with their DLLs.
++    /// Where the one asked for cannot run, the picture is drawn as without it. See `upscale.blood`.
++    pub upscaler: rhi.Upscaler = .Off
++    pub upscaler_files: str = ""
++    up_was: bool = false
++    up_said: bool = false
+     track: Track = Track {}
+     book: LabelBook
+     /// The cameras of this moment when it has several, see `expect`, and how many of them have begun.
+@@ -788,11 +796,13 @@ pub fn Frame.begin(mut f: Frame, w: u32, h: u32, time: f64, given: Camera, env:
+     let (rw, rh) = steady_size((share_of(f.out_w, f.scale), share_of(f.out_h, f.scale)), (f.w, f.h), (f.out_w, f.out_h))
+     let one = f.picks_one()
+     // On one sample a picture without `taa` would be bare steps, so it goes on until the four are there again.
+-    let taa = f.look().taa || one
+-    let swap = taa != f.chain.taa.on || one != f.chain.one
++    let up = f.takes_upscaler(given, rw, rh)
++    let taa = f.look().taa || one || up
++    let swap = taa != f.chain.taa.on || one != f.chain.one || up != f.chain.taa.up.on
+     if taa != f.chain.taa.on {
+         if f.chain.taa.on { f.chain.taa.free() } else { f.chain.taa.on = true }
+     }
++    f.chain.taa.up.on = up
+     if one != f.chain.one { f.chain.be_one(one) }
+     if rw != f.w || rh != f.h || swap || f.shown(rw, rh) != (f.chain.w, f.chain.h) || f.look().ao_apart(rh) != f.chain.ao_step || (f.look().spreads() && !f.chain.lit) {
+         f.chain.lit = f.look().spreads()
+@@ -824,7 +834,7 @@ pub fn Frame.begin(mut f: Frame, w: u32, h: u32, time: f64, given: Camera, env:
+     if f.chain.taa.on {
+         let share = std.f32.max(f.chain.w.to_f32() / rw.to_f32(), 1.0)
+         let (x, y) = jitter_of(f.index, ((if one { 16.0f32 } else { 8.0 }) * share * share).ceil().to_u32())
+-        let far = taa_reach(share, one).0
++        let far = if up { 1.0 } else { taa_reach(share, one).0 }
+         shift = (x * far, y * far)
+         fine = TAA_FINE / share
+         if camera.wide > 0.0 {
+@@ -966,6 +976,8 @@ pub fn Frame.begin(mut f: Frame, w: u32, h: u32, time: f64, given: Camera, env:
+     let from = if f.blur_from is .Some(o) { o.lens(aspect).mul(o.view()) } else { prev }
+     f.be_exact()
+     f.send_look(proj, turn, from.mul(inv), (time - f.time).clamp(0.0, 0.25).to_f32())
++    // Milliseconds are what it wants; a game that rests or has just begun must not give it none, or an age.
++    f.chain.taa.up.dt = (time - f.time).clamp(0.001, 0.25).to_f32()
+     if f.chain.taa.on { f.tell_taa(aspect, shift) }
+     f.tell_between(aspect, shift)
+     f.time = time
+diff --git a/engine/gfx/post.blood b/engine/gfx/post.blood
+index 8e414331f..379582398 100644
+--- a/engine/gfx/post.blood
++++ b/engine/gfx/post.blood
+@@ -877,7 +877,7 @@ fn Chain.finish(p: Chain, mut c: rhi.Cmd, s: Post, depth: bool, whole: bool, res
+     if p.taa.on {
+         p.sent.hand(mut c, p.taa.at, p.taa.uni, TAA_BYTES)
+         if p.taa.way == .Deeper { p.copy_deep(mut c, p.taa.deep.view(), 0) }
+-        p.taa.record(mut c, p.one)
++        p.taa.record(mut c, p.one, p.far)
+         at = 1
+         from = set + 6
+     } else if !resolved { draw_to(mut c, p.hdr[0].view(), false, p.made[RESOLVE], p.resolve_group, TIMER_RESOLVE) }
+diff --git a/engine/gfx/taa.blood b/engine/gfx/taa.blood
+index 92cef47fa..12e6bbba4 100644
+--- a/engine/gfx/taa.blood
++++ b/engine/gfx/taa.blood
+@@ -196,6 +196,8 @@ struct Taa {
+     plain: rhi.Pipeline = rhi.Pipeline {}
+     /// The same three, and the layout of the first, for a scene with one sample a pixel; made when there is one.
+     one: Ones = Ones {}
++    /// FSR or DLSS in the place of the last pass, see upscale.blood.
++    up: Up = Up {}
+     /// The scene as drawn, at its size, and the depth of what the late pass left.
+     now: rhi.Texture = rhi.Texture {}
+     deep: rhi.Texture = rhi.Texture {}
+@@ -318,7 +320,7 @@ fn Taa.free(mut t: Taa) needs { rhi.Host } {
+     t = t.tools()
+ }
+ /// What all cameras share.
+-fn Taa.tools(t: Taa) -> Taa { Taa { uni: t.uni, layout: t.layout, settle_io: t.settle_io, settle: t.settle, pipe: t.pipe, plain: t.plain, one: t.one } }
++fn Taa.tools(t: Taa) -> Taa { Taa { uni: t.uni, layout: t.layout, settle_io: t.settle_io, settle: t.settle, pipe: t.pipe, plain: t.plain, one: t.one, up: Up { pipe: t.up.pipe, deep: t.up.deep, marks: t.up.marks } } }
+ fn Taa.drop_past(mut t: Taa) needs { rhi.Host } {
+     for x in t.color { rhi.destroy_texture(x) }
+     for i in 0..(if t.wide { t.depth.len() } else { t.depth.len() / 2 }) { rhi.destroy_texture(t.depth[i]) }
+@@ -342,6 +344,7 @@ fn Taa.release(mut t: Taa) needs { rhi.Host } {
+     rhi.destroy_group(t.settle_group)
+     t.settle_group = rhi.Group {}
+     for x in [t.now, t.deep] { if x.id != 0 { rhi.destroy_texture(x) } }
++    t.up.release()
+     t.groups.clear()
+     t.moved = 0
+     t.now = rhi.Texture {}
+@@ -353,15 +356,18 @@ fn Taa.resize(mut t: Taa, w: u32, h: u32, pw: u32, ph: u32, ms: rhi.Texture, ms_
+     t.equip(one)
+     t.release()
+     let both = rhi.TEX_RENDER | rhi.TEX_BIND
+-    if t.w != pw || t.h != ph {
++    if t.up.on { t.equip_up() }
++    if t.w != pw || t.h != ph || t.up.on != t.up.fits {
+         t.drop_past()
+-        t.color = [rhi.texture(rhi.TextureDesc { w: pw, h: ph, format: HDR, usage: both }) for _ in 0..2]
++        t.up.fits = t.up.on
++        t.color = [rhi.texture(rhi.TextureDesc { w: pw, h: ph, format: HDR, usage: if t.up.on { both | rhi.TEX_STORAGE | rhi.TEX_COPY_DST } else { both } }) for _ in 0..2]
+         t.depth = [rhi.texture(rhi.TextureDesc { w: pw, h: ph, format: rhi.Format.R32F, usage: both }) for _ in 0..2]
+         for k in 0..2u64 { t.depth.push(t.depth[k]) }
+         t.w = pw
+         t.h = ph
+         t.fresh = true
+     }
++    if t.up.on { t.up.resize(w, h) }
+     t.now = rhi.texture(rhi.TextureDesc { w, h, format: HDR, usage: both })
+     t.deep = rhi.texture(rhi.TextureDesc { w, h, format: rhi.Format.R32F, usage: both })
+     t.mean = mean
+@@ -393,6 +399,10 @@ fn Frame.tell_taa(mut f: Frame, aspect: f32, shift: (f32, f32)) needs { rhi.Host
+     for v in [(f.w, f.h), (t.w, t.h)] { for x in [v.0.to_f32(), v.1.to_f32(), 1.0 / v.0.to_f32(), 1.0 / v.1.to_f32()] { u.push(x) } }
+     for v in [shift.0, shift.1, if forget { 1.0 } else { 0.0 }, 0.0, f.camera.near, past.near, reach.1, reach.2, past.far(), if past.wide > 0.0 { past.far() - past.near } else { 0.0 }, f.camera.reach() / std.f32.max(f.camera.far() - f.camera.near, 0.001), past.reach()] { u.push(v) }
+     t.told = u
++    t.up.jitter = [shift.0, shift.1]
++    t.up.near = f.camera.near
++    t.up.fov = f.camera.fov
++    t.up.cut = forget
+     t.turn = 1 - t.turn
+     t.was = f.camera
+     t.fresh = false
+@@ -402,7 +412,7 @@ fn Frame.tell_taa(mut f: Frame, aspect: f32, shift: (f32, f32)) needs { rhi.Host
+ fn Frame.send_taa(mut f: Frame, way: Settling, moves: bool) needs { rhi.Host } {
+     let t = std.mem.replace(mut f.chain.taa, Taa {})
+     t.read = t.write
+-    t.write = if way != .Ready || t.veiled { 2 } else { 0 }
++    t.write = if (if t.up.on { rhi.part_there("written") } else { way != .Ready || t.veiled }) { 2 } else { 0 }
+     let grown = t.write > 0 && !t.wide
+     if grown {
+         t.widen()
+@@ -428,7 +438,7 @@ fn Chain.send_taa(mut p: Chain, way: Settling, moves: bool) needs { rhi.Host } {
+     p.taa.veiled = way != .Ready
+     p.taa.at = p.sent.write_f32(told)
+ }
+-fn Taa.record(t: Taa, mut c: rhi.Cmd, one: bool) {
++fn Taa.record(t: Taa, mut c: rhi.Cmd, one: bool, deep: rhi.Texture) {
+     let black = Option.Some((0.0f32, 0.0f32, 0.0f32, 1.0f32))
+     if t.way == .Samples {
+         c.render([rhi.Color { view: t.now.view(), clear: black }, rhi.Color { view: t.deep.view(), clear: black }], .None, 0)
+@@ -437,6 +447,7 @@ fn Taa.record(t: Taa, mut c: rhi.Cmd, one: bool) {
+         c.draw(3, 1)
+         c.end()
+     }
++    if t.up.on { return t.record_up(mut c, if t.way == .Samples || t.way == .Deeper { t.deep } else { deep }, t.groups[t.turn + t.way.code() * 2 + t.read * 4]) }
+     c.render([rhi.Color { view: t.color[t.turn].view(), clear: black }, rhi.Color { view: t.depth[t.turn + t.write].view(), clear: black }], .None, TIMER_RESOLVE)
+     let (pipe, plain) = if one { (t.one.pipe, t.one.plain) } else { (t.pipe, t.plain) }
+     c.pipeline(if t.write > 0 { pipe } else { plain })
+diff --git a/engine/gfx/upscale.blood b/engine/gfx/upscale.blood
+new file mode 100644
+index 000000000..c766ab2b9
+--- /dev/null
++++ b/engine/gfx/upscale.blood
+@@ -0,0 +1,110 @@
++namespace gfx
++
++// AMD's FSR 3.1 or NVIDIA's DLSS in the place of `taa`: `Frame.upscaler`. Both want the same, with the same signs. The scene is drawn as for `taa`, with a jitter of its own for each picture; here it is made into what the upscaler reads, and what
++// it gives takes the place of the past that `taa` would have written. All that follows, from the glow to the interface, finds the picture where it always does.
++
++/// Behind `TAA_WGSL`, whose bindings and functions it uses.
++const UP_WGSL: str = """
++struct Up { @location(0) light: vec4f, @location(1) motion: vec2f, @location(2) mask: vec4f };
++fn up_on_screen(p: vec4f) -> vec2f { return p.xy / max(p.w, 1e-6) * vec2f(0.5, -0.5) + 0.5; }
++// Every pixel stays where it is. The motion is that of its own place, without the jitter.
++fn up_motion(p: vec2i, z: f32) -> vec2f {
++  let uv = (vec2f(p) + 0.5 - taa.jitter.xy) * taa.scene.zw; let b = taa.back * vec4f(uv * vec2f(2, -2) + vec2f(-1, 1), z, 1); var motion = vec2f(0); if (b.w > 0.0) { motion = up_on_screen(b) - uv; }
++  if (taa.how.y > 0.5 && all(textureDimensions(moved) == vec2u(taa.scene.xy))) { let own = textureLoad(moved, p, 0); if (own.w > 0.0 && own.w > z * 0.98) { motion = up_on_screen(taa.past * vec4f(own.xyz, 1)) - uv; } }
++  return motion;
++}
++@fragment fn up_fs(@builtin(position) at: vec4f) -> Up {
++  let p = vec2i(at.xy); let motion = up_motion(p, textureLoad(deep_now, p, 0).x); var s = now_at(p); let c = select(vec3f(0), clamp(s.rgb, vec3f(0), vec3f(6e4)), s.rgb == s.rgb);
++//#written
++  s.a -= floor(s.a * 0.5) * 2.0;
++//#end
++  // What came over the scene without a depth moves in a way nobody knows: the more it changed, the less of the past it takes.
++  return Up(vec4f(c, 1), motion, vec4f(min(s.a * 2.0, 0.9), 0, 0, 1));
++}
++// The depth of the picture, for the passes that follow, and beside it how much of a pixel is finished colour, as `taa_fs` leaves it: settled over the pictures, or its edges would tremble with the jitter.
++@fragment fn up_deep(@builtin(position) at: vec4f) -> @location(0) vec4f {
++  let uv = at.xy * taa.out.zw; let q = uv * taa.scene.xy + taa.jitter.xy; let last = vec2i(taa.scene.xy) - 1; let p = clamp(vec2i(floor(q)), vec2i(0), last); let z = textureLoad(deep_now, p, 0).x; var late = 0.0;
++//#written
++  var sum = 0.0; var t = 0.0; var lo = 1.0; var hi = 0.0; for (var y = -1; y < 2; y++) { for (var x = -1; x < 2; x++) {
++    let o = clamp(p + vec2i(x, y), vec2i(0), last); let m = floor(textureLoad(now, o, 0).a * 0.5) * 0.25; let d = (vec2f(o) + 0.5 - q) * taa.out.xy * taa.scene.zw; let w = exp(-2.0 * dot(d, d)); sum += m * w; t += w; lo = min(lo, m); hi = max(hi, m); } }
++  var mark = sum / max(t, 1e-5); let before = uv + up_motion(p, z);
++  if (hi > 0.0 && taa.jitter.z < 0.5 && all(before >= vec2f(0)) && all(before < vec2f(1))) { let old_mark = floor(textureLoad(old_depth, vec2i(before * taa.out.xy), 0).y * 0.5) * 0.001; mark = mix(clamp(old_mark, lo, hi), mark, 0.15); }
++  late = 2.0 * round(1000.0 * mark);
++//#end
++  return vec4f(z, late, 0, 1);
++}
++"""
++/// Its part of `Taa`.
++@derive(Copy) struct Up {
++    /// This picture goes through it.
++    on: bool = false
++    pipe: rhi.Pipeline = rhi.Pipeline {}
++    deep: rhi.Pipeline = rhi.Pipeline {}
++    /// The same for a map with room for the marks of finished colour.
++    marks: rhi.Pipeline = rhi.Pipeline {}
++    light: rhi.Texture = rhi.Texture {}
++    motion: rhi.Texture = rhi.Texture {}
++    mask: rhi.Texture = rhi.Texture {}
++    /// Whether the two pictures of `Taa` may be written by it.
++    fits: bool = false
++    jitter: [f32; 2] = [0.0, 0.0]
++    near: f32 = 0.1
++    fov: f32 = 1.0
++    dt: f32 = 0.0
++    cut: bool = true
++}
++/// Whether this picture is upscaled by one of the two: asked for, and possible here, for a scene of `w` x `h` seen through `c`.
++fn Frame.takes_upscaler(mut f: Frame, c: Camera, w: u32, h: u32) -> bool needs { rhi.Host } {
++    if f.upscaler == .Off || f.upscaler_files == "" {
++        if f.up_was {
++            f.up_was = false
++            let _ = rhi.upscaler(.Off, "", 0, 0, 0, 0)
++        }
++        return false
++    }
++    // Another camera of the same moment, such as a mirror's: drawn as without it, and the picture of the frame's own camera keeps its memory.
++    if f.inside != 0 { return false }
++    // shortcut: a camera with a vanishing point, and no larger scene than picture, until a game asks for more.
++    if c.wide > 0.0 || w > f.out_w || h > f.out_h {
++        if !f.up_said {
++            f.up_said = true
++            rhi.Host.say("FSR and DLSS are not for this picture (a parallel camera, or a scene larger than the picture): it is drawn as without it")
++        }
++        return false
++    }
++    f.up_was = true
++    rhi.upscaler(f.upscaler, f.upscaler_files, w, h, f.out_w, f.out_h)
++}
++/// Whether the picture that `begin` has started goes through FSR or DLSS.
++pub fn Frame.upscales(f: Frame) -> bool { f.chain.taa.on && f.chain.taa.up.on }
++fn Taa.equip_up(mut t: Taa) needs { rhi.Host } {
++    if t.up.pipe.id != 0 { return }
++    let s = rhi.shader("${TAA_WGSL}${UP_WGSL}")
++    t.up.pipe = rhi.pipeline(rhi.PipelineDesc { vs: s, fs: s, fs_entry: "up_fs", layouts: [t.layout], targets: [rhi.Target { format: HDR }, rhi.Target { format: rhi.Format.RG16F }, rhi.Target { format: rhi.Format.R8 }] })
++    t.up.deep = rhi.pipeline(rhi.PipelineDesc { vs: s, fs: s, fs_entry: "up_deep", layouts: [t.layout], targets: [rhi.Target { format: rhi.Format.R32F }] })
++    t.up.marks = rhi.pipeline(rhi.PipelineDesc { vs: s, fs: s, fs_entry: "up_deep", layouts: [t.layout], targets: [rhi.Target { format: rhi.Format.RG32F }] })
++}
++/// Gives back what has the size of the scene.
++fn Up.release(mut u: Up) needs { rhi.Host } {
++    for x in [u.light, u.motion, u.mask] { if x.id != 0 { rhi.destroy_texture(x) } }
++    u.light = rhi.Texture {}
++    u.motion = rhi.Texture {}
++    u.mask = rhi.Texture {}
++}
++fn Up.resize(mut u: Up, w: u32, h: u32) needs { rhi.Host } {
++    let to = rhi.TextureDesc { w, h, format: HDR, usage: rhi.TEX_RENDER | rhi.TEX_BIND }
++    u.light = rhi.texture(to)
++    u.motion = rhi.texture(rhi.TextureDesc { format: rhi.Format.RG16F, ..to })
++    u.mask = rhi.texture(rhi.TextureDesc { format: rhi.Format.R8, ..to })
++}
++/// Instead of the last pass of `Taa.record`. `deep`: the depth in `group`.
++fn Taa.record_up(t: Taa, mut c: rhi.Cmd, deep: rhi.Texture, group: rhi.Group) {
++    let (u, black) = (t.up, Option.Some((0.0f32, 0.0f32, 0.0f32, 0.0f32)))
++    c.render([rhi.Color { view: u.light.view(), clear: black }, rhi.Color { view: u.motion.view(), clear: black }, rhi.Color { view: u.mask.view(), clear: black }], .None, 0)
++    c.pipeline(u.pipe)
++    c.group(0, group)
++    c.draw(3, 1)
++    c.end()
++    c.upscale(rhi.Upscale { color: u.light, depth: deep, motion: u.motion, mask: u.mask, to: t.color[t.turn], jitter: (u.jitter[0], u.jitter[1]), near: u.near, fov: u.fov, dt: u.dt, cut: u.cut }, TIMER_RESOLVE)
++    draw_to(mut c, t.depth[t.turn + t.write].view(), false, if t.write > 0 { u.marks } else { u.deep }, group, 0)
++}
+diff --git a/engine/kit/kit.blood b/engine/kit/kit.blood
+index e21a53639..56464d584 100644
+--- a/engine/kit/kit.blood
++++ b/engine/kit/kit.blood
+@@ -89,6 +89,11 @@ pub struct KitDesc {
+     pub one_sample: bool = false
+     /// Every second picture on a fast screen is generated (`gfx.Frame.generate`), where the machine can. The game then draws some 60 a second and spends what is left on their quality.
+     pub generate: bool = false
++    /// On Windows AMD's FSR 3.1 makes them, from the DLLs in this folder. Not needed when `upscaler` is `.Fsr`.
++    pub generate_files: str = ""
++    /// AMD's FSR 3.1 or NVIDIA's DLSS (`gfx.Frame.upscaler`) fill up what `quality.scale` leaves out, in the place of `taa`, from the DLLs in the folder `upscaler_files`. Natively on Windows; where the one asked for cannot run the game draws as without it.
++    pub upscaler: rhi.Upscaler = .Off
++    pub upscaler_files: str = ""
+     /// Music, or none.
+     pub song: Option<mixer.SongDesc> = Option.None
+     /// Up to 4 play at one screen, each with a part of the window: see `Kit.turn_to`.
+@@ -1068,6 +1073,9 @@ fn Kit.grade(mut k: Kit) needs { rhi.Host } {
+     k.frame.post.taa = k.desc.taa
+     k.frame.post.one_sample = k.desc.one_sample
+     k.frame.generate = k.desc.generate && !k.shared()
++    k.frame.generate_files = k.desc.generate_files.clone()
++    k.frame.upscaler = if k.shared() { .Off } else { k.desc.upscaler }
++    k.frame.upscaler_files = k.desc.upscaler_files.clone()
+     k.app.halve = k.frame.generates()
+     for s in mut k.air { s.grade(mut k.frame, k.quality.tier, k.quality.scale) }
+ }
+diff --git a/engine/rhi/cmd.blood b/engine/rhi/cmd.blood
+index 7fa0076e4..ccbabecf6 100644
+--- a/engine/rhi/cmd.blood
++++ b/engine/rhi/cmd.blood
+@@ -189,6 +189,13 @@ fn Cmd.holds(mut c: Cmd, index: u32, group: u64) -> bool {
+     c.held = [0, 0, 0, 0]
+     put(mut c, [13, if c.untimed { 0 } else { timer }])
+ }
++/// What `Cmd.upscale` makes a picture of, all as large as the scene that `upscaler` was told: `color` RGBA16F, light; `depth` R32F, near / z; `motion` RG16F, from this picture to the one before in parts of
++/// its size, without the jitter; `mask` R8, how much of a pixel has no depth. `to`: RGBA16F with TEX_STORAGE, TEX_RENDER and, for DLSS, TEX_COPY_DST. `jitter`: how far the scene lies off its place, in its pixels. `fov` is vertical, in radians, `dt` in seconds.
++@derive(Copy) pub struct Upscale { pub color: Texture, pub depth: Texture, pub motion: Texture, pub mask: Texture, pub to: Texture, pub jitter: (f32, f32), pub near: f32, pub fov: f32, pub dt: f32, pub cut: bool = false }
++/// Between passes, and only after `upscaler` has said yes.
++@inline(never) pub fn Cmd.upscale(mut c: Cmd, u: Upscale, timer: u32) {
++    put(mut c, [22, if c.untimed { 0 } else { timer }, u.color.id, u.depth.id, u.motion.id, u.mask.id, u.to.id, u.jitter.0.to_bits(), u.jitter.1.to_bits(), u.near.to_bits(), u.fov.to_bits(), (u.dt * 1000.0).to_bits(), if u.cut { 1 } else { 0 }])
++}
+ /// Ends the current render or compute pass.
+ @inline(never) pub fn Cmd.end(mut c: Cmd) {
+     if c.last.waits { c.draw_last(false) }
+diff --git a/engine/rhi/host.blood b/engine/rhi/host.blood
+index 9fa6d1dc5..ef8b9c30f 100644
+--- a/engine/rhi/host.blood
++++ b/engine/rhi/host.blood
+@@ -33,6 +33,8 @@ pub extern service Host {
+     fn single(on: u32) -> u32 = "bones_gpu_single";
+     /// See `between`; without words it only tells whether it can.
+     fn between(words: [u32]) -> u32 = "bones_gpu_between";
++    /// See `upscaler`.
++    fn upscaler(folder: [u8], size: [u32]) -> u32 = "bones_gpu_upscaler";
+     /// See `aside`.
+     fn aside(words: [u32]) -> u32 = "bones_gpu_aside";
+     fn layout(entries: [u32]) -> u32 = "bones_gpu_layout";
+diff --git a/engine/rhi/native/dlss_windows.c b/engine/rhi/native/dlss_windows.c
+new file mode 100644
+index 000000000..51a4ecee0
+--- /dev/null
++++ b/engine/rhi/native/dlss_windows.c
+@@ -0,0 +1,26 @@
++// NVIDIA's DLSS, through bones_dlss.dll in a folder that the game names when it runs: tools/dlss makes it. Nothing of NVIDIA's is part of Bones. The same calls as in fsr_windows.c.
++#define WIN32_LEAN_AND_MEAN
++#include <windows.h>
++#include <stdint.h>
++#include <stdio.h>
++#include <string.h>
++void bones_fail(const char *format, ...);
++typedef struct { void *instance, *physical, *device; const void *instance_proc, *device_proc; } Card;
++static int (*open_)(const Card *, const wchar_t *, const uint32_t[4], void (*)(const char *)), (*draw)(void *, const uint64_t[5], const float[5], int); static void (*close_)(void);
++static uint32_t size[4]; static char tried[1024]; static wchar_t whole[1024]; static int ready, broken, unfit;
++static void say(const char *m) { fprintf(stderr, "[bones] no DLSS: %s. The game draws as without it\n", m); }
++
++static int load(const char *folder) {
++  if (!strcmp(tried, folder)) return open_ != NULL; snprintf(tried, sizeof tried, "%s", folder); open_ = NULL;
++  wchar_t path[1024], file[1024]; int n = MultiByteToWideChar(CP_UTF8, 0, folder, -1, path, 980); if (!n) return 0;
++  // A bare name would be looked for all over the machine.
++  DWORD k = GetFullPathNameW(path, 980, whole, NULL); if (!k || k >= 980) return 0; wcscpy(file, whole); wcscat(file, L"\\bones_dlss.dll"); HMODULE m = LoadLibraryExW(file, NULL, LOAD_WITH_ALTERED_SEARCH_PATH);
++  if (!m) { fprintf(stderr, "[bones] no DLSS: %s\\bones_dlss.dll does not load (Windows says %lu). The game draws as without it\n", folder, GetLastError()); return 0; }
++  uint32_t (*shape)(void) = (void *)GetProcAddress(m, "bones_dlss_shape"); draw = (void *)GetProcAddress(m, "bones_dlss_draw"); close_ = (void *)GetProcAddress(m, "bones_dlss_close"); if (shape && shape() == 1 && draw && close_) open_ = (void *)GetProcAddress(m, "bones_dlss_open");
++  if (!open_) say("bones_dlss.dll is of another Bones"); return open_ != NULL; }
++void bones_dlss_close(void) { if (ready) close_(); ready = 0; }
++int bones_dlss_fits(const char *folder, const uint32_t want[4]) { return ready && !broken && !unfit && !strcmp(folder, tried) && !memcmp(size, want, sizeof size); }
++int bones_dlss_failed(const char *folder, const uint32_t want[4]) { return broken || (*tried && !strcmp(folder, tried) && (!open_ || (unfit && !memcmp(size, want, sizeof size)))); }
++int bones_dlss_open(const char *folder, const void *card, const uint32_t want[4]) { if (broken) return 0; if (strcmp(tried, folder)) bones_dlss_close(); if (!load(folder)) return 0; memcpy(size, want, sizeof size);
++  const int r = open_(card, whole, want, say); unfit = r < 0; if (!r) broken = 1; if (r) ready = 1; return r > 0; }
++int bones_dlss_draw(void *commands, const uint64_t images[5], const float lens[5], int reset) { if (!ready || unfit) return 0; const int ok = draw(commands, images, lens, reset); if (!ok) { broken = 1; bones_fail("DLSS gave up: from the next picture on the game draws without it"); } return ok; }
+diff --git a/engine/rhi/native/fsr_windows.c b/engine/rhi/native/fsr_windows.c
+new file mode 100644
+index 000000000..ea055ffc4
+--- /dev/null
++++ b/engine/rhi/native/fsr_windows.c
+@@ -0,0 +1,96 @@
++// AMD's FSR 3.1 upscaler and frame generation, from its own DLLs in a folder that the game names when it runs. Nothing of AMD's is part of Bones: below is only what the calls look like, by hand
++// from the public description of the `ffx_api` of the FidelityFX SDK 2.x. gpu.c hands over plain Vulkan objects; this file knows neither wgpu nor Vulkan.
++#define WIN32_LEAN_AND_MEAN
++#include <windows.h>
++#include <stdbool.h>
++#include <stdint.h>
++#include <stdio.h>
++#include <stdlib.h>
++#include <string.h>
++void bones_fail(const char *fmt, ...);
++
++typedef struct Head { uint64_t type; void *next; } Head;
++typedef struct { uint32_t w, h; } Size;
++typedef struct { void *image; uint32_t type, format, w, h, depth, mips, flags, usage, state; } Image;
++typedef struct { void *device, *physical; const void *proc; } Card;
++typedef struct { Head head; Card card; } Backend;
++typedef struct { Head head; uint64_t id; } Pick;
++typedef struct { Head head; uint32_t version; } Built;
++typedef struct { Head head; uint32_t flags; Size scene, picture; void (*say)(uint32_t, const wchar_t *); } Create;
++typedef struct { Head head; uint64_t of; void *card; uint64_t *count, *ids; const char **names; } Versions;
++typedef struct { Head head; void *commands; Image color, depth, motion, exposure, reactive, blended, out; float jitter[2], motion_scale[2]; Size scene, picture; bool sharpen; float sharpness, ms, exposed; bool reset; float near_, far_, fov, metres; uint32_t flags; } Draw;
++typedef struct { int32_t x, y, w, h; } Rect;
++typedef struct { Head head; uint32_t flags; Size picture, scene; uint32_t format; } MiddleCreate;
++typedef struct { Head head; uint32_t format; } Hudless;
++typedef struct { Head head; void *chain, *present, *present_with, *generate, *generate_with; bool on, async; Image plain; uint32_t flags; bool only; Rect part; uint64_t frame; } MiddleSet;
++typedef struct { Head head; uint64_t frame; uint32_t flags; void *commands; Size scene; float jitter[2], motion_scale[2], ms; bool reset; float near_, far_, fov, metres; Image depth, motion; float eye[3], up[3], right[3], ahead[3]; } MiddlePrepare;
++typedef struct { Head head; void *commands; Image picture, out[4]; uint32_t many; bool reset; uint32_t curve; float light[2]; Rect part; uint64_t frame; } MiddleDraw;
++typedef struct { Head head; uint64_t *bytes; } Weight;
++_Static_assert(sizeof(MiddleCreate) == 40 && sizeof(MiddleSet) == 144 && sizeof(MiddlePrepare) == 232 && sizeof(MiddleDraw) == 312, "the calls of ffx_api look otherwise");
++_Static_assert(sizeof(Image) == 48 && sizeof(Draw) == 432 && sizeof(Create) == 48, "the calls of ffx_api look otherwise");
++enum { UPSCALE = 0x10000, UPSCALE_DRAW = 0x10001, UPSCALE_BUILT = 0x1000b, VULKAN = 0x1000003, PICK = 5, VERSIONS = 4 };
++enum { MIDDLE = 0x20001, MIDDLE_SET = 0x20002, MIDDLE_DRAW = 0x20003, MIDDLE_WEIGHT = 0x20007, MIDDLE_HUDLESS = 0x20009, MIDDLE_PREPARE = 0x2000c, MIDDLE_BUILT = 0x2000e };
++// Bones gives light, depth as near / z, and motion without the jitter.
++enum { HDR = 1, NEAR_IS_ONE = 8, NO_FAR = 16, OWN_EXPOSURE = 32, CHECKS = 128, SHOWS = 512 };
++enum { RGBA16F = 4, RG16F = 18, R8 = 25, R32F = 28, TEXTURE = 2, READ = 4, WRITE = 2, STORAGE = 2 };
++
++static uint32_t (*create)(void **, Head *, const void *), (*destroy)(void **, const void *), (*query)(void **, Head *), (*draw)(void **, const Head *), (*set)(void **, const Head *);
++static void *context; static uint32_t size[4]; static Card card; static char tried[1024]; static int broken;
++static int shows(void) { static int k = -1; if (k < 0) { const char *e = getenv("BONES_FSR_VIEW"); k = e && *e == '1'; } return k; }
++static void say(uint32_t kind, const wchar_t *m) { fprintf(stderr, "[fsr] %s: %ls\n", kind ? "warning" : "error", m); }
++
++static int load(const char *folder) {
++  if (!strcmp(tried, folder)) return create != NULL; snprintf(tried, sizeof tried, "%s", folder); create = NULL;
++  wchar_t path[1024], whole[1024]; int n = MultiByteToWideChar(CP_UTF8, 0, folder, -1, path, 980); if (!n) return 0; wcscat(path, L"\\amd_fidelityfx_loader_vk.dll");
++  // A bare name would be looked for all over the machine.
++  if (!GetFullPathNameW(path, 1024, whole, NULL)) return 0; HMODULE m = LoadLibraryExW(whole, NULL, LOAD_WITH_ALTERED_SEARCH_PATH);
++  if (!m) { fprintf(stderr, "[bones] no FSR: %s\\amd_fidelityfx_loader_vk.dll does not load (Windows says %lu). The game draws as without it\n", folder, GetLastError()); return 0; }
++  set = (void *)GetProcAddress(m, "ffxConfigure"); destroy = (void *)GetProcAddress(m, "ffxDestroyContext"); query = (void *)GetProcAddress(m, "ffxQuery"); draw = (void *)GetProcAddress(m, "ffxDispatch"); if (destroy && query && draw) create = (void *)GetProcAddress(m, "ffxCreateContext");
++  if (!create) fprintf(stderr, "[bones] no FSR: the DLL in %s lacks its functions. The game draws as without it\n", folder); return create != NULL; }
++void bones_fsr_close(void) { if (context) destroy(&context, NULL); context = NULL; }
++// Whether a context for this size exists already. If not, `bones_fsr_open` makes it, and closes the last one: the card must have finished with that.
++int bones_fsr_fits(const char *folder, const uint32_t want[4]) { return context && !broken && !strcmp(folder, tried) && !memcmp(size, want, sizeof size); }
++int bones_fsr_failed(const char *folder, const uint32_t want[4]) { (void)want; return broken || (!create && *tried && !strcmp(folder, tried)); }
++int bones_fsr_open(const char *folder, const void *door, const uint32_t want[4]) { void *const *of = door; // instance, card, device, and how to find the functions of the first and the last
++  if (broken) return 0; bones_fsr_close(); if (!load(folder)) return 0; card = (Card){ of[2], of[1], of[4] }; memcpy(size, want, sizeof size);
++  uint64_t ids[16], n = 16, id = 0; const char *names[16], *name = ""; Versions v = { { VERSIONS }, UPSCALE, &card, &n, ids, names }; uint32_t r = query(NULL, &v.head);
++  for (uint64_t i = 0; !r && i < n && i < 16 && !id; i++) if (!strncmp(names[i], "3.1.", 4)) { id = ids[i]; name = names[i]; }
++  if (!id) { broken = 1; fprintf(stderr, "[bones] no FSR: the DLLs in %s hold no version 3.1 for this card (%u). The game draws as without it\n", folder, r); return 0; }
++  Built built = { { UPSCALE_BUILT }, 4u << 22 | 1u << 12 | 2 }; Pick pick = { { PICK, &built }, id }; Backend back = { { VULKAN, &pick }, card };
++  Create c = { { UPSCALE, &back }, HDR | NEAR_IS_ONE | NO_FAR | OWN_EXPOSURE | (shows() ? CHECKS | SHOWS : 0), { want[0], want[1] }, { want[2], want[3] }, say };
++  if ((r = create(&context, &c.head, NULL))) { context = NULL; broken = 1; fprintf(stderr, "[bones] no FSR: it cannot start on this card (%u). The game draws as without it\n", r); return 0; }
++  static int told; if (!told++) fprintf(stderr, "[bones] FSR %s from %u x %u to %u x %u\n", name, want[0], want[1], want[2], want[3]); return 1; }
++static Image image(uint64_t i, uint32_t format, uint32_t w, uint32_t h, int out) { return (Image){ (void *)(uintptr_t)i, TEXTURE, format, w, h, 1, 1, 0, out ? STORAGE : 0, out ? WRITE : READ }; }
++// `images`: light, depth, motion, what has no depth, and where to. `lens`: jitter in pixels of the scene, near plane, field of view in radians, milliseconds. 0: nothing usable was recorded.
++int bones_fsr_draw(void *commands, const uint64_t images[5], const float lens[5], int reset) { if (!context) return 0; const uint32_t w = size[0], h = size[1];
++  Draw d = { .head = { UPSCALE_DRAW }, .commands = commands, .color = image(images[0], RGBA16F, w, h, 0), .depth = image(images[1], R32F, w, h, 0), .motion = image(images[2], RG16F, w, h, 0), .reactive = image(images[3], R8, w, h, 0), .out = image(images[4], RGBA16F, size[2], size[3], 1),
++    .jitter = { lens[0], lens[1] }, .motion_scale = { (float)w, (float)h }, .scene = { w, h }, .picture = { size[2], size[3] }, .ms = lens[4], .exposed = 1, .reset = reset != 0, .near_ = lens[2], .far_ = 3.4e38f, .fov = lens[3], .metres = 1, .flags = shows() ? 1 : 0 };
++  uint32_t r = draw(&context, &d.head); if (r) { broken = 1; bones_fail("FSR gave up (%u): from the next picture on the game draws without it", r); } return !r; }
++
++// Frame generation: a picture between the last two. Bones shows it itself, so AMD's swap chain, which would take the window over, stays out of it.
++enum { BGRA8 = 14, ALONE = 8 };
++static void *middle; static uint32_t msize[4]; static uint64_t mid, mframe; static const char *mname = "";
++// Whether the DLLs in `folder` hold one that this card takes through Vulkan.
++int bones_fsr_middle_can(const char *folder, const void *door) { static char asked[1024]; if (!strcmp(asked, folder)) return mid != 0; snprintf(asked, sizeof asked, "%s", folder); mid = 0; void *const *of = door; if (!load(folder)) return 0; if (!set) return 0;
++  Card c = { of[2], of[1], of[4] }; uint64_t ids[16], n = 16; const char *names[16]; Versions v = { { VERSIONS }, MIDDLE, &c, &n, ids, names }; const uint32_t r = query(NULL, &v.head);
++  for (uint64_t i = 0; !r && i < n && i < 16; i++) { if (shows()) fprintf(stderr, "[fsr] frame generation %s is there\n", names[i]); if (!mid && !strncmp(names[i], "3.1.", 4)) { mid = ids[i]; mname = names[i]; } }
++  if (!mid) fprintf(stderr, "[bones] no FSR frame generation: the DLLs in %s hold no version 3.1 for this card (%u). Every picture is drawn\n", folder, r); return mid != 0; }
++void bones_fsr_middle_close(void) { if (middle) destroy(&middle, NULL); middle = NULL; }
++// `want`: scene and picture. A context of another size is closed: the card must have finished with it.
++int bones_fsr_middle_fits(const uint32_t want[4]) { return middle && !memcmp(msize, want, sizeof msize); }
++int bones_fsr_middle_open(const void *door, const uint32_t want[4]) { void *const *of = door; bones_fsr_middle_close(); if (!mid) return 0; memcpy(msize, want, sizeof msize);
++  Hudless plain = { { MIDDLE_HUDLESS }, BGRA8 }; Built built = { { MIDDLE_BUILT, &plain }, 4u << 22 | 2 }; Pick pick = { { PICK, &built }, mid }; Backend back = { { VULKAN, &pick }, { of[2], of[1], of[4] } };
++  // Depth is near / z without a far plane, as above. The scene is told without its jitter.
++  MiddleCreate c = { { MIDDLE, &back }, 8 | 16 | (shows() ? 64 : 0), { want[2], want[3] }, { want[0], want[1] }, BGRA8 };
++  const uint32_t r = create(&middle, &c.head, NULL); if (r) { middle = NULL; mid = 0; fprintf(stderr, "[bones] no FSR frame generation: it cannot start on this card (%u). Every picture is drawn\n", r); return 0; }
++  uint64_t bytes[2] = { 0 }; Weight w = { { MIDDLE_WEIGHT }, bytes }; if (query(&middle, &w.head)) bytes[0] = 0;
++  static int told; if (!told++) fprintf(stderr, "[bones] FSR frame generation %s, scene %u x %u, picture %u x %u, %.0f MB\n", mname, want[0], want[1], want[2], want[3], (double)bytes[0] / 1048576); return 1; }
++// `images`: the finished picture with the interface, the same without, depth, motion, where to. `lens`: milliseconds since the last picture, near plane, field of view in radians. `camera`: eye, up and ahead.
++// AMD finds the interface by comparing the first two, and leaves it where it stands.
++int bones_fsr_middle_draw(void *commands, const uint64_t images[5], const float lens[3], const float camera[9], int reset) { if (!middle) return 0; const uint32_t w = msize[0], h = msize[1], W = msize[2], H = msize[3]; const float *e = camera, *u = camera + 3, *a = camera + 6; mframe++; const Rect whole = { 0, 0, (int32_t)W, (int32_t)H };
++  MiddleSet s = { .head = { MIDDLE_SET }, .on = true, .plain = image(images[1], BGRA8, W, H, 0), .flags = ALONE, .part = whole, .frame = mframe };
++  MiddlePrepare p = { .head = { MIDDLE_PREPARE }, .frame = mframe, .flags = ALONE, .commands = commands, .scene = { w, h }, .motion_scale = { (float)w, (float)h }, .ms = lens[0], .reset = reset != 0, .near_ = lens[1], .far_ = 3.4e38f, .fov = lens[2], .metres = 1, .depth = image(images[2], R32F, w, h, 0), .motion = image(images[3], RG16F, w, h, 0),
++    .eye = { e[0], e[1], e[2] }, .up = { u[0], u[1], u[2] }, .right = { a[1] * u[2] - a[2] * u[1], a[2] * u[0] - a[0] * u[2], a[0] * u[1] - a[1] * u[0] }, .ahead = { a[0], a[1], a[2] } };
++  MiddleDraw d = { .head = { MIDDLE_DRAW }, .commands = commands, .picture = image(images[0], BGRA8, W, H, 0), .out = { image(images[4], BGRA8, W, H, 1) }, .many = 1, .reset = reset != 0, .light = { 0, 200 }, .part = whole, .frame = mframe };
++  uint32_t r = set(&middle, &s.head); if (!r) r = draw(&middle, &p.head); if (!r) r = draw(&middle, &d.head);
++  if (r) { mid = 0; bones_fail("FSR frame generation gave up (%u): from now on every picture is drawn", r); } return !r; }
+diff --git a/engine/rhi/native/gpu.c b/engine/rhi/native/gpu.c
+index f4263e7f0..f581b7c79 100644
+--- a/engine/rhi/native/gpu.c
++++ b/engine/rhi/native/gpu.c
+@@ -38,7 +38,7 @@ static int has_rays, has_marks;
+ #else
+ enum { has_rays = 0 };
+ #endif
+-typedef struct { WGPUTexture t; WGPUTextureView v; uint32_t heeded, samples; } TexRec;
++typedef struct { WGPUTexture t; WGPUTextureView v; uint32_t heeded, samples, filled; } TexRec;
+ // Views and groups remember what they are made of: sending a group whose buffer or texture is gone would end the program.
+ typedef struct { WGPUTextureView v; uint32_t tex; } ViewRec;
+ typedef struct { WGPUBindGroup g; uint32_t n, id[32]; uint8_t kind[32]; } GrpRec;
+@@ -247,6 +247,37 @@ static void paint(WGPUCommandEncoder e, WGPUTexture to, WGPUTextureView from) {
+   WGPUTextureView v = wgpuTextureCreateView(to, NULL); WGPURenderPassColorAttachment c = { .view = v, .depthSlice = WGPU_DEPTH_SLICE_UNDEFINED, .loadOp = WGPULoadOp_Clear, .storeOp = WGPUStoreOp_Store }; WGPURenderPassDescriptor d = { .colorAttachmentCount = 1, .colorAttachments = &c };
+   WGPURenderPassEncoder r = wgpuCommandEncoderBeginRenderPass(e, &d); wgpuRenderPassEncoderSetPipeline(r, p); wgpuRenderPassEncoderSetBindGroup(r, 0, g, 0, NULL); wgpuRenderPassEncoderDraw(r, 3, 1, 0, 0); wgpuRenderPassEncoderEnd(r); wgpuRenderPassEncoderRelease(r); wgpuTextureViewRelease(v); }
+ uint32_t bones_gpu_texture(const uint32_t *d, size_t n); void bones_gpu_destroy(uint32_t k, uint32_t id);
++// The upscalers of AMD and NVIDIA, see fsr_windows.c and dlss_windows.c. They record Vulkan commands of their own, for which the library needs a door that the released wgpu-native has not.
++#if defined(_WIN32) && __has_include(<webgpu/wgpu_vulkan.h>)
++#include <webgpu/wgpu_vulkan.h>
++#define UPSCALES 1
++#define UPSCALER(x) int bones_##x##_fits(const char *folder, const uint32_t want[4]), bones_##x##_failed(const char *folder, const uint32_t want[4]), bones_##x##_open(const char *folder, const void *card, const uint32_t want[4]), bones_##x##_draw(void *commands, const uint64_t images[5], const float lens[5], int reset); void bones_##x##_close(void);
++UPSCALER(fsr) UPSCALER(dlss)
++static const struct { const char *name; uint32_t needs; int (*fits)(const char *, const uint32_t[4]), (*failed)(const char *, const uint32_t[4]), (*open)(const char *, const void *, const uint32_t[4]), (*draw)(void *, const uint64_t[5], const float[5], int); void (*close)(void); } UP[] = { { 0 },
++  // FSR takes derivatives in compute shaders for granted, and 16 bit numbers, which the bridge switches on along with them.
++  { "FSR", WGPUVulkanExtra_ComputeDerivatives, bones_fsr_fits, bones_fsr_failed, bones_fsr_open, bones_fsr_draw, bones_fsr_close }, { "DLSS", WGPUVulkanExtra_Dlss, bones_dlss_fits, bones_dlss_failed, bones_dlss_open, bones_dlss_draw, bones_dlss_close } };
++static uint32_t upscales; // which of them is open
++static void end_upscaler(void) { if (upscales) { mark(); poll_gpu(1); UP[upscales].close(); upscales = 0; } }
++static uint32_t between_from(const uint8_t *folder, size_t n);
++uint32_t bones_gpu_upscaler(const uint8_t *p, size_t pn, const uint32_t *w, size_t n) { if (!D || lost) return 0; if (n > 4 && w[4] == 3) return between_from(p, pn); if (!pn || pn > 900) { end_upscaler(); return 0; }
++  SHORT(n, 5, "upscaler"); const uint32_t k = w[4]; if (k < 1 || k > 2) return 0; if (upscales && upscales != k) end_upscaler(); char folder[901]; memcpy(folder, p, pn); folder[pn] = 0; if (UP[k].fits(folder, w)) return 1; if (UP[k].failed(folder, w)) return 0; WGPUVulkanDevice v; static int told[3];
++  if (!wgpuDeviceGetVulkan(D, &v) || (v.extras & UP[k].needs) != UP[k].needs) { if (!told[k]++) fprintf(stderr, "[bones] no %s: this card or its driver lacks what it needs. The game draws as without it\n", UP[k].name); return 0; }
++  mark(); poll_gpu(1); const void *card[] = { v.instance, v.physicalDevice, v.device, v.getInstanceProcAddr, v.getDeviceProcAddr }; const int ok = UP[k].open(folder, card, w); upscales = ok ? k : 0; return (uint32_t)ok; }
++// An empty pass that only looks at the clock, once all that was sent before is done. `at`: which of the two times of a slot.
++static void look_at_clock(WGPUCommandEncoder e, uint32_t ts, int at) { if (!ts) return; const uint32_t i = (ts - 1) * 2, no = WGPU_QUERY_SET_INDEX_UNDEFINED; WGPUPassTimestampWrites w = { .querySet = qs, .beginningOfPassWriteIndex = at ? no : i, .endOfPassWriteIndex = at ? i + 1 : no }; WGPUComputePassDescriptor d = { .timestampWrites = &w };
++  WGPUComputePassEncoder c = wgpuCommandEncoderBeginComputePass(e, &d); wgpuComputePassEncoderEnd(c); wgpuComputePassEncoderRelease(c); }
++// `*e` brings the pictures into the states that the upscaler expects and is finished; an encoder of their own holds its commands, for wgpu must have written nothing into that; what follows goes into a new one.
++// All of them are sent together, in this order: `o` takes the finished ones. wgpu keeps account of the pictures by the states before, in which the upscaler leaves them.
++static size_t upscale(WGPUCommandEncoder *e, const uint32_t *w, uint32_t ts, WGPUCommandBuffer *o) { WGPUVulkanTransition to[5]; uint64_t images[5]; float lens[5]; for (int i = 0; i < 5; i++) lens[i] = F(w[5 + i]);
++  for (int i = 0; i < 5; i++) { TexRec *t = get(TEX, w[i]); if (!t) return 0; to[i] = (WGPUVulkanTransition){ t->t, i < 4 ? WGPUVulkanState_Sampled : WGPUVulkanState_Storage }; if (!(images[i] = wgpuTextureGetVulkanImage(t->t))) return 0;
++    // wgpu clears what it never saw drawn when it is first read, and it sees nothing of this.
++    if (i == 4 && !t->filled) { t->filled = 1; if (!t->v) t->v = wgpuTextureCreateView(t->t, NULL); WGPURenderPassColorAttachment c = { .view = t->v, .depthSlice = WGPU_DEPTH_SLICE_UNDEFINED, .loadOp = WGPULoadOp_Clear, .storeOp = WGPUStoreOp_Store }; WGPURenderPassDescriptor r = { .colorAttachmentCount = 1, .colorAttachments = &c }; WGPURenderPassEncoder p = wgpuCommandEncoderBeginRenderPass(*e, &r); wgpuRenderPassEncoderEnd(p); wgpuRenderPassEncoderRelease(p); } }
++  look_at_clock(*e, ts, 0); if (!wgpuCommandEncoderVulkanTransition(*e, 5, to)) return 0; size_t k = 0;
++  o[k++] = wgpuCommandEncoderFinish(*e, NULL); wgpuCommandEncoderRelease(*e); WGPUCommandEncoder own = wgpuDeviceCreateCommandEncoder(D, NULL); void *raw = wgpuCommandEncoderOpenVulkan(own); const int ok = raw && UP[upscales].draw(raw, images, lens, w[10] != 0);
++  if (ok) o[k++] = wgpuCommandEncoderFinish(own, NULL); wgpuCommandEncoderRelease(own); *e = wgpuDeviceCreateCommandEncoder(D, NULL); look_at_clock(*e, ts, 1); return k; }
++#else
++uint32_t bones_gpu_upscaler(const uint8_t *p, size_t pn, const uint32_t *w, size_t n) { (void)p; (void)w; (void)n; static int told; if (D && pn && !told++) fprintf(stderr, "[bones] no FSR or DLSS: this build has no door to Vulkan. The game draws as without it\n"); return 0; }
++#endif
+ // Pictures between two that were drawn. macOS on a computer only: the library with this door is not built for phones.
+ #if defined(__APPLE__) && defined(RAYS)
+ int bones_between_can(void *device); int bones_between_encode(void *buffer, void *const tex[6], const float lens[4], int reset); float bones_between_ms(void); float bones_between_middle(void);
+@@ -265,6 +296,32 @@ static TexRec *between(uint32_t beats) { int go = wanted && (!S || beats > 1), h
+   WGPUCommandEncoder e = wgpuDeviceCreateCommandEncoder(D, NULL); void *raw = wgpuCommandEncoderGetNativeMetalCommandBuffer(e); went = raw && bones_between_encode(raw, t, lens, cut);
+   WGPUCommandBuffer c = wgpuCommandEncoderFinish(e, NULL); wgpuQueueSubmit(Q, 1, &c); wgpuCommandBufferRelease(c); wgpuCommandEncoderRelease(e);
+   return went && !cut ? to : NULL; }
++#elif defined(UPSCALES)
++// By AMD's frame generation, see fsr_windows.c. It takes 18 words: after those of the others the eye, and the ways up and ahead.
++int bones_fsr_middle_can(const char *folder, const void *door), bones_fsr_middle_fits(const uint32_t want[4]), bones_fsr_middle_open(const void *door, const uint32_t want[4]), bones_fsr_middle_draw(void *commands, const uint64_t images[5], const float lens[3], const float camera[9], int reset); void bones_fsr_middle_close(void);
++static uint32_t half, halfw, halfh, given[18]; static int wanted, went, able, unasked, opened;
++static int card_of(const void *of[5]) { WGPUVulkanDevice v; if (!wgpuDeviceGetVulkan(D, &v) || !(v.extras & WGPUVulkanExtra_ComputeDerivatives) || !wgpuDeviceHasFeature(D, WGPUFeatureName_BGRA8UnormStorage)) return 0; of[0] = v.instance; of[1] = v.physicalDevice; of[2] = v.device; of[3] = v.getInstanceProcAddr; of[4] = v.getDeviceProcAddr; return 1; }
++static uint32_t between_from(const uint8_t *p, size_t n) { if (!n || n > 900) return 0; char folder[901]; memcpy(folder, p, n); folder[n] = 0; const void *card[5]; if (!card_of(card)) return 0; return (uint32_t)(able = bones_fsr_middle_can(folder, card)); }
++uint32_t bones_gpu_between(const uint32_t *w, size_t n) { if (!D || lost || !able) return 0; if (!n) return 1; SHORT(n, 18, "between"); for (int i = 0; i < 4; i++) if (!get(TEX, w[i])) return 0;
++  if (!half || halfw != W || halfh != H) { if (half) bones_gpu_destroy(TEX, half); halfw = W; halfh = H; went = 0; const uint32_t d[] = { 2, W, H, 1, 1, 1, 5, 1 | 4 | 8 | 16 }; half = bones_gpu_texture(d, 8); if (!half) return 0;
++    // wgpu clears what it never saw drawn when it is first read, and it sees nothing of this.
++    WGPUCommandEncoder e = wgpuDeviceCreateCommandEncoder(D, NULL); TexRec *to = get(TEX, half); if (!to->v) to->v = wgpuTextureCreateView(to->t, NULL); WGPURenderPassColorAttachment c = { .view = to->v, .depthSlice = WGPU_DEPTH_SLICE_UNDEFINED, .loadOp = WGPULoadOp_Clear, .storeOp = WGPUStoreOp_Store }; WGPURenderPassDescriptor r = { .colorAttachmentCount = 1, .colorAttachments = &c };
++    WGPURenderPassEncoder p = wgpuCommandEncoderBeginRenderPass(e, &r); wgpuRenderPassEncoderEnd(p); wgpuRenderPassEncoderRelease(p); WGPUCommandBuffer b = wgpuCommandEncoderFinish(e, NULL); wgpuQueueSubmit(Q, 1, &b); wgpuCommandBufferRelease(b); wgpuCommandEncoderRelease(e); }
++  memcpy(given, w, sizeof given); wanted = 1; return half; }
++static uint32_t slot_for(uint32_t ts);
++// The picture between, if this frame given for one and it stands long enough to give half of its time away. NULL otherwise. A game that asks no more gets its memory back after a second.
++static TexRec *between(uint32_t beats) { const int go = wanted && (!S || beats > 1), had = went; unasked = wanted ? 0 : unasked + 1; wanted = went = 0; if (opened && unasked > 60) { mark(); poll_gpu(1); bones_fsr_middle_close(); opened = 0; }
++  if (!go || halfw != W || halfh != H || !alive(TEX, half)) return NULL; WGPUVulkanTransition to[5] = { { ((TexRec *)T[TEX].p[1])->t, WGPUVulkanState_Sampled } }; uint64_t images[5];
++  for (int i = 1; i < 5; i++) { const uint32_t id = i == 4 ? half : given[i == 1 ? 0 : i]; if (!alive(TEX, id)) return NULL; to[i] = (WGPUVulkanTransition){ ((TexRec *)get(TEX, id))->t, i == 4 ? WGPUVulkanState_Storage : WGPUVulkanState_Sampled }; }
++  for (int i = 0; i < 5; i++) if (!(images[i] = wgpuTextureGetVulkanImage(to[i].texture))) return NULL;
++  const uint32_t size[4] = { wgpuTextureGetWidth(to[2].texture), wgpuTextureGetHeight(to[2].texture), W, H }; int cut = given[4] || !had;
++  if (!bones_fsr_middle_fits(size)) { const void *card[5]; if (!card_of(card)) return NULL; mark(); poll_gpu(1); cut = 1; opened = able = bones_fsr_middle_open(card, size); if (!able) return NULL; }
++  const float lens[3] = { F(given[5]) * 1000, F(given[6]), F(given[7]) * 0.01745329f }; float camera[9]; for (int i = 0; i < 9; i++) camera[i] = F(given[9 + i]); const uint32_t ts = slot_for(64); WGPUCommandBuffer o[3]; size_t k = 0;
++  WGPUCommandEncoder e = wgpuDeviceCreateCommandEncoder(D, NULL); look_at_clock(e, ts, 0); const int in = wgpuCommandEncoderVulkanTransition(e, 5, to); o[k++] = wgpuCommandEncoderFinish(e, NULL); wgpuCommandEncoderRelease(e);
++  WGPUCommandEncoder own = wgpuDeviceCreateCommandEncoder(D, NULL); void *raw = in ? wgpuCommandEncoderOpenVulkan(own) : NULL; went = raw && bones_fsr_middle_draw(raw, images, lens, camera, cut); if (went) o[k++] = wgpuCommandEncoderFinish(own, NULL); else able = 0; wgpuCommandEncoderRelease(own);
++  e = wgpuDeviceCreateCommandEncoder(D, NULL); look_at_clock(e, ts, 1); o[k++] = wgpuCommandEncoderFinish(e, NULL); wgpuCommandEncoderRelease(e); wgpuQueueSubmit(Q, k, o); while (k) wgpuCommandBufferRelease(o[--k]);
++  return went && !cut ? get(TEX, half) : NULL; }
++static float bones_between_ms(void) { return 0; } static float bones_between_middle(void) { return 0; } // timer slot 64 has it
+ #else
+ uint32_t bones_gpu_between(const uint32_t *w, size_t n) { (void)w; (void)n; return 0; }
+ static TexRec *between(uint32_t beats) { (void)beats; return NULL; }
+@@ -546,12 +603,13 @@ static void read_timers(void) { uint64_t was = now_; uint32_t more = extra; if (
+   WGPUCommandBuffer b = wgpuCommandEncoderFinish(e, NULL); wgpuCommandEncoderRelease(e); wgpuQueueSubmit(Q, 1, &b); wgpuCommandBufferRelease(b); qstate = 1; qpend = qused; qused = 0;
+   settle(qres, 0, qmap); wgpuBufferMapAsync(qmap, WGPUMapMode_Read, 0, slots * 256, (WGPUBufferMapCallbackInfo){ .mode = WGPUCallbackMode_AllowSpontaneous, .callback = on_q }); }
+ // How many words follow each opcode; 1 and 3 say themselves how long they are.
+-static const uint8_t WORDS[] = { 0, 1, 1, 3, 4, 3, 6, 4, 4, 5, 2, 2, 0, 1, 3, 2, 5, 12, 12, 13, 3, 2 };
++static const uint8_t WORDS[] = { 0, 1, 1, 3, 4, 3, 6, 4, 4, 5, 2, 2, 0, 1, 3, 2, 5, 12, 12, 13, 3, 2, 12 };
+ static uint32_t slot_for(uint32_t ts) { if (!has_ts || ts > 64) return 0; if (ts) { qused |= 1ull << (ts - 1); now_ |= 1ull << (ts - 1); return ts; } return watch && extra < ALL - 64 ? 65 + extra++ : 0; }
+ int32_t bones_gpu_submit(const uint32_t *c, size_t n) { if (!D || lost) return -1; const uint32_t *c0 = c, *end = c + n; uint32_t e0 = errcount, op = 0; uint64_t used = qused, now0 = now_; uint32_t extra0 = extra; size_t at = 0; WGPUCommandEncoder E = wgpuDeviceCreateCommandEncoder(D, NULL); WGPURenderPassEncoder R = NULL; WGPUComputePassEncoder C = NULL; int single = 0;
++  WGPUCommandBuffer sent[8]; size_t sends = 0; // finished already, see `upscale`
+ #define NEED(x) if (!(x)) goto bad
+ // The timers of a submit that is not sent are never written, so nobody may wait for them.
+-#define UNDO (qused = used, now_ = now0, extra = extra0)
++#define UNDO do { qused = used; now_ = now0; extra = extra0; while (sends) wgpuCommandBufferRelease(sent[--sends]); } while (0)
+ #define HAVE(n) NEED((size_t)(end - c) >= (size_t)(n))
+   while (c < end) { at = (size_t)(c - c0); op = *c++; if (op < sizeof WORDS) HAVE(WORDS[op]); switch (op) {
+       case 1: { NEED(!R && !C); uint32_t nc = *c++; WGPURenderPassColorAttachment a[8] = { 0 }; NEED(nc <= 8); HAVE(nc * 8 + 6); for (uint32_t i = 0; i < nc; i++, c += 8) { a[i] = (WGPURenderPassColorAttachment){ .view = view(c[0]), .resolveTarget = view(c[1]), .depthSlice = WGPU_DEPTH_SLICE_UNDEFINED, .loadOp = c[2] ? WGPULoadOp_Clear : WGPULoadOp_Load, .storeOp = c[3] ? WGPUStoreOp_Store : WGPUStoreOp_Discard, .clearValue = { F(c[4]), F(c[5]), F(c[6]), F(c[7]) } }; NEED(a[i].view && (!c[1] || a[i].resolveTarget)); }
+@@ -583,12 +641,15 @@ int32_t bones_gpu_submit(const uint32_t *c, size_t n) { if (!D || lost) return -
+         for (uint32_t i = 0; ok && i < ni; i++, c += 15) { in[i].blas = get(BLAS, c[0]); in[i].customData = c[1] & 0xffffffu; in[i].mask = c[2] & 255; memcpy(in[i].transform, c + 3, 48); ok = in[i].blas != NULL; }
+         int mark = ok && ts; if (mark) wgpuCommandEncoderWriteTimestamp(E, qs, (ts - 1) * 2);
+         if (ok) wgpuCommandEncoderBuildAccelerationStructures(E, nb, b, t, ni, in); if (mark) wgpuCommandEncoderWriteTimestamp(E, qs, (ts - 1) * 2 + 1); free(b); free(in); NEED(ok); break; }
++#endif
++#ifdef UPSCALES
++      case 22: { NEED(!R && !C && upscales && sends + 3 <= sizeof sent / sizeof *sent); const uint32_t ts = slot_for(*c++); const size_t k = upscale(&E, c, ts, sent + sends); NEED(k); sends += k; c += 11; break; }
+ #endif
+       default: goto bad; } }
+   NEED(!R && !C);
+   WGPUCommandBuffer b = wgpuCommandEncoderFinish(E, NULL); wgpuCommandEncoderRelease(E); if (!b) { UNDO; return -1; }
+   if (errcount != e0) { wgpuCommandBufferRelease(b); UNDO; return -1; } // sending it would end the program
+-  wgpuQueueSubmit(Q, 1, &b); wgpuCommandBufferRelease(b); return errcount == e0 ? 0 : -1;
++  sent[sends++] = b; wgpuQueueSubmit(Q, sends, sent); while (sends) wgpuCommandBufferRelease(sent[--sends]); return errcount == e0 ? 0 : -1;
+ bad: UNDO; bones_fail("submit: command %u at word %zu of %zu is cut short, out of place or names something that is gone", op, at, n); if (R) { wgpuRenderPassEncoderEnd(R); wgpuRenderPassEncoderRelease(R); } if (C) { wgpuComputePassEncoderEnd(C); wgpuComputePassEncoderRelease(C); } wgpuCommandEncoderRelease(E); return -1; }
+ uint32_t bones_gpu_timings(float *o, size_t n) { if (D && !lost && !presents) { read_timers(); wgpuDevicePoll(D, 0, NULL); } for (size_t i = 0; i < n && i < 65; i++) o[i] = ms[i]; if (n > 64 && o[64] > 0) o[64] += bones_between_ms(); return has_ts; }
+ 
+diff --git a/engine/rhi/package.blood b/engine/rhi/package.blood
+index 3b52134b2..cbfde3315 100644
+--- a/engine/rhi/package.blood
++++ b/engine/rhi/package.blood
+@@ -22,7 +22,7 @@ Package {
+             libs: ["bones_player", "wgpu_native", "m", "dl", "pthread"]
+         }
+         windows: Link {
+-            c_sources: ["native/gpu.c", "native/film.c", "native/film_windows.c"]
++            c_sources: ["native/gpu.c", "native/film.c", "native/film_windows.c", "native/fsr_windows.c", "native/dlss_windows.c"]
+             include_dirs: ["native", "third_party/wgpu/windows/include"]
+             c_flags: ["-std=gnu17", "-O2", "-Wno-unused-parameter", "-D_CRT_SECURE_NO_WARNINGS"]
+             lib_dirs: ["third_party/wgpu/windows/lib"]
+diff --git a/engine/rhi/rhi.blood b/engine/rhi/rhi.blood
+index ff27a96e8..ca5436dbc 100644
+--- a/engine/rhi/rhi.blood
++++ b/engine/rhi/rhi.blood
+@@ -505,11 +505,18 @@ pub fn destroy_pipeline(p: Pipeline) needs { Host } { Host.destroy(8, p.id) }
+ pub fn Caps.holds(c: Caps, f: Format) -> bool { if f.code < 40 { true } else if f.code < 49 { c.bc } else if f.code < 55 { c.astc } else { c.etc2 } }
+ /// What a picture between the last two is made of. `now` and `before` are BGRA8 and as large as the screen, without the interface; `depth` (near / z) is DEPTH32F and
+ /// `motion` RG16F, from this picture to the one before in parts of its size, both as large as the scene.
+-@derive(Copy) pub struct Between { pub now: Texture, pub before: Texture, pub depth: Texture, pub motion: Texture, pub cut: bool = false, pub dt: f32, pub near: f32, pub fov: f32, pub aspect: f32 }
+-/// Whether `between` does anything here: only natively on macOS 26 and later, with the library of tools/build-wgpu-rays.sh.
++@derive(Copy) pub struct Between { pub now: Texture, pub before: Texture, pub depth: Texture, pub motion: Texture, pub cut: bool = false, pub dt: f32, pub near: f32, pub fov: f32, pub aspect: f32, pub eye: [f32; 3] = [0.0; 3], pub up: [f32; 3] = [0.0, 1.0, 0.0], pub ahead: [f32; 3] = [0.0, 0.0, -1.0] }
++/// Whether `between` does anything here: only natively on macOS 26 and later, with the library of tools/build-wgpu-rays.sh, or on Windows once `can_between_from` said so.
+ pub fn can_between() -> bool needs { Host } { Host.between([]) != 0 }
++/// The same on Windows, where AMD's FSR 3.1 makes them, from the DLLs in `folder`, with a wgpu-native that has the bridge to Vulkan. It takes `depth` as R32F.
++pub fn can_between_from(folder: str) -> bool needs { Host } { folder != "" && Host.upscaler(folder, [0, 0, 0, 0, 3]) != 0 }
+ /// Asks that the next present first shows a generated picture, for the first half of the beats that this one stands. `fov` is vertical, in degrees. The texture holds it afterwards.
+-pub fn between(b: Between) -> Texture needs { Host } { Texture { id: Host.between([b.now.id, b.before.id, b.depth.id, b.motion.id, flag(b.cut), b.dt.to_bits(), b.near.to_bits(), b.fov.to_bits(), b.aspect.to_bits()]) } }
++pub fn between(b: Between) -> Texture needs { Host } { Texture { id: Host.between([b.now.id, b.before.id, b.depth.id, b.motion.id, flag(b.cut), b.dt.to_bits(), b.near.to_bits(), b.fov.to_bits(), b.aspect.to_bits(), b.eye[0].to_bits(), b.eye[1].to_bits(), b.eye[2].to_bits(), b.up[0].to_bits(), b.up[1].to_bits(), b.up[2].to_bits(), b.ahead[0].to_bits(), b.ahead[1].to_bits(), b.ahead[2].to_bits()]) } }
++/// Who makes a whole picture of a smaller scene: Bones, AMD's FSR 3.1, or NVIDIA's DLSS.
++@derive(Copy, Eq) pub enum Upscaler { Off, Fsr, Dlss }
++/// Makes one of them ready to fill a scene of `w` x `h` up to `out_w` x `out_h`, from the DLLs in `folder`, and tells whether it is: only natively on Windows, with a wgpu-native that has the bridge to
++/// Vulkan. Ask before every picture; it costs nothing while the answer stays the same. With `.Off` what it holds is given back.
++pub fn upscaler(who: Upscaler, folder: str, w: u32, h: u32, out_w: u32, out_h: u32) -> bool needs { Host } { Host.upscaler(if who == .Off { "" } else { folder }, [w, h, out_w, out_h, match who { .Off => 0, .Fsr => 1, .Dlss => 2 }]) != 0 }
+ /// Of which reading `Caps.reads_scene` and `Caps.reads_depth` tell when a group, a view or a copy is made of a texture.
+ @derive(Copy, Eq) pub enum Heed { None, Scene, Depth }
+ pub fn heed(t: Texture, what: Heed) needs { Host } { if t.id != 0 { Host.heed(t.id, match what { .None => 0, .Scene => 1, .Depth => 2 }) } }
+diff --git a/engine/rhi/web/host.js b/engine/rhi/web/host.js
+index 6042d825b..22e9ee7ca 100644
+--- a/engine/rhi/web/host.js
++++ b/engine/rhi/web/host.js
+@@ -798,7 +798,7 @@ const play = async (wasmUrl, canvas, stopped, page) => {
+     write_texture: (t, r, rn, p, n) => writeTex(t, [...u32(r, rn)], u8(p, n)), write_texture_f32: (t, r, rn, p, n) => writeTex(t, [...u32(r, rn)], u8(p, n * 4)),
+     view: (p, n) => { const d = u32(p, n), r = get(TEX, d[0]); if (r.plain) { firm(r); r.plain = null } heed(r); if (d[0] === 1) stays = true; const v = image(r, { dimension: VD[d[1]], baseMipLevel: d[2], mipLevelCount: d[3] || undefined, baseArrayLayer: d[4], arrayLayerCount: d[5] || undefined, aspect: ['all', 'stencil-only', 'depth-only'][d[6]], format: form[d[7]] }); return put(VIEW, v) },
+     sampler: (p, n) => { const d = u32(p, n); return put(SAMP, D.createSampler({ addressModeU: WRAP[d[0]], addressModeV: WRAP[d[1]], addressModeW: WRAP[d[2]], magFilter: LN[d[3]], minFilter: LN[d[4]], mipmapFilter: LN[d[5]], compare: CMP[d[6]], maxAnisotropy: d[7] || 1, lodMinClamp: F(d[8]), lodMaxClamp: F(d[9]) })) },
+-    shader: (p, n) => (fresh = true, put(SHAD, shader(str(p, n)))), more: () => part('more'), part: (p, n) => part(str(p, n)), part_gently: (p, n) => gently(str(p, n)), part_likely: (p, n, yes) => likely(str(p, n), yes), between: () => 0, part_there: (p, n) => +there(str(p, n)), ready: id => { const q = get(PIPE, id); return +made_now(ones && q.scene ? solo(q) : q) }, dress: (p, n) => dress(str(p, n)), single: on => +fewer(!!on),
++    shader: (p, n) => (fresh = true, put(SHAD, shader(str(p, n)))), more: () => part('more'), part: (p, n) => part(str(p, n)), part_gently: (p, n) => gently(str(p, n)), part_likely: (p, n, yes) => likely(str(p, n), yes), between: () => 0, upscaler: () => 0, part_there: (p, n) => +there(str(p, n)), ready: id => { const q = get(PIPE, id); return +made_now(ones && q.scene ? solo(q) : q) }, dress: (p, n) => dress(str(p, n)), single: on => +fewer(!!on),
+     try_shader: (p, n) => { const m = shader(str(p, n)), s = { t: null }; watched(m); tried.set(m, s); trying++
+       m.made.getCompilationInfo().then(i => { s.t = i.messages.filter(x => x.type === 'error').map(x => `wgsl:${x.lineNum}:${x.linePos} ${x.message}\n${x.lineNum} │ ${(m.code.split('\n')[x.lineNum - 1] ?? '').slice(0, 300)}\n│ ^`).join('\n') }, e => { s.t = String(e) }).then(() => { trying--; page.news?.() }); return put(SHAD, m) },
+     shader_state: (id, p, n) => { const m = T[SHAD][id & SLOT], s = m && gen[SHAD][id & SLOT] === id >>> 20 ? tried.get(m) : { t: 'there is no such shader' }; return !s ? 0 : s.t === null ? -1 : out(s.t, p, n) },
+diff --git a/games/gputest/between_tests.blood b/games/gputest/between_tests.blood
+index 642ed0b5d..1b8cd7ded 100644
+--- a/games/gputest/between_tests.blood
++++ b/games/gputest/between_tests.blood
+@@ -23,17 +23,19 @@ fn flying_by(mut f: gfx.Frame, mut b: gfx.Batch, blocks: [u32], red: u32, t: f32
+     assert c.submit()
+     rhi.read_pixels(rhi.SCREEN, BETWEEN_W, BETWEEN_H, true)
+ }
+-/// The mean difference of two pictures, 0..255.
++/// The mean difference of the colours of two pictures, 0..255. AMD's generated ones have no alpha.
+ fn mean_gap(a: [u8], b: [u8]) -> f32 {
+     let sum: u64 = 0
+-    for i in 0..a.len() { sum += if a[i] > b[i] { (a[i] - b[i]).to_u64() } else { (b[i] - a[i]).to_u64() } }
+-    sum.to_f32() / a.len().to_f32()
++    for i in 0..a.len() { if i % 4 != 3 { sum += if a[i] > b[i] { (a[i] - b[i]).to_u64() } else { (b[i] - a[i]).to_u64() } } }
++    sum.to_f32() / (a.len() / 4 * 3).to_f32()
+ }
+ 
+ test "between: a generated picture is what would have been drawn there, far closer than its neighbours" {
+     provide { rhi.Host, plat.Plat } {
+         assert plat.Plat.open("test", BETWEEN_W, BETWEEN_H, 1) == 0
+-        if !rhi.can_between() {
++        // On Windows AMD's DLLs do it, from the folder that `BETWEEN_FILES` names.
++        let files = app.env("BETWEEN_FILES") ?? ""
++        if !rhi.can_between_from(files) && !rhi.can_between() {
+             plat.Plat.log("no frame generation here: nothing to test")
+             return
+         }
+@@ -49,6 +51,7 @@ test "between: a generated picture is what would have been drawn there, far clos
+             for i in 0..16u32 { truth = flying_by(mut f, mut b, blocks, red, i.to_f32() * 0.5, turning) }
+             f.cut()
+             f.generate = true
++            f.generate_files = files.clone()
+             let past: Vec<u8> = []
+             let last: Vec<u8> = []
+             for i in 0..9u32 {
+diff --git a/tools/dlss/bones_dlss.c b/tools/dlss/bones_dlss.c
+new file mode 100644
+index 000000000..86701e7a7
+--- /dev/null
++++ b/tools/dlss/bones_dlss.c
+@@ -0,0 +1,70 @@
++// NVIDIA's DLSS Super Resolution for `gfx.Frame.upscaler`: a DLL of its own, so that Bones holds and needs nothing of NVIDIA's. build.sh makes it from here and from the DLSS SDK, which one gets from
++// NVIDIA under NVIDIA's licence. It lies in one folder with nvngx_dlss.dll, and dlss_windows.c finds it there. What it exports has the shape that both files write down by hand: `bones_dlss_shape`.
++#define WIN32_LEAN_AND_MEAN
++#include <windows.h>
++#include <stdbool.h>
++#include <stdint.h>
++#include <stdio.h>
++#include <stdlib.h>
++#include <string.h>
++#define VK_NO_PROTOTYPES
++#include <vulkan/vulkan.h>
++#include <nvsdk_ngx_helpers.h>
++#include <nvsdk_ngx_helpers_vk.h>
++#ifndef BONES_DLSS_PROJECT
++#error "name the game: -DBONES_DLSS_PROJECT=\"a GUID of its own\""
++#endif
++#define API __declspec(dllexport)
++typedef struct { void *instance, *physical, *device; const void *instance_proc, *device_proc; } Card;
++typedef void (*Say)(const char *);
++static Card card; static Say say; static NVSDK_NGX_Parameter *with; static NVSDK_NGX_Handle *made; static uint32_t size[4]; static int mode, preset;
++static PFN_vkCmdPipelineBarrier wait_for; static PFN_vkCreateImageView make_view; static PFN_vkDestroyImageView drop_view;
++// Views live until the card has long finished with them. The upscaler is asked once a picture, and no picture waits behind this many.
++enum { PAST = 64 }; static VkImageView views[PAST][4]; static uint32_t turn;
++static int wordy(void) { static int k = -1; if (k < 0) { const char *e = getenv("BONES_DLSS_SAY"); k = e && *e == '1'; } return k; }
++static void tell(const char *f, ...) { char t[600]; va_list a; va_start(a, f); vsnprintf(t, sizeof t, f, a); va_end(a); if (say) say(t); }
++static void NVSDK_CONV hear(const char *m, NVSDK_NGX_Logging_Level l, NVSDK_NGX_Feature f) { (void)l; (void)f; if (wordy()) fprintf(stderr, "[ngx] %s%s", m, *m && m[strlen(m) - 1] == '\n' ? "" : "\n"); }
++static void let_go(void) { if (made) NVSDK_NGX_VULKAN_ReleaseFeature(made); made = NULL; for (int i = 0; i < PAST; i++) for (int k = 0; k < 4; k++) if (views[i][k]) { drop_view((VkDevice)card.device, views[i][k], NULL); views[i][k] = VK_NULL_HANDLE; } }
++
++API uint32_t bones_dlss_shape(void) { return 1; }
++// Gives back the memory; the card must have finished with all that was drawn. NGX itself stays until the program ends: once shut down it does not start a second time (310.9.16 answers bad00012).
++API void bones_dlss_close(void) { if (card.device) let_go(); }
++// 1: ready for this size. 0: never on this machine. -1: not for this size.
++API int bones_dlss_open(const Card *on, const wchar_t *folder, const uint32_t want[4], Say to) { say = to;
++  if (!card.device) { PFN_vkGetInstanceProcAddr gi = (PFN_vkGetInstanceProcAddr)on->instance_proc; PFN_vkGetDeviceProcAddr gd = (PFN_vkGetDeviceProcAddr)on->device_proc; VkInstance vi = (VkInstance)on->instance; VkPhysicalDevice vp = (VkPhysicalDevice)on->physical; VkDevice vd = (VkDevice)on->device;
++    PFN_vkGetPhysicalDeviceProperties look = (PFN_vkGetPhysicalDeviceProperties)gi(vi, "vkGetPhysicalDeviceProperties"); VkPhysicalDeviceProperties what; if (!look) return 0; look(vp, &what); if (what.vendorID != 0x10de) { tell("this card is not of NVIDIA"); return 0; }
++    // With a callback, and no other place for its log, NGX writes no files; at this level it has nothing to say either. Its own way to fetch newer models (`NVSDK_NGX_UpdateFeature`) is never called.
++    wchar_t room[MAX_PATH + 1]; if (!GetTempPathW(MAX_PATH + 1, room)) return 0; const wchar_t *dirs[] = { folder };
++    NVSDK_NGX_FeatureCommonInfo ci = { .PathListInfo = { dirs, 1 }, .LoggingInfo = { hear, wordy() ? NVSDK_NGX_LOGGING_LEVEL_VERBOSE : NVSDK_NGX_LOGGING_LEVEL_OFF, true } };
++    NVSDK_NGX_FeatureDiscoveryInfo di = { .SDKVersion = NVSDK_NGX_Version_API, .FeatureID = NVSDK_NGX_Feature_SuperSampling, .ApplicationDataPath = room, .FeatureInfo = &ci }; di.Identifier.IdentifierType = NVSDK_NGX_Application_Identifier_Type_Project_Id;
++    di.Identifier.v.ProjectDesc = (NVSDK_NGX_ProjectIdDescription){ BONES_DLSS_PROJECT, NVSDK_NGX_ENGINE_TYPE_CUSTOM, "1.0" };
++    NVSDK_NGX_FeatureRequirement q = { 0 }; NVSDK_NGX_Result r = NVSDK_NGX_VULKAN_GetFeatureRequirements(vi, vp, &di, &q);
++    if (NVSDK_NGX_FAILED(r) || q.FeatureSupported) { tell("%s (%x, %d)", q.FeatureSupported & NVSDK_NGX_FeatureSupportResult_DriverVersionUnsupported ? "the driver is too old" : q.FeatureSupported & NVSDK_NGX_FeatureSupportResult_AdapterUnsupported ? "this card cannot" : "nvngx_dlss.dll is missing there, or this machine cannot", r, q.FeatureSupported); return 0; }
++    r = NVSDK_NGX_VULKAN_Init_with_ProjectID(BONES_DLSS_PROJECT, NVSDK_NGX_ENGINE_TYPE_CUSTOM, "1.0", room, vi, vp, vd, gi, gd, &ci, NVSDK_NGX_Version_API); if (NVSDK_NGX_FAILED(r)) { tell("NGX does not start (%x)", r); return 0; }
++    card = *on; make_view = (PFN_vkCreateImageView)gd(vd, "vkCreateImageView"); drop_view = (PFN_vkDestroyImageView)gd(vd, "vkDestroyImageView"); wait_for = (PFN_vkCmdPipelineBarrier)gd(vd, "vkCmdPipelineBarrier"); int can = 0; r = NVSDK_NGX_VULKAN_GetCapabilityParameters(&with); if (!NVSDK_NGX_FAILED(r)) NVSDK_NGX_Parameter_GetI(with, NVSDK_NGX_Parameter_SuperSampling_Available, &can);
++    if (!can || !make_view || !drop_view || !wait_for) { tell("NGX finds no DLSS for this machine (%x)", r); return 0; } }
++  let_go(); memcpy(size, want, sizeof size); const float share = (float)want[0] / (float)want[2];
++  mode = share > 0.98f ? NVSDK_NGX_PerfQuality_Value_DLAA : share > 0.62f ? NVSDK_NGX_PerfQuality_Value_MaxQuality : share > 0.54f ? NVSDK_NGX_PerfQuality_Value_Balanced : share > 0.4f ? NVSDK_NGX_PerfQuality_Value_MaxPerf : NVSDK_NGX_PerfQuality_Value_UltraPerformance;
++  uint32_t best[2] = { 0 }, most[2] = { 0 }, least[2] = { 0 }; float sharp = 0; NVSDK_NGX_Result r = NGX_DLSS_GET_OPTIMAL_SETTINGS(with, want[2], want[3], (NVSDK_NGX_PerfQuality_Value)mode, best, best + 1, most, most + 1, least, least + 1, &sharp);
++  if (NVSDK_NGX_FAILED(r) || !best[0] || want[0] < least[0] || want[1] < least[1] || want[0] > most[0] || want[1] > most[1]) { tell("DLSS makes no %u x %u of %u x %u, but of %u x %u to %u x %u", want[2], want[3], want[0], want[1], least[0], least[1], most[0], most[1]); return -1; }
++  // The models that NVIDIA gives these modes, asked for by name: a later one would change the picture of a game that was never looked at with it. BONES_DLSS_PRESET=K tries another.
++  preset = mode == NVSDK_NGX_PerfQuality_Value_MaxPerf ? NVSDK_NGX_DLSS_Hint_Render_Preset_M : mode == NVSDK_NGX_PerfQuality_Value_UltraPerformance ? NVSDK_NGX_DLSS_Hint_Render_Preset_L : NVSDK_NGX_DLSS_Hint_Render_Preset_K;
++  const char *e = getenv("BONES_DLSS_PRESET"); if (e && *e >= 'J' && *e <= 'M' && !e[1]) preset = *e - 'A' + 1;
++  const char *names[] = { NVSDK_NGX_Parameter_DLSS_Hint_Render_Preset_DLAA, NVSDK_NGX_Parameter_DLSS_Hint_Render_Preset_Quality, NVSDK_NGX_Parameter_DLSS_Hint_Render_Preset_Balanced, NVSDK_NGX_Parameter_DLSS_Hint_Render_Preset_Performance, NVSDK_NGX_Parameter_DLSS_Hint_Render_Preset_UltraPerformance };
++  for (int i = 0; i < 5; i++) NVSDK_NGX_Parameter_SetUI(with, names[i], (unsigned)preset); NVSDK_NGX_Parameter_SetI(with, NVSDK_NGX_Parameter_FreeMemOnReleaseFeature, 1); return 1; }
++static NVSDK_NGX_Resource_VK image(uint64_t i, VkFormat f, uint32_t w, uint32_t h, int out, VkImageView *v) { const VkImageSubresourceRange all = { VK_IMAGE_ASPECT_COLOR_BIT, 0, 1, 0, 1 };
++  VkImageViewUsageCreateInfo use = { VK_STRUCTURE_TYPE_IMAGE_VIEW_USAGE_CREATE_INFO, NULL, out ? VK_IMAGE_USAGE_STORAGE_BIT : VK_IMAGE_USAGE_SAMPLED_BIT }; VkImageViewCreateInfo d = { VK_STRUCTURE_TYPE_IMAGE_VIEW_CREATE_INFO, &use, 0, (VkImage)i, VK_IMAGE_VIEW_TYPE_2D, f, { 0 }, all };
++  if (make_view((VkDevice)card.device, &d, NULL, v)) *v = VK_NULL_HANDLE; return NVSDK_NGX_Create_ImageView_Resource_VK(*v, (VkImage)i, all, f, w, h, out != 0); }
++// `images`: light, depth, motion, what has no depth (DLSS has no use for that), and where to. `lens`: as for bones_fsr_draw. 0: nothing usable was recorded.
++API int bones_dlss_draw(void *commands, const uint64_t images[5], const float lens[5], int reset) { if (!with) return 0; const uint32_t w = size[0], h = size[1]; VkCommandBuffer c = (VkCommandBuffer)commands; NVSDK_NGX_Result r;
++  if (!made) { NVSDK_NGX_DLSS_Create_Params p = { .Feature = { w, h, size[2], size[3], (NVSDK_NGX_PerfQuality_Value)mode }, .InFeatureCreateFlags = NVSDK_NGX_DLSS_Feature_Flags_IsHDR | NVSDK_NGX_DLSS_Feature_Flags_MVLowRes | NVSDK_NGX_DLSS_Feature_Flags_DepthInverted | NVSDK_NGX_DLSS_Feature_Flags_AutoExposure };
++    r = NGX_VULKAN_CREATE_DLSS_EXT1((VkDevice)card.device, c, 1, 1, &made, with, &p); if (NVSDK_NGX_FAILED(r)) { made = NULL; tell("DLSS cannot be made (%x)", r); return 0; } reset = 1;
++    static int told; if (!told++) { char at[MAX_PATH] = "?"; HMODULE m = GetModuleHandleW(L"nvngx_dlss.dll"); if (m) GetModuleFileNameA(m, at, MAX_PATH); fprintf(stderr, "[bones] DLSS from %u x %u to %u x %u, mode %d, preset %c, %s\n", w, h, size[2], size[3], mode, 'A' + preset - 1, at); } }
++  VkImageView *v = views[turn++ % PAST]; for (int k = 0; k < 4; k++) if (v[k]) drop_view((VkDevice)card.device, v[k], NULL);
++  NVSDK_NGX_Resource_VK light = image(images[0], VK_FORMAT_R16G16B16A16_SFLOAT, w, h, 0, v), deep = image(images[1], VK_FORMAT_R32_SFLOAT, w, h, 0, v + 1), motion = image(images[2], VK_FORMAT_R16G16_SFLOAT, w, h, 0, v + 2), out = image(images[4], VK_FORMAT_R16G16B16A16_SFLOAT, size[2], size[3], 1, v + 3);
++  if (!v[0] || !v[1] || !v[2] || !v[3]) { tell("no view of a picture"); return 0; }
++  NVSDK_NGX_VK_DLSS_Eval_Params p = { .Feature = { &light, &out }, .pInDepth = &deep, .pInMotionVectors = &motion, .InJitterOffsetX = lens[0], .InJitterOffsetY = lens[1], .InRenderSubrectDimensions = { w, h }, .InReset = reset != 0, .InMVScaleX = (float)w, .InMVScaleY = (float)h, .InFrameTimeDeltaInMsec = lens[4] };
++  // It begins with a clear of the picture, as a copy, and the caller has only made sure of shaders before and after: seen by the validation layer.
++  const VkPipelineStageFlags shader = VK_PIPELINE_STAGE_COMPUTE_SHADER_BIT, all = shader | VK_PIPELINE_STAGE_TRANSFER_BIT; const VkAccessFlags touch = VK_ACCESS_SHADER_READ_BIT | VK_ACCESS_SHADER_WRITE_BIT;
++  const VkMemoryBarrier in = { VK_STRUCTURE_TYPE_MEMORY_BARRIER, NULL, VK_ACCESS_SHADER_WRITE_BIT, touch | VK_ACCESS_TRANSFER_WRITE_BIT }, done = { VK_STRUCTURE_TYPE_MEMORY_BARRIER, NULL, VK_ACCESS_SHADER_WRITE_BIT | VK_ACCESS_TRANSFER_WRITE_BIT, touch };
++  wait_for(c, shader, all, 0, 1, &in, 0, NULL, 0, NULL); r = NGX_VULKAN_EVALUATE_DLSS_EXT(c, made, with, &p); wait_for(c, all, shader, 0, 1, &done, 0, NULL, 0, NULL); if (NVSDK_NGX_FAILED(r)) { tell("DLSS gave up (%x)", r); return 0; } return 1; }
+diff --git a/tools/dlss/build.sh b/tools/dlss/build.sh
+new file mode 100644
+index 000000000..769108eda
+--- /dev/null
++++ b/tools/dlss/build.sh
+@@ -0,0 +1,9 @@
++#!/bin/sh
++# Makes bones_dlss.dll, see bones_dlss.c. Needs clang and lld, and a Microsoft SDK that they find (INCLUDE and LIB).
++# sh tools/dlss/build.sh SDK VULKAN PROJECT OUT    SDK: NVIDIA's DLSS SDK. VULKAN: a folder with vulkan/vulkan.h. PROJECT: a GUID made for this one game. OUT: the folder of the game's DLLs, outside of Bones
++# Then copy lib/Windows_x86_64/rel/nvngx_dlss.dll of the SDK, as it is, into OUT. NVIDIA's licence tells what a game that ships it must do: LICENSE.txt of the SDK.
++set -e
++[ $# = 4 ] || { sed -n '3,5p' "$0"; exit 2; }
++clang --target=x86_64-pc-windows-msvc -fuse-ld=lld -std=gnu17 -O2 -shared -D_CRT_SECURE_NO_WARNINGS "-DBONES_DLSS_PROJECT=\"$3\"" -isystem "$2" -isystem "$1/include" \
++  "$(dirname "$0")/bones_dlss.c" -o "$4/bones_dlss.dll" "$1/lib/Windows_x86_64/x64/nvsdk_ngx_s.lib" -ladvapi32 -luser32 -lshell32 -lole32 -lversion
++rm -f "$4/bones_dlss.lib" "$4/bones_dlss.exp"
