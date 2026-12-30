@@ -6,6 +6,7 @@ saying "done".
 
 It is made for the [Bones](https://github.com/spacemandev-git/bones-games-engine) engine, which is written in
 [Blood](https://github.com/anomalyco/blood). It is a separate project, not made by the people behind either.
+Not to be confused with [fishfolk/bones](https://github.com/fishfolk/bones), another engine of the same name, for 2D games in Rust.
 
 [![The launch video: a forklift loads a plane, a bone lands on an anvil, a bot's paths fill the hangar floor, and ray traced reflections appear](docs/launch.webp)](docs/bonesmith-launch.mp4)
 
