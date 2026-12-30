@@ -2,7 +2,7 @@
   "name": "bonesmith",
   "displayName": "Bonesmith",
   "version": "0.2.0",
-  "description": "Skills for making games with a coding agent: painted 3D props as code, provable rules, light, sound and tester builds, checked with pictures, tests and numbers. Engine steps are for Bones.",
+  "description": "Skills for making games with a coding agent: painted 3D props as code, provable rules, interfaces, light, sound and tester builds, checked with pictures, tests and numbers. Engine steps are for Bones.",
   "author": { "name": "konradkjems", "url": "https://github.com/konradkjems" },
   "homepage": "https://github.com/konradkjems/bonesmith",
   "repository": "https://github.com/konradkjems/bonesmith",

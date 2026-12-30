@@ -92,6 +92,10 @@ A driver in code can write its keys down for `BONES_SCRIPT`, so that the real in
 Open a picture of every page in every outcome, the bad ones too: a page for a lost plane showed the player a raw `<danger>`. `ui.text`
 knows `<b> <accent> <good> <bad> <warn> <dim>`; any other tag is shown as it stands, and `check` does not see it. **(tried)**
 
+## studio-interface on Bones
+
+Own title, display and end page, faces, own theme, buttons that keep working: [interface.md](interface.md). **(tried)**
+
 ## studio-evidence on Bones
 
 ```sh

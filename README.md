@@ -23,6 +23,7 @@ You can [download it](https://github.com/konradkjems/night-shift/releases/latest
 | [`studio`](skills/studio/SKILL.md) | **Start here.** Which skill to read, and the order of work for a new game |
 | [`studio-rules`](skills/studio-rules/SKILL.md) | Game rules without graphics, tested by bots that play whole games |
 | [`studio-props`](skills/studio-props/SKILL.md) | Machines, vehicles and tools that look used and real, with whatever tool the agent does best |
+| [`studio-interface`](skills/studio-interface/SKILL.md) | A title, in-game display and end screen that belong to this one game |
 | [`studio-blender-kit`](skills/studio-blender-kit/SKILL.md) | Families of parts that fit together, from a Blender script |
 | [`studio-evidence`](skills/studio-evidence/SKILL.md) | Judging looks from fixed cameras, before and after |
 | [`studio-sound`](skills/studio-sound/SKILL.md) | Sounds, music and loudness, with a model that can hear as the listener |

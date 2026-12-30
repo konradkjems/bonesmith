@@ -16,6 +16,7 @@ Methods, not an engine. Every engine command lives in `studio-bones`.
 | Rules, economy, AI, saves, balance | `studio-rules` |
 | A man-made thing the player sees from near | `studio-props` |
 | A family of parts that share numbers with the rules | `studio-blender-kit` |
+| Title, in-game display, key help, end screen | `studio-interface` |
 | Proving a change of looks | `studio-evidence` |
 | Sounds, music, loudness | `studio-sound` |
 | A build for testers | `studio-release` |
@@ -37,7 +38,10 @@ Read `studio-bones` plus the one for your task. A single model needs `studio-pro
 5. **The look**, largest first: light and weather, ground and horizon, then the **two or three things that are on screen all the time** (what the player steers,
    what they handle, the place they come home to) from `studio-props`, then small things that move by themselves. One warm accent in a cold picture, or the other way round.
 6. **Answers**: every action gets a picture, a movement and a sound within a tenth of a second. Then ambience, then music, quietly.
-7. **The finishing pass** below. Keep a third of your time for it.
+7. **The interface**, from `studio-interface`: one idea of the game's own behind title, display and end. The engine's ready theme is a placeholder.
+8. **The finishing pass** below. Keep a third of your time for it.
+
+**The first look of anything is the simple one.** After each first picture of a scene, a model or a page, make it look better once more before you go on: more shape, more depth, more of what belongs there.
 
 After every step the game still runs and the engine's check passes.
 
@@ -72,7 +76,16 @@ Name the worst, mend it, take the same pictures again; three rounds.
 **A second pair of eyes is part of the work, not an extra**; most runs skipped it and handed over faults a stranger saw at once. Start a fresh agent with the brief, the
 pictures and the folder, not your story: "Score clarity, looks, code with tests, and hand-over from 1 to 10. For each: what costs most, and where?" Mend the top five, then ask
 a new one about the new version: of six runs none had its last version scored, and none reached 9 on average. Not finished while one of the four is under 9 and there is time.
-**Plan it by the clock**, or building eats it: with 45 minutes, the first picture by 12, the first reviewer by 25, the second by 36. If you are late, drop a feature, not the reviewer. Test again after the last change, and take the delivered pictures last, from the
+**Plan it by the clock**, or building eats it. Copy this list into your notes and tick it off; times for 45 minutes. If you are late, drop a feature, not the reviewer.
+
+```text
+[ ] 12 min  first picture opened; it runs from title to end
+[ ] 22 min  title, display and end have the game's own look
+[ ] 25 min  first reviewer
+[ ] 36 min  second reviewer, about the mended version
+[ ] 42 min  tests again, delivered pictures from the delivered build, hand-over
+```
+Test again after the last change, and take the delivered pictures last, from the
 delivered build.
 
 ## Hand over
