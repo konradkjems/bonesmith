@@ -69,7 +69,8 @@ the plainest reading and write it in the hand-over.
 
 Read the diff as a stranger with the brief in the other hand, sentence by sentence, and point at the line and the test for each. Then a second
 pair of eyes, which is part of the work, not an extra: start a fresh agent with the brief and the folder, not your story. Ask it for faults it can *show* with input and
-output, and for a score from 1 to 10 for rules with tests, balance report and hand-over, with what costs most in each. Mend it, and ask a new one about the new version. These games took 11 to 24 of 45 minutes and
-were scored 8 to 8.7: with time left, go round again until the reviewer gives 9 to all three. Then
+output, and for a score from 1 to 10 for rules with tests, balance report and hand-over, with what costs most in each. Mend it. Then a fault check by another fresh agent on the mended version: no score, only what
+is wrong and can be shown. It breaks three rules in a copy, one at a time, and sees a test fail; makes the writing of a save fail half way and looks whether the old one lives;
+tries file names close to the forbidden ones; and holds each claim of the hand-over against the code. Mend what it shows. Then
 rebuild from nothing, run everything once more, and hand over in one page: what works, the commands that build and test it written out here and not only in a README, no scratch folders, seeds and counts, choices you made where the brief was silent, what you
 did not check. No sentence in one document may say more than another one admits.

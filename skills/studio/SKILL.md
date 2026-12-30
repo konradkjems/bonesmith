@@ -74,15 +74,26 @@ Take pictures by key script at the title, the first ten seconds, the main action
 Name the worst, mend it, take the same pictures again; three rounds.
 
 **A second pair of eyes is part of the work, not an extra**; most runs skipped it and handed over faults a stranger saw at once. Start a fresh agent with the brief, the
-pictures and the folder, not your story: "Score clarity, looks, code with tests, and hand-over from 1 to 10. For each: what costs most, and where?" Mend the top five, then ask
-a new one about the new version: of six runs none had its last version scored, and none reached 9 on average. Not finished while one of the four is under 9 and there is time.
+pictures and the folder, not your story: "Score clarity, looks, code with tests, and hand-over from 1 to 10. For each: what costs most, and where?" Mend the top five.
+
+**Then a fault check, by another fresh agent, on the mended version.** It gives no score and no advice on taste. It looks for things that are wrong, and
+shows each with a file and line, a picture, or input and output. In finished, well scored games two judges still found every one of these:
+
+- a test whose name or limit no longer agrees with the rule (the test said 8 %, the rule 12 %), or that still passes when the rule is broken: break three rules in a copy, one at a time, and see a test fail;
+- an action that also works from the wrong place, side or speed;
+- the old save lost when writing the new one fails half way;
+- two actions on one key or gamepad button;
+- lettering cut off, hidden by a wheel or a rim, or gone from the side view;
+- a claim in the hand-over that the code or a test does not bear out.
+
+Mend what it shows, each with a test where one can hold it. (The faults are real; the check as a step of its own has not been run yet.)
 **Plan it by the clock**, or building eats it. Copy this list into your notes and tick it off; times for 45 minutes. If you are late, drop a feature, not the reviewer.
 
 ```text
 [ ] 12 min  first picture opened; it runs from title to end
 [ ] 22 min  title, display and end have the game's own look
 [ ] 25 min  first reviewer
-[ ] 36 min  second reviewer, about the mended version
+[ ] 34 min  fault check, on the mended version
 [ ] 42 min  tests again, delivered pictures from the delivered build, hand-over
 ```
 Test again after the last change, and take the delivered pictures last, from the

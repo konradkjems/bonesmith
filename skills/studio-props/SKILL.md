@@ -49,6 +49,7 @@ triangulation, which got stuck; bake at 1024 while you work and at 2048 at the e
 7. **A second pair of eyes is part of the work, not an extra.** Start a fresh agent with the pictures and the brief, nothing else: "A strict art lead will score this from
    1 to 10. Name the five things that cost most, with the picture." Mend them, and ask a new one about the mended
    model, until one gives 9 or the time is up. Runs stopped at 7.5 with 16 to 19 of 45 minutes left, and the judges gave them 8 and 8.5.
+   Ask the last one for faults only, view by view: letters or digits lost behind a rim when seen from the side, a hose too short for its work, a part that nothing holds.
 
 ## What separates good from very good
 

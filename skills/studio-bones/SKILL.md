@@ -56,7 +56,7 @@ from the checkout. **(tried)**
   an hour. Play the way from the title into the game with real keys and open the pictures: **(tried)**
   `tools/bones screenshot my_game --menus --play "wait 1s, shot a, press Enter, wait 1s, shot b, press Enter, hold W 2s, shot c"`
 - **Keys the game does not use** still stand on the title ("Move WASD"): `k.unbind("left")`, `k.unbind("right")`; `k.bind("forward", "Drive up", app.KEY_W, kit.PAD_Y)` renames one. **(tried)**
-- **Check the key list** that wins: `node /whole/path/studio-bones/scripts/check_keys.mjs out/PLAY.md` finds times out of order and the short taps of flickering advice. **(tried on five games: four had faults)**
+- **Check the key list** that wins: `node /whole/path/studio-bones/scripts/check_keys.mjs out/PLAY.md` finds times out of order and the stutter of flickering advice: one key up and down again within 6 frames. **(tried on thirteen lists: six had faults)**
 - `ui.Button { main: true }` only draws the Enter sign. The key itself is `g.k.ui.main`: `if u.button_as(...) || u.main { ... }`. **(tried)**
 - **What is eased in `frame` takes the elapsed time**: `x += (to - x) * (1.0 - (-rate * k.app.dt).exp())`, never a fixed share a picture. A run without a
   window always makes 60 pictures a second, so the fault shows only on a faster screen: a camera here followed twice as fast at 120. Test the share at 30,
