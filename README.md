@@ -1,28 +1,70 @@
-# Studio
+<p align="center"><img src="docs/banner.svg" alt="Bonesmith: a game studio for you and your coding agent" width="100%"></p>
 
-Skills that teach a coding agent to make a game: rules first, then models, sound and a tester build, each checked
-by pictures and numbers instead of claims.
+You say what the game should be. Your coding agent builds it: rules, models, light, sound and a build for testers.
+Bonesmith is the set of skills that tells the agent how, and makes it check its work with pictures, tests and numbers instead of
+saying "done".
 
-The methods are engine-neutral. Engine commands are in one skill, `studio-bones`, for the
-[Bones](https://github.com/spacemandev-git/bones-games-engine) engine, which is written in
-[Blood](https://github.com/anomalyco/blood).
+It is made for the [Bones](https://github.com/spacemandev-git/bones-games-engine) engine, which is written in
+[Blood](https://github.com/anomalyco/blood). It is a separate project, not made by the people behind either.
 
-| Skill | For |
+![A yellow forklift carries cartons to the open ramp of a cargo plane, both mirrored in the polished floor of a night hangar](docs/night-shift.jpg)
+
+*Night Shift, the example game, with ray traced reflections. Every model was made from code. It is still being built, on the
+[`night-shift`](../../tree/night-shift/games/night_shift) branch.*
+
+## What is in it
+
+| Skill | What the agent learns |
 |---|---|
-| `studio` | Start here: which skill, in what order |
-| `studio-bones` | Every engine command |
-| `studio-rules` | Rules as a seeded simulation, tests, bots, balance |
-| `studio-sculta-props` | Hard-surface props as sculta code |
-| `studio-blender-kit` | Part kits from a headless Blender script |
-| `studio-evidence` | Judging looks by fixed cameras and measurements |
-| `studio-sound` | Takes, loudness, loop seams, formats |
-| `studio-release` | Tester builds |
+| [`studio`](skills/studio/SKILL.md) | **Start here.** Which skill to read, and the order of work for a new game |
+| [`studio-rules`](skills/studio-rules/SKILL.md) | Game rules without graphics, tested by bots that play whole games |
+| [`studio-sculta-props`](skills/studio-sculta-props/SKILL.md) | Vehicles, tools and furniture as [sculta](skills/studio-sculta-props/examples/handtruck.sculta) code |
+| [`studio-blender-kit`](skills/studio-blender-kit/SKILL.md) | Families of parts that fit together, from a Blender script |
+| [`studio-evidence`](skills/studio-evidence/SKILL.md) | Judging looks from fixed cameras, before and after |
+| [`studio-sound`](skills/studio-sound/SKILL.md) | Sounds, music and loudness, with a model that can hear as the listener |
+| [`studio-release`](skills/studio-release/SKILL.md) | A build that testers can download, checked before it goes out |
+| [`studio-bones`](skills/studio-bones/SKILL.md) | Every engine command. The other skills work with any engine |
 
-Needs, depending on the skill: Python 3, `ffmpeg`, sculta, Blender 5.x, a
-Bones checkout.
+## Get started
 
-Agents that work in this repository follow [AGENTS.md](AGENTS.md); `CLAUDE.md` points to it.
+1. Copy the folders in `skills/` to where your agent reads skills. For Claude Code, from your game's folder:
 
-Install: copy the folders in `skills/` to where your agent reads skills (for Claude Code: `.claude/skills/`).
+   ```sh
+   mkdir -p .claude/skills
+   cp -R path/to/this/repo/skills/* .claude/skills/
+   ```
 
-Status: early. Each skill says what was run and what was not.
+2. Get [Bones v0.9.0](https://github.com/spacemandev-git/bones-games-engine) and set it up as its README says.
+   The skills also use Python 3, `ffmpeg`, sculta and Blender 5, each only for its own task.
+3. Ask for a game:
+
+   > Use the studio skill. Make a small game where I load cargo planes with a forklift before they leave.
+
+## Better graphics
+
+Optional patches for Bones v0.9.0. Bones works without them.
+
+| | Mac (Apple silicon) | Windows |
+|---|---|---|
+| Ray traced reflections and shadows | yes | yes |
+| Upscaling | built into Bones | FSR 3.1 or DLSS |
+| Frame generation | MetalFX, macOS 26 or later | not yet |
+| Where | [`bones-0.9.0-macos.patch`](bones-0.9.0-macos.patch), steps in [`studio-bones`](skills/studio-bones/SKILL.md) | [`windows-upscalers`](../../tree/windows-upscalers/windows) branch |
+
+Tried on two computers only: an M3 Pro and an RTX 3070. On the RTX 3070, Night Shift with ray traced reflections takes 6.2 ms of
+graphics time a frame at 1920x1080, and 12.1 ms at 3440x1440. The kits of AMD and NVIDIA are not in this repository; you get them
+yourself, under their own terms.
+
+## Status
+
+Early. Each skill marks what was really run as **(tried)** and says what was not. Night Shift can be played from start to finish, but
+its sound and looks are still being worked on.
+
+Working on this repository, as a person or an agent? Read [AGENTS.md](AGENTS.md).
+
+## Thanks
+
+To the makers of Bones and Blood, and to the authors of the
+[Karpathy-inspired guidelines](https://github.com/multica-ai/andrej-karpathy-skills) and
+[pstack](https://github.com/cursor/plugins/tree/main/pstack), whose ideas are in `AGENTS.md`.
+The lettering in the banner is [Archivo](https://github.com/google/fonts/tree/main/ofl/archivo) (SIL Open Font License 1.1).
