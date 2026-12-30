@@ -7,6 +7,10 @@ saying "done".
 It is made for the [Bones](https://github.com/spacemandev-git/bones-games-engine) engine, which is written in
 [Blood](https://github.com/anomalyco/blood). It is a separate project, not made by the people behind either.
 
+[![The launch video: a forklift loads a plane, a bone lands on an anvil, a bot's paths fill the hangar floor, and ray traced reflections appear](docs/launch.webp)](docs/bonesmith-launch.mp4)
+
+*Click for the whole video, 48 seconds with sound. The engine drew every frame of it. The voice and the music were made with ElevenLabs.*
+
 ![A yellow forklift carries cartons to the open ramp of a cargo plane, both mirrored in the polished floor of a night hangar](docs/night-shift.jpg)
 
 *Night Shift, the example game, with ray traced reflections. Every model was made from code. It is still being built, on the
