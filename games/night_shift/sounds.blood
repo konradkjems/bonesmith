@@ -103,14 +103,13 @@ fn Game.beds(mut g: Game) needs { plat.Plat } {
 fn Game.motors(mut g: Game) {
     if g.ears.motor.is_empty() {
         // An electric truck: no cylinders worth hearing, much whine.
-        g.ears.motor.push(g.k.mix.play_motor(mixer.MotorDesc { idle: 500.0, redline: 3200.0, muffler: 0.95, whine: 1.0, intake: 0.05, rough: 0.02, tyres: true }, mixer.Play { gain: 0.6 }))
+        g.ears.motor.push(g.k.mix.play_motor(mixer.MotorDesc { idle: 500.0, redline: 3200.0, muffler: 0.95, whine: 1.0, intake: 0.05, rough: 0.02, tyres: false }, mixer.Play { gain: 0.6 }))
         g.ears.motor.push(g.k.mix.play_motor(mixer.MotorDesc { blades: 5, whine: 0.35, idle: 1500.0, redline: 6000.0, ..mixer.MotorDesc.jet() }, mixer.Play { gain: 0.0 }))
     }
     let t = g.s.truck
     let v = t.speed().abs()
     let work = g.s.phase == .Work
-    let slide = t.vel.len() - v
-    g.k.mix.drive(g.ears.motor[0], mixer.Drive { rpm: 500.0 + v * 380.0, load: if work { (v * 0.12).min(0.8) } else { 0.0 }, throttle: (v * 0.15).min(1.0), speed: v, slip: (slide.abs() * 0.4).min(1.0) })
+    g.k.mix.drive(g.ears.motor[0], mixer.Drive { rpm: 500.0 + v * 380.0, load: if work { (v * 0.12).min(0.8) } else { 0.0 }, throttle: (v * 0.15).min(1.0), speed: v })
     // Not at once: just after the forks it would sound over the bell.
     g.beep = if work && t.speed() < -0.4 { g.beep - DT } else { 0.6 }
     if g.beep <= 0.0 { g.hear("beep", .Some(math.Vec3.new(t.pos.x, 1.0, t.pos.z))); g.beep = 0.9 }

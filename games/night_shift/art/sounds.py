@@ -31,13 +31,13 @@ LIST = {
     # The signs over the bays: twenty seconds left, and too late.
     "hurry": (1, -28, False, "hall", [s("countdown/beep", pitch=-3 if i % 2 else -7, lowpass=1600, fade_in=0.01, at=0.3 * i) for i in range(4)]),
     "late": (1, -25, False, "hall", [s("bell/desk", pitch=-15, cut=[0, 0.9], decay=0.25, lowpass=1500), s("bell/desk", pitch=-20, cut=[0, 1.6], decay=0.5, at=0.45, lowpass=1500)]),
-    "beep": (1, -27, False, "room", [s("countdown/beep", pitch=-7, lowpass=2200, fade_in=0.02)]),
+    "beep": (1, -33, False, "room", [s("countdown/beep", pitch=-12, lowpass=800, fade_in=0.03)]),
     "dark": (1, -18, False, "hall", [s("switch/industrial", cut=[0, 1.2], decay=0.4)]),
     "gate": (2, -26, False, "hall", [s("garage_door/open", cut=[1.0, 2.6], lowpass=2500, fade_in=0.1, fade_out=0.5), s("cloth/flag", at=0.9, gain=-8, pitch=-5)]),
     "polisher": (1, -26, True, "dry", [s("vacuum/cleaner", pitch=-5, cut=[1.0, 4.0], lowpass=1900, fade_in=0.05)]),
     "bed_hall": (1, -34, True, "hall", [s("room_tone/quiet", pitch=-4), s("fridge/hum", pitch=-3, gain=-6, lowpass=700)]),
     "bed_night": (1, -31, True, "dry", [s("wind/open", pitch=-4, lowpass=1200, dur=20), air("brown", 20, lowpass=110, gain=-6)]),
-    "morning": (1, -31, True, "dry", [s("forest/morning", dur=45, lowpass=3500), s("wind/open", pitch=-3, gain=-10, lowpass=900, dur=45)]),
+    "morning": (1, -31, True, "dry", [s("forest/morning", dur=45, lowpass=3500), air("pink", 45, lowpass=600, gain=-20)]),
 }
 def run(*a): return subprocess.run(a, capture_output=True, text=True)
 out = "../assets/sounds"; os.makedirs(out, exist_ok=True)

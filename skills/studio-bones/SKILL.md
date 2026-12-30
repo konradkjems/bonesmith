@@ -57,6 +57,9 @@ from the checkout. **(tried)**
   an hour. Play the way from the title into the game with real keys and open the pictures: **(tried)**
   `tools/bones screenshot my_game --menus --play "wait 1s, shot a, press Enter, wait 1s, shot b, press Enter, hold W 2s, shot c"`
 - `ui.Button { main: true }` only draws the Enter sign. The key itself is `g.k.ui.main`: `if u.button_as(...) || u.main { ... }`. **(tried)**
+- **What is eased in `frame` takes the elapsed time**: `x += (to - x) * (1.0 - (-rate * k.app.dt).exp())`, never a fixed share a picture. A run without a
+  window always makes 60 pictures a second, so the fault shows only on a faster screen: a camera here followed twice as fast at 120. Test the share at 30,
+  60 and 120 (`games/night_shift`, `share`). In `tick`/`step` a fixed share is right. **(tried; it was a real fault)**
 - Names of enum values as text: `@derive(Copy, std.Name)`, then `.name()`.
 - The bot: `tools/bones playtest my_game` plays towards the goals the game declares and reports crashes, stuck
   players, unreachable goals and non-determinism. `--strategy monkey` presses anything. **(tried: default)**

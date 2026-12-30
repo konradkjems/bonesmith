@@ -154,6 +154,8 @@ fn Game.title_view(mut g: Game) {
     for f in mut g.s.flights { if f.opens == 0.0 { f.out = 0.0 } }
     g.fresh = true
 }
+/// How much of the way to go in `dt` seconds, so that any number of pictures a second ends at the same place.
+fn share(rate: f32, dt: f32) -> f32 { 1.0 - (0.0 - rate * dt).exp() }
 /// The camera: behind the truck and above it, a little late, never through a wall.
 fn Game.film(mut g: Game) {
     let t = g.k.alpha()
@@ -166,9 +168,9 @@ fn Game.film(mut g: Game) {
     let eye = math.Vec3.new(back.x.clamp(-35.3, 35.3), 3.3, back.z.clamp(-23.0, 22.6))
     let to = p.add(h.scale(3.0)).add(right.scale(0.55))
     let look = math.Vec3.new(to.x, 0.95, to.z)
-    let e = if g.fresh { 1.0f32 } else { 1.0 - (0.0 - g.k.ease() * 0.0 - 0.09).exp() }
+    let e = if g.fresh { 1.0f32 } else { share(5.4, g.k.app.dt) }
     g.eye = g.eye.lerp(eye, e)
-    g.look_at = g.look_at.lerp(look, if g.fresh { 1.0 } else { (e * 1.6).min(1.0) })
+    g.look_at = g.look_at.lerp(look, if g.fresh { 1.0 } else { share(8.9, g.k.app.dt) })
     if g.fresh { g.fresh = false; g.k.frame.cut() }
     let shaken = math.Vec3.new(0.0, g.jolt * (g.clock * 70.0).sin(), 0.0)
     g.k.view = seq.View.look(g.eye.add(shaken), g.look_at, 0.98)

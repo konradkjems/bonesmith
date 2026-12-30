@@ -104,7 +104,8 @@ and fine balance between sounds that are nearly right.
 
 What it found in a whole mix, that no number showed **(tried, `games/night_shift`)**: a tune that tires, a success jingle "from another game",
 a regular tick one begins to count, a bell and a beep in the same instant, a propeller like water. Two or three rounds were worth it; a round is
-record, listen, fix the worst three. Its times and its taste are one opinion.
+record, listen, fix the worst three. When it names a time, look up in your list what sounded just then, also what you no longer notice: the "piercing
+alert" was the reversing beeper, three rounds long blamed on the bell. Its times and its taste are one opinion.
 
 No such model? `earshot`, a listening tool that runs on your own machine, can rank takes against a description.
 Then measurement alone, and say so.

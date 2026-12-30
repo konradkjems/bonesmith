@@ -147,3 +147,15 @@ test "rays only where the card has them, and never neither rays nor mirror" {
     assert !traces(.None, mac) && traces(.Some("1"), mac)
     assert !traces(.Some("1"), rhi.Caps { rays: false, ..c }) && !traces(.None, rhi.Caps { rays: false, ..c })
 }
+
+test "the camera ends at the same place at 30, 60 and 120 pictures a second" {
+    // After a truck that drives off at 5 m/s, for a second and a half; then half a second behind one that stands.
+    let ends: Vec<f32> = []
+    for fps in [30u64, 60, 120] {
+        let dt = 1.0 / fps.to_f32()
+        let eye: f32 = 0.0
+        for n in 0..fps * 2 { let to = (n.to_f32() * dt).min(1.5) * 5.0; eye += (to - eye) * share(5.4, dt) }
+        ends.push(eye)
+    }
+    assert (ends[0] - ends[1]).abs() < 0.03 && (ends[2] - ends[1]).abs() < 0.03 && ends[1] > 6.5
+}
