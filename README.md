@@ -19,12 +19,13 @@ You can [download it](https://github.com/konradkjems/night-shift/releases/latest
 
 ## What a small game takes
 
-Four small games, each made by Claude Opus 5.6 alone from one short brief, with about 45 minutes to spend:
+Five small games, each made by Claude Opus 5.6 alone from one short brief, with about 45 minutes to spend:
 
 | Game | With Bonesmith | | | With Bones alone | | |
 |---|---|---|---|---|---|---|
 | | **Score** | Time | Cost | **Score** | Time | Cost |
 | Crab pots | **8.8** | 42 min | $4.72 | **7.2** | 25 min | $3.70 |
+| Lighthouse | **8.6** | 38 min | $5.03 | **6.9** | 34 min | $4.51 |
 | Snow plough | **8.1** | 39 min | $5.11 | **7.8** | 42 min | $3.76 |
 | Cable car | **8.1** | 44 min | $4.58 | not made | | |
 | Ice cream van | **8.6** | 41 min | $5.58 | not made | | |
@@ -33,6 +34,10 @@ Four small games, each made by Claude Opus 5.6 alone from one short brief, with 
 Scores go from 1 to 10 (5 ordinary, 9 excellent), for clarity, looks, code and hand-over, by two AI judges of other makers who did not know
 which was which. The judges were not the same for every game, so compare along a row, not down a column. These were practice tasks, used to improve
 the skills between rounds. That is few runs: a hint, not proof.*
+
+The lighthouse was part of a round of twelve runs with other tasks too. A 3D model of a coin-operated viewer got 8.0 with Bonesmith and 7.5
+without, but the best single model was made without. The rules of a trading game got 9.1 and 7.8. Bonesmith cost about 30 % more in that round.
+A usage limit cut two lighthouse runs off, one of each kind; both were made again from the start.
 
 Night Shift, above, is a much larger game, made over many sittings. What it cost was not measured.
 
