@@ -13,8 +13,8 @@ It is made for the [Bones](https://github.com/spacemandev-git/bones-games-engine
 
 ![A yellow forklift carries cartons to the open ramp of a cargo plane, both mirrored in the polished floor of a night hangar](docs/night-shift.jpg)
 
-*Night Shift, the example game, with ray traced reflections. Every model was made from code. It is still being built, on the
-[`night-shift`](../../tree/night-shift/games/night_shift) branch.*
+*[Night Shift](https://github.com/konradkjems/night-shift), the example game, with ray traced reflections. Every model was made from code.
+You can [download it](https://github.com/konradkjems/night-shift/releases/latest) for Windows and Mac.*
 
 ## What is in it
 
