@@ -37,13 +37,14 @@ You can [download it](https://github.com/konradkjems/night-shift/releases/latest
    npx bonesmith
    ```
 
-   or without Node, on Mac, Linux and in Git Bash:
+   or with Homebrew: `brew install konradkjems/tap/bonesmith`, then `bonesmith` in the folder of the game. Or without Node, on Mac, Linux
+   and in Git Bash:
 
    ```sh
    curl -fsSL https://raw.githubusercontent.com/konradkjems/bonesmith/main/install.sh | sh
    ```
 
-   Both copy `skills/` to `.claude/skills`. For every project: `npx bonesmith --global`. For another agent: `npx bonesmith --dir FOLDER`,
+   All three copy `skills/` to `.claude/skills`. For every project: `npx bonesmith --global`. For another agent: `npx bonesmith --dir FOLDER`,
    or `npx skills add konradkjems/bonesmith`, which knows many agents. As a Claude Code plugin:
    `/plugin marketplace add konradkjems/bonesmith`, then `/plugin install bonesmith@bonesmith`.
 
