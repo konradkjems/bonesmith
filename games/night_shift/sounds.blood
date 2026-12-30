@@ -52,7 +52,7 @@ fn Game.tell(mut g: Game) {
             .Lowered => { if g.old_truck.load is .Some(l) { g.hear(g.s.pallets[l].kind.lands(), .Some(here)) } }
             .Loaded { bay, pay, clean } => {
                 g.hear("rolls", .Some(math.Vec3.new(BAYS[bay], 1.2, RAMP_Z)))
-                g.hear(if clean { "loaded" } else { "scratched" })
+                g.hear(if clean { "loaded" } else { "scratched" }, .None, 0.7)
                 g.k.number_at(math.Vec3.new(BAYS[bay], 2.6, RAMP_Z), pay.to_f32(), .Good, 1.3)
             }
             .Wrong { bay } => { g.hear("wrong"); if t.load is .Some(l) { g.say("Wrong plane. That one goes to ${letter(g.s.flights[g.s.pallets[l].flight].bay)}.") } }
@@ -62,13 +62,14 @@ fn Game.tell(mut g: Game) {
             .Late { bay } => { g.hear("late"); g.say("Bay ${letter(bay)} had to leave. That was plane ${g.s.missed} of $LIVES.") }
             .Hurry { bay } => { g.hear("hurry"); g.say("Bay ${letter(bay)} leaves in twenty seconds.") }
             .Horn => g.hear("horn", .Some(here))
-            .Polisher { at } => g.say("Mind the polishing machine! Use the horn.")
+            .Polisher { at } => { g.hear("radio"); g.say("Mind the polishing machine! Use the horn.") }
             .Dark => { g.hear("dark"); g.say("There go the lamps. Your headlamp will do.") }
             .Came { gate } => g.hear("gate", .Some(math.Vec3.new(gate.x, 1.0, gate.z + 3.0)))
         }
     }
 }
-fn Game.say(mut g: Game, words: str) { g.radio = words.clone(); g.radio_left = 5.0; g.hear("radio") }
+/// Words without the click of the radio: what has a sound of its own needs no second one on top.
+fn Game.say(mut g: Game, words: str) { g.radio = words.clone(); g.radio_left = 5.0 }
 
 fn Kind.lands(k: Kind) -> str { match k { .Boxes => "set_boxes", .Mail => "set_mail", .Drums => "set_drums", .Glass => "set_glass", .Cool => "set_cool" } }
 
@@ -97,12 +98,11 @@ fn Game.beds(mut g: Game) needs { plat.Plat } {
     g.k.mix.set_gain(g.ears.beds[0], LOUD * (if won { 0.15 } else if g.s.dark { 0.35 } else { 1.0 }), 1.0)
     g.k.mix.set_gain(g.ears.beds[1], LOUD * (if won { 0.0 } else { 0.2 + out * 0.6 }), if won { 5.0 } else { 0.5 })
     g.k.mix.set_gain(g.ears.beds[2], LOUD * (if won { 1.0 } else { 0.0 }), 2.0)
-    g.k.mix.set_gain(g.ears.beds[3], LOUD * (if g.s.robot.on && g.s.phase == .Work { 1.0 } else { 0.0 }), 0.4)
-    // The truck hums higher the faster it goes, and louder when it pulls.
+    g.k.mix.set_gain(g.ears.beds[3], LOUD * (if g.s.robot.on && g.s.phase == .Work { 0.6 } else { 0.0 }), 0.4)
+    // The truck hums a little higher and louder the faster it goes: more than that wails, as one starts and stops all the time.
     let v = g.s.truck.speed().abs()
-    let pulls = (v - g.old_truck.speed().abs()) * 60.0
-    g.k.mix.set_pitch(g.ears.beds[4], 0.55 + v * 0.13)
-    g.k.mix.set_gain(g.ears.beds[4], LOUD * (if g.s.phase != .Work || g.k.menu != .Play { 0.0 } else { 0.12 + v * 0.09 + pulls.clamp(0.0, 5.0) * 0.05 }), 0.15)
+    g.k.mix.set_pitch(g.ears.beds[4], 0.92 + v * 0.025)
+    g.k.mix.set_gain(g.ears.beds[4], LOUD * (if g.s.phase != .Work || g.k.menu != .Play { 0.0 } else { 0.15 + v * 0.035 }), 0.15)
     g.k.mix.move_to(g.ears.beds[3], math.Vec3.new(g.s.robot.pos.x, 0.4, g.s.robot.pos.z), math.Vec3.ZERO)
 }
 
@@ -117,7 +117,7 @@ fn Game.motors(mut g: Game) {
     g.beep = if work && t.speed() < -0.4 { g.beep - DT } else { 0.6 }
     if g.beep <= 0.0 { g.hear("beep", .Some(math.Vec3.new(t.pos.x, 1.0, t.pos.z))); g.beep = 0.9 }
     let near: f32 = 0.0
-    for f in g.s.flights { if f.stage == .Rolling || f.stage == .Coming && f.out < 1.0 { near = near.max(0.35 * (1.0 - f.out)).max(0.04) } else if f.stage == .Closing { near = near.max(0.18 * f.shut) } }
+    for f in g.s.flights { if f.stage == .Rolling || f.stage == .Coming && f.out < 1.0 { near = near.max(0.2 * (1.0 - f.out)) } else if f.stage == .Closing { near = near.max(0.1 * f.shut) } }
     g.k.mix.set_gain(g.ears.motor[0], LOUD * near, 0.2)
     g.k.mix.drive(g.ears.motor[0], mixer.Drive { rpm: 1500.0, load: 0.5, throttle: 0.5 })
 }

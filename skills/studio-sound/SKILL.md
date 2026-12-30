@@ -106,6 +106,12 @@ What it found in a whole mix, that no number showed **(tried, `games/night_shift
 a regular tick one begins to count, a bell and a beep in the same instant, a propeller like water. Two or three rounds were worth it; a round is
 record, listen, fix the worst three. When it names a time, look up in your list what sounded just then, also what you no longer notice: the "piercing
 alert" was the reversing beeper, three rounds long blamed on the bell. Its times and its taste are one opinion.
+When it keeps naming something you cannot place, record the game again with one layer silent at a time and compare the bands. That showed a
+background file with scrapes in it, and a truck motor that nobody could have heard. Do this before the first round: is every layer there at all?
+What wore the listener out in the example game, round after round: **(tried)**
+- One event, two sounds: a bell for the full plane and, on top, the click of the radio that says so. One sound for one event.
+- A motor whose pitch and volume follow the speed closely. In a game of starts and stops it wails. A few per cent are enough.
+- A loop that swells: its volume must be even from end to end (print the level of 20 slices), not only join without a click.
 
 No such model? `earshot`, a listening tool that runs on your own machine, can rank takes against a description.
 Then measurement alone, and say so.

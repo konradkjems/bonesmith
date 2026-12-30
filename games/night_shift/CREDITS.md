@@ -10,7 +10,7 @@ paid generator was used. Names of planes, places and companies are invented or p
 | `floor.glb`, `puddle.glb` with their textures | Python (numpy, Pillow), computed | `art/floor.py` | this repository's |
 | `world.scene` | Python | `art/hall.py` | this repository's |
 | `assets/sounds/*` | earshot 1.0.0 (MIT, Copyright (c) 2026 Leon Lin), which computes new takes from models of public domain recordings and asks no credit for what it makes; mixed and levelled with ffmpeg | `art/sounds.py`, one recipe a sound | this repository's |
-| Motors and music | computed while the game runs, by the Bones engine | `sounds.blood` | Bones is MIT |
+| Plane motors and music | computed while the game runs, by the Bones engine | `sounds.blood` | Bones is MIT |
 
 ## In a build, from the engine
 
