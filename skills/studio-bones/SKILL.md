@@ -18,6 +18,10 @@ Tools read only files inside the checkout: copy outside files in first. **(tried
 
 ## Set up a checkout
 
+Once for each computer (macOS): Xcode's command line tools (`xcode-select --install`), Node 20.14 or newer and `cmake`
+(`brew install node cmake`), and the Blood compiler 0.0.26. How to get Blood stands in the `README.md` of the checkout, where Linux is
+described, too. `tools/blood --version` tells whether it is there. Ask before you install anything on somebody's computer.
+
 ```sh
 git clone --branch v0.9.0 --depth 1 https://github.com/spacemandev-git/bones-games-engine.git bones && cd bones
 git apply /path/to/studio/bones-0.9.0-macos.patch     # rays on macOS 27, frame generation, sharp sky
@@ -75,9 +79,17 @@ Not found in Bones: a headless run of many seeds with a table. Write the many-se
 | `BONES_SIZE=1920x1080` `BONES_SHOT=build/x.png` | the last frame as a picture |
 | `BONES_DRAW=0` | rules and sound only: 90 s of play in 2 s |
 | `BONES_SOUND=build/x.f32` | what the game's mixer puts out, 48 kHz stereo: `ffmpeg -f f32le -ar 48000 -ac 2 -i x.f32 x.wav` |
-| `BONES_SCRIPT=keys.txt` | lines `frame kind code x y`; kind 1 key down, 2 key up; codes 26 W, 4 A, 22 S, 7 D, 44 Space, 40 Enter |
+| `BONES_SCRIPT=keys.txt` | lines `frame kind code x y`; kind 1 key down, 2 key up; codes 26 W, 4 A, 22 S, 7 D, 44 Space, 40 Enter, 41 Escape, 79 Right, 80 Left, 81 Down, 82 Up (SDL scancodes) |
 | `KIT_MENU=title` | starts at the title as for a player; without it a tool lands in the round |
-| `BONES_SAVE=dir` | saves there: play with it, end, start again, and look for "Continue" |
+| `BONES_SAVE=dir` | saves there: play with it, end, start again, and look for "Continue". Only the bare program reads it, `tools/bones screenshot` does not. By keys: Enter on the title is always Play; Continue is Down, Down, Enter, as the first Down only shows where one stands. **(tried)** |
+
+- A follow camera must not end up inside what stands in the room: walk from the player to the camera's place and stop before the first
+  block. Play pictures at a few odd moments (`BOT=good`, three frame counts) showed it; posed ones did not. **(tried)**
+- A headlamp close behind its load burns it white. Put the light higher and let the beam pass over the load. **(tried)**
+- With ray reflections an even glowing disc shows as a hard spot of paint in a smooth floor: draw it as rings that get dimmer. **(tried)**
+
+Open a picture of every page in every outcome, the bad ones too: a page for a lost plane showed the player a raw `<danger>`. `ui.text`
+knows `<b> <accent> <good> <bad> <warn> <dim>`; any other tag is shown as it stands, and `check` does not see it. **(tried)**
 
 ## studio-evidence on Bones
 

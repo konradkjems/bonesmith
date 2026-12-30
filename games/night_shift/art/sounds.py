@@ -23,11 +23,11 @@ LIST = {
     "broken": (2, -20, False, "hall", [s("land/wood", pitch=-5), s("break/crate", pitch=-4, gain=-4, at=0.02, fade_in=0.012, lowpass=3200)]),
     "horn": (1, -17, False, "hall", [s("car_horn/honk", pitch=3, lowpass=5000)]),
     "radio": (3, -33, False, "dry", [s("switch/small", pitch=-2, lowpass=2500, highpass=400), air("pink", 0.22, at=0.05, highpass=900, lowpass=3200, gain=-9, fade_in=0.01, fade_out=0.08), s("switch/small", pitch=-5, at=0.3, gain=-5, lowpass=2500, highpass=400)]),
-    "loaded": (1, -31, False, "room", [s("bell/desk", pitch=-19, cut=[0, 1.0], decay=0.25, lowpass=1000, fade_in=0.01)]),
+    "loaded": (1, -38, False, "room", [s("bell/desk", pitch=-20, cut=[0, 1.0], decay=0.3, lowpass=650, fade_in=0.035)]),
     "scratched": (1, -23, False, "room", [s("bell/desk", pitch=-12, cut=[0, 0.7], decay=0.18, lowpass=1200), s("metal/drop", pitch=-9, cut=[0, 0.5], decay=0.2, gain=-8, at=0.12, lowpass=1500)]),
     "wrong": (2, -22, False, "room", [s("error/knock", lowpass=3000)]),
     # A bay is full: the loading bell twice, the second higher.
-    "full": (1, -32, False, "hall", [s("bell/desk", pitch=-19, cut=[0, 0.9], decay=0.25, lowpass=1000, fade_in=0.01), s("bell/desk", pitch=-14, cut=[0, 1.3], decay=0.4, at=0.3, lowpass=1200, fade_in=0.01)]),
+    "full": (1, -37, False, "hall", [s("bell/desk", pitch=-20, cut=[0, 0.9], decay=0.3, lowpass=650, fade_in=0.035), s("bell/desk", pitch=-15, cut=[0, 1.3], decay=0.45, at=0.34, lowpass=750, fade_in=0.035)]),
     # The signs over the bays: twenty seconds left, and too late.
     "hurry": (1, -28, False, "hall", [s("countdown/beep", pitch=-3 if i % 2 else -7, lowpass=1600, fade_in=0.01, at=0.3 * i) for i in range(4)]),
     "late": (1, -25, False, "hall", [s("bell/desk", pitch=-15, cut=[0, 0.9], decay=0.25, lowpass=1500), s("bell/desk", pitch=-20, cut=[0, 1.6], decay=0.5, at=0.45, lowpass=1500)]),

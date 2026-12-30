@@ -95,7 +95,7 @@ while x < 255:
 box("terminal", -78, -0.2, -112, 64, 8, 12, "color=#1a212b rough=0.8")
 for i in range(15): box(f"terminal_window_{i}", -107 + i * 4.1, 2.6, -105.9, 3.5, 2.2, 0.1, f"color=#ffdfae glow={0.5 + 0.35 * (i * 7 % 4):.2f}")
 box("tower", -36, -0.2, -118, 4, 17, 4, "color=#1a212b rough=0.8")
-box("tower_top", -36, 16.8, -118, 7, 2.6, 7, "color=#9fd0ff glow=0.8")
+box("tower_top", -36, 16.8, -118, 7, 2.6, 7, "color=#3f5f80 glow=0.5")
 box("tower_roof", -36, 19.4, -118, 8, 0.7, 8, "color=#141a22 rough=0.8")
 box("tower_lamp", -36, 20.1, -118, 0.6, 0.6, 0.6, "color=#ff2a1a glow=9")
 open("../assets/world.scene", "w").write("\n".join(o) + "\n")

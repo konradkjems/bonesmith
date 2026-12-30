@@ -102,7 +102,7 @@ fn Game.turn_page(mut g: Game) needs { plat.Plat } {
             let best = g.s.pay > g.kept.best
             g.keep(false)
             g.k.desc.more = []
-            g.k.over("06:00  The sun is up", stars(g.s.pay), [
+            g.k.over("The sun is up", stars(g.s.pay), [
                 ui.Score { label: "Earned", value: "$$${g.s.pay}", best }, ui.Score { label: "Pallets loaded", value: "${g.s.total}" }
                 ui.Score { label: "Without a scratch", value: "${g.s.clean}" }, ui.Score { label: "Planes missed", value: "${g.s.missed}" }
             ])
@@ -148,6 +148,8 @@ fn Game.step(mut g: Game) needs { plat.Plat, std.tasks.Tasks } {
 
 /// Behind the title: low over the floor, truck and open plane to the right of the words, drifting a little.
 fn Game.title_view(mut g: Game) {
+    // Without the wide soft shadow the letters of the title begin where the buttons do.
+    g.k.ui.theme.title_drop = 1.5
     let a = (g.k.app.time.to_f32() * 0.12).sin()
     g.eye = math.Vec3.new(5.4 + a * 0.9, 1.35, 11.4)
     g.k.view = seq.View.look(g.eye, math.Vec3.new(-7.4 + a * 0.5, 2.3, -5.0), 0.92)
@@ -156,6 +158,18 @@ fn Game.title_view(mut g: Game) {
 }
 /// How much of the way to go in `dt` seconds, so that any number of pictures a second ends at the same place.
 fn share(rate: f32, dt: f32) -> f32 { 1.0 - (0.0 - rate * dt).exp() }
+/// How near the camera may come to a rack or a column.
+const AIR: f32 = 0.6
+/// The place for the camera on the way from the truck to `eye`: before the first rack or column it would enter.
+fn unhidden(truck: P, eye: P) -> P {
+    let good = truck
+    for i in 1..41u64 {
+        let at = between(truck, eye, i.to_f32() / 40.0)
+        for b in BLOCKS[0..7] { if (at.x - b.at.x).abs() < b.half.x + AIR && (at.z - b.at.z).abs() < b.half.z + AIR { return good } }
+        good = at
+    }
+    eye
+}
 /// The camera: behind the truck and above it, a little late, never through a wall.
 fn Game.film(mut g: Game) {
     let t = g.k.alpha()
@@ -165,7 +179,8 @@ fn Game.film(mut g: Game) {
     // A little to the right, or the cab hides what lies on the forks.
     let right = P { x: 0.0 - h.z, z: h.x }
     let back = p.sub(h.scale(5.9)).add(right.scale(1.75))
-    let eye = math.Vec3.new(back.x.clamp(-35.3, 35.3), 3.3, back.z.clamp(-23.0, 22.6))
+    let free = unhidden(p, P { x: back.x.clamp(-35.3, 35.3), z: back.z.clamp(-23.0, 22.6) })
+    let eye = math.Vec3.new(free.x, 3.3, free.z)
     let to = p.add(h.scale(3.0)).add(right.scale(0.55))
     let look = math.Vec3.new(to.x, 0.95, to.z)
     let e = if g.fresh { 1.0f32 } else { share(5.4, g.k.app.dt) }
@@ -203,17 +218,21 @@ fn Game.daybreak(mut g: Game) {
 const WARM: math.Vec3 = math.Vec3 { x: 1.0, y: 0.84, z: 0.64 }
 fn Game.lamps(mut g: Game) {
     let on = !g.s.dark
-    g.k.batch.push(g.art.floor, math.Mat4.IDENTITY)
+    g.k.batch.push(if on { g.art.floor } else { g.art.floor_dark }, math.Mat4.IDENTITY)
     for x in [-30.0f32, -18.0f32, -6.0f32, 6.0f32, 18.0f32, 30.0f32] { for z in [-10.0f32, 2.0f32, 14.0f32] {
         g.k.batch.push(if on { g.art.lamp } else { g.art.lamp_off }, at(x, 10.0, z))
-        if on { g.k.batch.push(g.art.disc, at(x, LAMP_Y, z).mul(math.Mat4.from_rotation_x(std.f32.PI)).mul(math.Mat4.from_scale(math.Vec3.new(LAMP_R, 1.0, LAMP_R)))) }
+        if on { for i in 0..g.art.discs.len() {
+            let r = LAMP_R * (1.0 - i.to_f32() * 0.1)
+            g.k.batch.push(g.art.discs[i], at(x, LAMP_Y - i.to_f32() * 0.004, z).mul(math.Mat4.from_rotation_x(std.f32.PI)).mul(math.Mat4.from_scale(math.Vec3.new(r, 1.0, r))))
+        } }
         if on && z > 0.0 { g.k.light(gfx.Light { pos: math.Vec3.new(x, 8.4, z), range: 19.0, color: WARM.scale(900.0), spot: true, dir: math.Vec3.new(0.0, -1.0, 0.0), angle: 0.82, shadow: true, hazy: true }) }
     } }
     // What walls and floor throw back, so that the racks and the roof do not drown in black.
     if on { for x in [-24.0f32, -8.0f32, 8.0f32, 24.0f32] { g.k.light(gfx.Light { pos: math.Vec3.new(x, 6.2, 13.5), range: 20.0, color: math.Vec3.new(0.62, 0.78, 1.0).scale(42.0), shadow: false }) } }
     let t = g.s.truck
     let h = ahead(t.yaw)
-    g.k.light(gfx.Light { pos: math.Vec3.new(t.pos.x + h.x * 1.05, 1.9, t.pos.z + h.z * 1.05), range: 24.0, color: math.Vec3.new(1.0, 0.94, 0.82).scale(if on { 160.0 } else { 520.0 }), spot: true, dir: math.Vec3.new(h.x, -0.34, h.z).normalize_or_zero(), angle: 0.62 })
+    // High on the cab, so that its beam goes over what lies on the forks and does not burn it white.
+    g.k.light(gfx.Light { pos: math.Vec3.new(t.pos.x + h.x * 0.5, 2.9, t.pos.z + h.z * 0.5), range: 24.0, color: math.Vec3.new(1.0, 0.94, 0.82).scale(if on { 160.0 } else { 520.0 }), spot: true, dir: math.Vec3.new(h.x, -0.42, h.z).normalize_or_zero(), angle: 0.62 })
     for f in g.s.flights { if f.stage == .Away || f.out > 0.6 { continue }
         g.k.light(gfx.Light { pos: math.Vec3.new(BAYS[f.bay], 2.9, RAMP_Z - 6.0 - f.out * 90.0), range: 9.0, color: math.Vec3.new(0.85, 0.93, 1.0).scale(26.0), shadow: false })
     }

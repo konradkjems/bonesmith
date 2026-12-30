@@ -52,7 +52,7 @@ fn Game.tell(mut g: Game) {
             .Lowered => { if g.old_truck.load is .Some(l) { g.hear(g.s.pallets[l].kind.lands(), .Some(here)) } }
             .Loaded { bay, pay, clean } => {
                 g.hear("rolls", .Some(math.Vec3.new(BAYS[bay], 1.2, RAMP_Z)))
-                g.hear(if clean { "loaded" } else { "scratched" }, .None, 0.7)
+                g.hear(if clean { "loaded" } else { "scratched" }, .None, if clean { 1.0 } else { 0.7 })
                 g.k.number_at(math.Vec3.new(BAYS[bay], 2.6, RAMP_Z), pay.to_f32(), .Good, 1.3)
             }
             .Wrong { bay } => { g.hear("wrong"); if t.load is .Some(l) { g.say("Wrong plane. That one goes to ${letter(g.s.flights[g.s.pallets[l].flight].bay)}.") } }
@@ -95,9 +95,9 @@ fn Game.beds(mut g: Game) needs { plat.Plat } {
     // Nearer to the doors one hears more of the outside.
     let out = ((8.0 - g.s.truck.pos.z) / 24.0).clamp(0.0, 1.0)
     let won = g.s.phase == .Won
-    g.k.mix.set_gain(g.ears.beds[0], LOUD * (if won { 0.15 } else if g.s.dark { 0.35 } else { 1.0 }), 1.0)
+    g.k.mix.set_gain(g.ears.beds[0], LOUD * (if won { 0.15 } else if g.s.dark { 0.35 } else { 0.75 }), 1.0)
     g.k.mix.set_gain(g.ears.beds[1], LOUD * (if won { 0.0 } else { 0.2 + out * 0.6 }), if won { 5.0 } else { 0.5 })
-    g.k.mix.set_gain(g.ears.beds[2], LOUD * (if won { 1.0 } else { 0.0 }), 2.0)
+    g.k.mix.set_gain(g.ears.beds[2], LOUD * (if won { 0.65 } else { 0.0 }), 2.0)
     g.k.mix.set_gain(g.ears.beds[3], LOUD * (if g.s.robot.on && g.s.phase == .Work { 0.6 } else { 0.0 }), 0.4)
     // The truck hums a little higher and louder the faster it goes: more than that wails, as one starts and stops all the time.
     let v = g.s.truck.speed().abs()

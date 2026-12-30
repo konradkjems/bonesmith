@@ -20,7 +20,7 @@ The methods are engine-neutral. Engine commands are in one skill, `studio-bones`
 
 `games/night_shift` is a small complete game made with these skills: how to start it is in its README.
 
-Needs, depending on the skill: Python 3, `ffmpeg`, sculta, Blender 5.x, a
+Needs, depending on the skill: for the engine Xcode's command line tools, Node, `cmake` and Blood 0.0.26 (see `studio-bones`); Python 3, `ffmpeg`, sculta, Blender 5.x, a
 Bones checkout.
 
 Agents that work in this repository follow [AGENTS.md](AGENTS.md); `CLAUDE.md` points to it.

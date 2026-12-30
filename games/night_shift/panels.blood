@@ -83,7 +83,7 @@ fn Game.note(mut g: Game) -> bool {
     if g.s.phase == .Report {
         g.k.ui.heading("${clock_of(hour + 1)}  Hour ${hour + 1} is done")
         g.k.ui.text("Earned this hour: <b>$$${g.s.pay - g.s.kept.pay}</b>. The night so far: <b>$$${g.s.pay}</b>.")
-        g.k.ui.text(if g.s.missed == g.s.kept.missed { "<good>Every plane left full.</good>" } else { "<danger>A plane left without its cargo.</danger> The third one ends the shift." })
+        g.k.ui.text(if g.s.missed == g.s.kept.missed { "<good>Every plane left full.</good>" } else { "<bad>A plane left without its cargo.</bad> The third one ends the shift." })
         if g.s.streak > 0 { g.k.ui.text("${g.s.streak} pallets in a row without a scratch: the next one pays ${std.num.min(g.s.streak, 10) * 10}% more.") }
         g.k.ui.small("Saved. You can stop here and continue another night.")
         go = g.k.ui.button_as("Next hour", ui.Button { tone: .Accent, main: true, w: .Percent(100.0) })

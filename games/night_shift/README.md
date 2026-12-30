@@ -19,7 +19,7 @@ A stand-alone program: `tools/blood build night_shift.main --release -o build/ni
 
 `BONES_HEADLESS=1` before a command keeps windows and sound away. Played to the end by a tool, without a window:
 `BONES_HEADLESS=1 BOT=good BONES_FRAMES=60000 BONES_DRAW=0 BONES_SIZE=320x180 build/night_shift`; its lines say `cue TIME what`,
-and the last one `won pay 5678 missed 0`. `BOT=idle` is sent home instead.
+and the last one `won pay ... missed 0`, with a pay between about 5000 and 6500. `BOT=idle` is sent home instead.
 
 ## Play
 

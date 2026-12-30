@@ -1212,7 +1212,7 @@ entity terminal_window_14 at=-49.6,2.6,-105.9
 entity tower at=-36,-0.2,-118
   mesh box size=4,17,4 color=#1a212b rough=0.8
 entity tower_top at=-36,16.8,-118
-  mesh box size=7,2.6,7 color=#9fd0ff glow=0.8
+  mesh box size=7,2.6,7 color=#3f5f80 glow=0.5
 entity tower_roof at=-36,19.4,-118
   mesh box size=8,0.7,8 color=#141a22 rough=0.8
 entity tower_lamp at=-36,20.1,-118

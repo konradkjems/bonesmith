@@ -159,3 +159,15 @@ test "the camera ends at the same place at 30, 60 and 120 pictures a second" {
     }
     assert (ends[0] - ends[1]).abs() < 0.03 && (ends[2] - ends[1]).abs() < 0.03 && ends[1] > 6.5
 }
+
+test "the camera never stands in a rack, and stays where it is when nothing is near" {
+    let rack = BLOCKS[0]
+    for i in 0..64u64 {
+        let h = ahead(i.to_f32() * 0.0982)
+        let truck = rack.at.add(h.scale(4.6))
+        let eye = unhidden(truck, truck.sub(h.scale(5.9)))
+        assert (eye.x - rack.at.x).abs() >= rack.half.x || (eye.z - rack.at.z).abs() >= rack.half.z
+    }
+    let open = P { x: 0.0, z: 1.0 }
+    assert unhidden(P { x: 0.0, z: -3.0 }, open).sub(open).len() < 0.001
+}
