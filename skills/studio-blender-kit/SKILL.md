@@ -5,7 +5,7 @@ description: >
   game assembles in many combinations (vehicle bodies, engines, noses, modular buildings), with named parts,
   attachment points, material slots and a table of sizes that game code reads. Use it when shape comes from curves
   and numbers, when parts must fit each other, or when game rules need the same dimensions as the model. Not for
-  one-off hard-surface props (`studio-sculta-props`), shapes that follow the player's choices at run time (game
+  one-off hard-surface props (`studio-props`), shapes that follow the player's choices at run time (game
   code), shallow surface detail (shader or texture), or anything modelled by hand in the Blender window.
 ---
 

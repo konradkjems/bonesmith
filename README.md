@@ -22,7 +22,7 @@ You can [download it](https://github.com/konradkjems/night-shift/releases/latest
 |---|---|
 | [`studio`](skills/studio/SKILL.md) | **Start here.** Which skill to read, and the order of work for a new game |
 | [`studio-rules`](skills/studio-rules/SKILL.md) | Game rules without graphics, tested by bots that play whole games |
-| [`studio-sculta-props`](skills/studio-sculta-props/SKILL.md) | Vehicles, tools and furniture as [sculta](skills/studio-sculta-props/examples/handtruck.sculta) code |
+| [`studio-props`](skills/studio-props/SKILL.md) | Machines, vehicles and tools as code, with a [kit](skills/studio-props/propkit.mjs) that paints wear, dirt and lettering and finds loose or colliding parts |
 | [`studio-blender-kit`](skills/studio-blender-kit/SKILL.md) | Families of parts that fit together, from a Blender script |
 | [`studio-evidence`](skills/studio-evidence/SKILL.md) | Judging looks from fixed cameras, before and after |
 | [`studio-sound`](skills/studio-sound/SKILL.md) | Sounds, music and loudness, with a model that can hear as the listener |

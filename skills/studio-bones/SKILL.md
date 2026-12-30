@@ -9,79 +9,13 @@ description: >
 
 # Studio on Bones
 
-Written against Bones v0.9.0 on macOS (Apple silicon); for Windows read "On Windows" below first. Run everything from the Bones checkout. Bones' own
+Written against Bones v0.9.0 on macOS (Apple silicon). Read only when needed: `references/setup.md` (a new checkout, **Windows**, a package
+for players) and `references/rays.md` (rays, upscaling, frame generation). Run everything from the Bones checkout. Bones' own
 `AGENTS.md` is one page: read it first. Lines marked **(tried)** were run while writing this skill; the rest come
 from `tools/bones help` and are not proven here.
 
 Always `tools/bones` and `tools/blood`, never a bare `blood`. `tools/bones help COMMAND` explains one command.
 Tools read only files inside the checkout: copy outside files in first. **(tried)**
-
-## Set up a checkout
-
-Once for each computer (macOS): Xcode's command line tools (`xcode-select --install`), Node 20.14 or newer and `cmake`
-(`brew install node cmake`), and the Blood compiler 0.0.26. How to get Blood stands in the `README.md` of the checkout, where Linux is
-described, too. `tools/blood --version` tells whether it is there. Ask before you install anything on somebody's computer.
-
-```sh
-git clone --branch v0.9.0 --depth 1 https://github.com/spacemandev-git/bones-games-engine.git bones && cd bones
-git apply /path/to/studio/bones-0.9.0-macos.patch     # rays on macOS 27, frame generation, sharp sky
-sh tools/fetch-native.sh && npm ci && tools/blood pkg fetch
-export BONES_STORE=my_name BONES_HEADLESS=1            # your own build store; no windows, no sound
-```
-
-A game kept in this repository (`games/NAME`) is copied to `games/NAME` in the checkout, never linked. The patch needs
-nothing more unless you want rays (last section).
-
-### On Windows **(tried: Windows 11, RTX 3070, Blood 0.0.26, Clang 23.1.7)**
-
-Not needed here: Xcode, `cmake`. Needed: Git for Windows, Node 20.14 or newer, and three folders that are only unpacked, not installed. In Git Bash, in a
-folder for tools (Bones' `docs/WINDOWS.md` has more; the `tar` must be that of Windows 11, not Git's):
-
-```sh
-G=https://github.com; T=/c/Windows/System32/tar.exe; mkdir blood llvm
-curl -fLO $G/anomalyco/blood/releases/download/v0.0.26/blood-0.0.26-windows-x86_64.zip && unzip -q blood-*.zip -d blood
-curl -fLO $G/Jake-Shadle/xwin/releases/download/0.10.0/xwin-0.10.0-x86_64-pc-windows-msvc.tar.gz && $T -xf xwin-*.tar.gz
-curl -fLO $G/llvm/llvm-project/releases/download/llvmorg-23.1.7/clang+llvm-23.1.7-x86_64-pc-windows-msvc.tar.xz && $T -xf clang*.tar.xz -C llvm
-./xwin-*/xwin.exe --accept-license splat --output SDK      # accepts Microsoft's licence for its SDK: ask the owner of the computer before you start, nothing builds without it
-```
-
-The steps were each tried, not yet as this one block. Blood keeps its cache in `%LOCALAPPDATA%\blood`. Then the checkout, with your own three folders in the first line, written `C:/...`; `BLOOD` and `LLVM` are the
-folders that hold `bin`:
-
-```sh
-BLOOD=C:/tools/blood LLVM=C:/tools/llvm/clang+llvm-23.1.7-x86_64-pc-windows-msvc SDK=C:/tools/SDK
-git clone --branch v0.9.0 --depth 1 https://github.com/spacemandev-git/bones-games-engine.git bones && cd bones
-git apply /path/to/studio/bones-0.9.0-macos.patch      # for macOS; on Windows leave it out or in, both were tried
-export PATH="$PWD/engine/plat/third_party/sdl3/windows/lib:$(cygpath -u $BLOOD)/bin:$(cygpath -u $LLVM)/bin:$PATH"
-export INCLUDE="$SDK/crt/include;$SDK/sdk/include/ucrt;$SDK/sdk/include/um;$SDK/sdk/include/shared"
-export LIB="$SDK/crt/lib/x86_64;$SDK/sdk/lib/ucrt/x86_64;$SDK/sdk/lib/um/x86_64"
-export LINK="/DELAYLOAD:SDL3.dll delayimp.lib /ALTERNATENAME:bones_graft_ask=abort /ALTERNATENAME:bones_graft_take=abort" MSYS2_ENV_CONV_EXCL=LINK
-sh tools/fetch-native.sh && npm ci && tools/blood pkg fetch
-export BONES_STORE=my_name BONES_HEADLESS=1
-```
-
-- **The patch does not apply ("patch does not apply" for every file)**: it has CRLF line ends. `.gitattributes` here prevents that; clone the studio again.
-- **Tests end with `exit 53`**: `SDL3.dll` was not found. Blood starts most tests without a `PATH`, so `PATH` alone is not enough: it takes the `LINK` line.
-- **A program built with `-o build/NAME.exe`** needs `SDL3.dll` beside it: `cp engine/plat/third_party/sdl3/windows/lib/SDL3.dll build/`.
-- `tools/bones` is started as `node tools/bones`. `check` and `test` work. **`screenshot` and `playtest` do not**: they wait for a game they cannot reach. `go`
-  needs the playtest too. Use the bare program and the variables below, with `BONES_SHOT` for a picture and `BONES_SCRIPT` for keys.
-- `tools/bones test` stops a test after 30 s. For a longer one use `tools/blood test` with `--timeout`.
-- No rays: `fetch-native.sh` brings a library without them, and `tools/build-wgpu-rays.sh` knows only macOS and Linux. The `windows/` folder of this
-  repository has the way to a library with rays.
-- A version for `pack.sh` needs four numbers, `VERSION=0.1.0.0`, or leave `VERSION` out: with three the program may refuse to start (error 14001). Start the packed program, not
-  only the built one, and look for the builder's paths in it as under macOS. Players need Microsoft's Visual C++ runtime; say so on the download page. **(tried)**
-- For players: `sh tools/pack.sh my_game "My Game" windows` makes `build/release/my_game/My-Game-windows-x64.zip`, with program, `SDL3.dll`, assets and a README.
-
-### A package for players on macOS **(tried)**
-
-`VERSION=0.1.0 tools/pack.sh my_game "My Game"`. It also makes a browser build and stops when `wasm-ld` is missing. For the desktop alone:
-`sed '/^BONES_PACKED=1 tools\/build-web.sh/,$d' tools/pack.sh > tools/pack-desktop.sh`, then
-`BONES_WASM_LD=true sh tools/pack-desktop.sh my_game "My Game"`. Unpack the zip in an empty folder outside the checkout, with a space in its path, and
-play that: title, save, quit, Continue. Players' saves lie in `~/Library/Application Support/bones/TITLE` and `%APPDATA%\bones\TITLE`.
-Before giving it away, look for the builder's own paths: `strings -a "Title.app/Contents/MacOS/NAME" | grep /Users/`. A graphics library built here
-brings hundreds. Overwrite them with as many letters (`perl -0pi -e 's{\Q$ENV{HOME}\E}{"x" x length $&}ge' FILE`), then `codesign --force -s -` and zip anew.
-Test the unpacked zip with the checkout out of reach: `sandbox-exec -p '(version 1)(allow default)(deny file-read* (subpath "CHECKOUT"))' PROGRAM`.
-Without a window and without `BONES_SAVE`, saves go to `bones/game`; with a window to `bones/Title`.
 
 ## The loop
 
@@ -197,7 +131,7 @@ entity crates at=-12.5,0,27 yaw=120 scale=1
 - Positive yaw: `yaw=90` turns a model that faces -X to face +Z. **(tried)**
 - One glowing mesh per entity: two in one entity drew a white flare between them. **(tried)**
 - A `pickup` hovers and spins. Judge a model's ground contact on a plain entity, not as a pickup.
-- sculta props are Z up with the origin on the floor and export Y up: they land on the ground at `y=0`. **(tried)**
+- Props made with `studio-props` stand on the ground at `y=0`, and their moving parts are nodes with the origin on the axis.
 
 ## Sound
 
@@ -241,60 +175,6 @@ stopped answer is dropped.
   half-finished, refusing and talking nonsense, and quit the game while it waits.
 - `Kit.lay_aside(true)` hides the kit's menus on the title and the closing screen; draw your own page then. `Kit.desc.more` adds title buttons.
 - A level that loads restarts the game twice in its first picture: whatever `restart` uses up must survive the second call.
-
-## Ray tracing, upscaling and frame generation (macOS, native only)
-
-The studio folder has one patch for Bones v0.9.0: `git apply bones-0.9.0-macos.patch`. It makes rays work on macOS 27,
-adds frame generation, and makes the sky in polished surfaces sharp (512 pixels a side for 128, without blocks). Then run `tools/build-wgpu-rays.sh` (Rust, about half a minute) and rebuild the game. **(tried, M3 Pro)**
-
-- **Ask `rhi.has_rays()` first.** Without rays `Rays` does nothing and says nothing: a game that switched its other reflections off for them then has none.
-  Test it with `BONES_RAYS=0`. **(tried; it was a real fault)**
-- `RaysDesc.reflections` is false by default, and `.Both` alone gives shadows only. For reflections without the dearer shadows:
-  `with_mode(..., .Reflections, rays.RaysDesc { shadows: false, reflections: true, mirror_rays: 1 })`. **(tried)**
-- **Take `mirror` out of the scene's `sky` line when rays are on.** The mirror of the picture itself wins over the rays wherever it finds something, and
-  its reflections tear at the edges. **(tried)**
-- Make the rays with `rays.Rays.with_mode(k.frame, mut k.batch, .Both, rays.RaysDesc { mirror_rays: 1 })` after
-  `Kit.open`, before models load. Replace `k.show()` by its own steps and call `update` first:
-  `for v in k.views() { let c = k.open_view(v)  traced.update(mut k.batch, k.frame, mut c)  k.cast_shadows(mut c)
-  k.solids(mut c)  k.clear_things(mut c)  k.close_scene(mut c) }`. Add `Dep { name: "rays" }` to `package.blood`.
-- Reflections show on smooth surfaces only (`rough` under 0.35): a polished floor, paint, bare metal, glass.
-  Terrain, plants and grass are neither traced nor mirrors: lay a `mesh box` floor with `rough=0.08`.
-- Measure before a Mac gets rays by default. A whole hall was far too slow on an M3 Pro at 1920x1080: 80 to 230 ms a picture with rays, 10 to 12 without. **(tried)**
-- The sharp sky costs about 0.1 ms of a 5.3 ms picture at 1920x1080 (M3 Pro), some 40 MB of graphics memory, and works with rays off.
-  After a cut or a leap of the light it is softer for under a second. How sharp it looks is `rough`: 0.08 is a polished floor, 0.02 nearly a mirror.
-- Lamps and bright signs mirrored as hard white discs: lower their glow, here from 12 to 3. **(tried)**
-- **A whole mirror without rays, for one flat floor** (RTX 3070 at 1080p: 1.3 ms against 3.6 ms for ray reflections): a second camera (`k.add_camera`, `k.aim`) as deep
-  under the floor as the player's is above, its picture (`k.camera_mesh`) hung far off below the ground upside down, and a floor that is a little
-  clear (`Blend`, opacity 0.74). Nothing opaque may lie under the floor. `games/night_shift`, `Game.mirrored`, is the whole of it. **(tried)**
-- Upscaling is Bones' own: set `k.quality.scale` (0.5 to 1) and `k.desc.taa = true` before `k.begin()`. Values
-  written to `k.frame.post` are overwritten by the kit.
-- Judge upscaling in frames the game itself draws (`BONES_SHOT`), not with `screenshot --camera`: the free camera
-  shows blocky edges that are not in the game.
-- **A fast frame time can be a black picture.** A refused shader still "renders". Count `[bones gpu]` lines in the
-  log and open the picture before believing a number.
-- Make the rays before anything is placed: `Rays.new` stops the game otherwise. Only then are still things drawn one by one;
-  a game that makes no rays keeps the merged drawing, also with the ray library in place.
-- Compare pictures with rays on and off (`BONES_RAYS=0`). `tools/build-wgpu-rays.sh restore` goes back.
-- Run the engine's tests with `BONES_HEADLESS=1 tools/blood test games/gputest --release`. Without it they open windows, and tests
-  that count steps fail on a fast screen. All 355 pass with the patch on an M3 Pro.
-  On an RTX 3070 one fails, `keep: after a load`, by one level in one pixel: the automatic exposure settles a little differently
-  after a load. Bones v0.9.0 without the patch has the same weakness at other brightnesses, so do not chase it in the sky.
-- `--env NAME=` works only for names written out in the code as `app.env("NAME")`.
-
-Frame generation (MetalFX, macOS 26 or later):
-
-- `KitDesc { generate: true }`. Without the kit: `frame.generate = true` before `begin`. On a machine that cannot, every
-  picture is drawn as before.
-- It needs a fast screen. At 120 Hz the game draws 60 pictures and 60 are generated; at 160 Hz, 80 and 80. At 60 Hz nothing
-  is generated. Motion gets smoother; controls do not, and every drawn picture is shown half a picture later.
-- Cost on an M3 Pro: 3.2 ms a picture at 1920x1080, 7.3 ms at 3440x1440. It pays when a drawn picture costs clearly more than
-  that, as with rays. For a light scene draw every picture instead.
-- Not with split screen or a parallel camera: those are drawn as before. After a cut the first two or three pictures
-  are shown twice. On a background of exactly black, a trailing edge comes half a step late.
-- Call `k.frame.cut()` when the camera jumps. Check with `tools/blood test gputest -k "between:" --release` (generated
-  against truly drawn pictures) and `tools/test-between.sh` (the order on the screen, no window).
-
-Not there: DLSS, FSR, and frame generation on Windows or Linux.
 
 ## When Bones is wrong
 

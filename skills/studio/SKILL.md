@@ -1,52 +1,67 @@
 ---
 name: studio
 description: >
-  Entry point for making a game with an agent: which studio skill to read for the task at hand, the order of work
-  for a new game, and what "done" means. Use at the start of any game task: a new game, a model, a prop, a sound,
-  a rule change, a look change, a tester build.
+  Start here to make or finish a game with an agent: the order of work for a whole game, which studio skill to read for a model, rules, sound,
+  looks or a release, and the finishing pass that separates a working game from a good one. Use at the start of any game task.
 ---
 
 # Studio
 
-The studio is a set of methods, not an engine. The methods are engine-neutral; every engine command lives in one
-skill, `studio-bones`. To move to another engine, replace that one skill.
-
-## Which skill
+Methods, not an engine. Every engine command lives in `studio-bones`.
 
 | Task | Read |
 |---|---|
-| Any command in the engine: new game, check, picture, import, measure, build | `studio-bones` |
-| Rules, economy, AI, saves, a rule bug | `studio-rules` |
-| One prop or vehicle: man-made, real dimensions | `studio-sculta-props` |
-| A family of parts that fit each other or share numbers with rules | `studio-blender-kit` |
-| Anything that changes how the game looks | `studio-evidence`, with the skill that makes the thing |
-| Sounds, music, spoken lines | `studio-sound` |
+| Engine commands, Windows, pictures, models in a scene, light | `studio-bones` |
+| Rules, economy, AI, saves, balance | `studio-rules` |
+| A man-made thing the player sees from near | `studio-props` (a kit that paints, checks and draws) |
+| A family of parts that share numbers with the rules | `studio-blender-kit` |
+| Proving a change of looks | `studio-evidence` |
+| Sounds, music, loudness | `studio-sound` |
 | A build for testers | `studio-release` |
 
-Read `studio-bones` plus the one skill for your task. Do not read them all. Someone who only draws a model skips `studio-bones` too, if you
-give them size, direction, origin, moving parts and materials in writing.
+Read `studio-bones` plus the one for your task. A single model needs `studio-props` alone.
 
-A finished example is `games/night_shift` (rules, drivers, models as code, sounds as recipes, credits). To build or play it: its
-`README.md`, after "Set up a checkout" in `studio-bones`.
+## A whole game, in this order
 
-## Order of work for a new game
+1. **Three sentences**: what the player does every five seconds; what they decide every half minute, with something to lose either way; how a round
+   ends. If the second is empty, the game is a chore: add a limit (what fits aboard, time, fuel) or a risk that pays (one more, but the way home grows
+   dangerous).
+2. **The whole simulation in `rules.blood`** (or your engine's like): movement, collisions, clock, chance, goals, winning, losing. It imports nothing from the
+   engine but numbers. The game file reads keys into it and draws what it says. Not only the scores: if steering or hitting a wall lives in the game object,
+   no test can play a round.
+3. **Tests that play**: a small driver in code wins a round, one loses by each way there is, restart gives a truly fresh round (compare *every* field with a
+   new one), the limits hold, same seed same game. Six to twelve tests, each a sentence.
+4. **It runs with boxes**: title, a round, both ends, again; with real keys, not only by the driver.
+5. **The look**, largest first: light and weather, ground and horizon, then the **two or three things that are on screen all the time** (what the player steers,
+   what they handle, the place they come home to) from `studio-props`, then small things that move by themselves. One warm accent in a cold picture, or the other way round.
+6. **Answers**: every action gets a picture, a movement and a sound within a tenth of a second. Then ambience, then music, quietly.
+7. **The finishing pass** below. Keep a third of your time for it.
 
-1. **One sentence**: what the player does and how a round ends. If you cannot write it, ask.
-2. **Rules with plain boxes.** The game runs, can be won and lost, and a bot can play it (`studio-rules`).
-3. **Light and ground**, then **models** (`studio-sculta-props`, `studio-blender-kit`), then **sound** (`studio-sound`).
-4. After every step the game still runs and the engine's check passes (`studio-bones`).
-5. Look at pictures from the player's camera after every visual step, and fix the worst thing (`studio-evidence`).
+After every step the game still runs and the engine's check passes.
 
-Reason for the order: a pretty scene with no game in it cannot be tested, and rules written late bend to the pictures.
+## The finishing pass
 
-## Done
+Take pictures by key script at the title, the first ten seconds, the main action, the moment of most danger, each way to lose, the win. Open each at full size and ask:
 
-- The engine's check, the tests and a played round pass.
-- You opened pictures from the player's camera, before and after.
-- You went from the title into the game and out of its end with real key presses, not only with a bot.
-- The hand-over lists what you did not check: sound nobody heard, a platform you do not have, a step you skipped.
+- **Five seconds at the title**: does a stranger know the goal, the keys and how one loses?
+- **Any moment in the round**: is the next thing to do in words or an unmistakable sign; also when nothing is near, when full, when it is time to go home? No icon without
+  a word the first time. No advice that is wrong at that moment: hold the action key too early, too long, in the wrong place.
+- **The main action is the best picture of the game**: large enough, lit from the side, not against glare or behind the vehicle, with the hands, the load and the
+  effect visible. Move the camera for it.
+- **Nothing floats, sinks or cuts through**: things carried, stacked and tied especially, also in the end picture. Look at each from close by.
+- **Bare surfaces**: a large plain deck, wall or floor near the camera needs seams, wear and things that belong there.
+- **Text**: nothing cut off, covered or over a busy background; one hierarchy: goal, clock, hint.
+- **The end** tells why, shows the result against something (last, best, possible) and offers again with one key.
 
-## Things that need a yes from the owner
+Name the worst, mend it, take the same pictures again; three rounds. Then, if you can start a fresh agent, give it the brief, the pictures and the folder, not your story:
+"what is weakest for a new player, in the pictures, in the code?" Mend the top three. Test again after the last change, and take the delivered pictures last, from the
+delivered build.
 
-Spending generation credits; anything that leaves the machine (push, upload, publish); deleting or replacing
-shipped work; opening a window or playing sound on their screen. A yes covers that one thing.
+## Hand over
+
+What works; what you checked and how; what you did not (sound nobody heard, steering no hand has felt, a gamepad you do not have). Then lay the texts side by
+side, screen, play notes, hand-over: a key, a number or a claim in one that another does not support is a fault. Do not write "gamepad works" in one and "not tried" in the other.
+
+## Needs a yes from the owner
+
+Spending credits; anything that leaves the machine; deleting or replacing shipped work; a window or sound on their screen. A yes covers that one thing.
