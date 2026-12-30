@@ -139,7 +139,9 @@ adds frame generation, and makes the sky in polished surfaces sharp (512 pixels 
   a game that makes no rays keeps the merged drawing, also with the ray library in place.
 - Compare pictures with rays on and off (`BONES_RAYS=0`). `tools/build-wgpu-rays.sh restore` goes back.
 - Run the engine's tests with `BONES_HEADLESS=1 tools/blood test games/gputest --release`. Without it they open windows, and tests
-  that count steps fail on a fast screen. All 355 pass with the patch.
+  that count steps fail on a fast screen. All 355 pass with the patch on an M3 Pro.
+  On an RTX 3070 one fails, `keep: after a load`, by one level in one pixel: the automatic exposure settles a little differently
+  after a load. Bones v0.9.0 without the patch has the same weakness at other brightnesses, so do not chase it in the sky.
 - `--env NAME=` works only for names written out in the code as `app.env("NAME")`.
 
 Frame generation (MetalFX, macOS 26 or later):
