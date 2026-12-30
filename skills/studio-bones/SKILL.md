@@ -9,7 +9,7 @@ description: >
 
 # Studio on Bones
 
-Written against Bones v0.9.0 on macOS (Apple silicon). Run everything from the Bones checkout. Bones' own
+Written against Bones v0.9.0 on macOS (Apple silicon); for Windows read "On Windows" below first. Run everything from the Bones checkout. Bones' own
 `AGENTS.md` is one page: read it first. Lines marked **(tried)** were run while writing this skill; the rest come
 from `tools/bones help` and are not proven here.
 
@@ -27,6 +27,32 @@ export BONES_STORE=my_name BONES_HEADLESS=1            # your own build store; n
 
 A game kept in this repository (`games/NAME`) is copied to `games/NAME` in the checkout, never linked. The patch needs
 nothing more unless you want rays (last section).
+
+### On Windows **(tried: Windows 11, RTX 3070, Blood 0.0.26, Clang 23.1.7)**
+
+Blood, LLVM and Microsoft's SDK folder are unpacked as Bones' `docs/WINDOWS.md` says, plus Git for Windows and Node. In Git Bash, with your own three folders
+in the first line, written `C:/...`:
+
+```sh
+BLOOD=C:/tools/blood LLVM=C:/tools/llvm SDK=C:/tools/SDK
+git clone --branch v0.9.0 --depth 1 https://github.com/spacemandev-git/bones-games-engine.git bones && cd bones
+git apply /path/to/studio/bones-0.9.0-macos.patch      # may be left out: Night Shift builds and plays without it too
+export PATH="$PWD/engine/plat/third_party/sdl3/windows/lib:$(cygpath -u $BLOOD)/bin:$(cygpath -u $LLVM)/bin:$PATH"
+export INCLUDE="$SDK/crt/include;$SDK/sdk/include/ucrt;$SDK/sdk/include/um;$SDK/sdk/include/shared"
+export LIB="$SDK/crt/lib/x86_64;$SDK/sdk/lib/ucrt/x86_64;$SDK/sdk/lib/um/x86_64"
+export LINK="/DELAYLOAD:SDL3.dll delayimp.lib /ALTERNATENAME:bones_graft_ask=abort /ALTERNATENAME:bones_graft_take=abort" MSYS2_ENV_CONV_EXCL=LINK
+sh tools/fetch-native.sh && npm ci && tools/blood pkg fetch
+export BONES_STORE=my_name BONES_HEADLESS=1
+```
+
+- **The patch does not apply ("patch does not apply" for every file)**: it has CRLF line ends. `.gitattributes` here prevents that; clone the studio again.
+- **Tests end with `exit 53`**: `SDL3.dll` was not found. Blood starts most tests without a `PATH`, so `PATH` alone is not enough: it takes the `LINK` line.
+- **A program built with `-o build/NAME.exe`** needs `SDL3.dll` beside it: `cp engine/plat/third_party/sdl3/windows/lib/SDL3.dll build/`.
+- `tools/bones` is started as `node tools/bones`. `check` and `test` work. **`screenshot` and `playtest` do not**: they wait for a game they cannot reach. `go`
+  needs the playtest too. Use the bare program and the variables below, with `BONES_SHOT` for a picture and `BONES_SCRIPT` for keys.
+- `tools/bones test` stops a test after 30 s. For a longer one use `tools/blood test` with `--timeout`.
+- No rays: `fetch-native.sh` brings a library without them, and `tools/build-wgpu-rays.sh` knows only macOS and Linux.
+- For players: `sh tools/pack.sh my_game "My Game" windows` makes `build/release/my_game/My-Game-windows-x64.zip`, with program, `SDL3.dll`, assets and a README.
 
 ## The loop
 
@@ -75,7 +101,7 @@ Not found in Bones: a headless run of many seeds with a table. Write the many-se
 | `BONES_SIZE=1920x1080` `BONES_SHOT=build/x.png` | the last frame as a picture |
 | `BONES_DRAW=0` | rules and sound only: 90 s of play in 2 s |
 | `BONES_SOUND=build/x.f32` | what the game's mixer puts out, 48 kHz stereo: `ffmpeg -f f32le -ar 48000 -ac 2 -i x.f32 x.wav` |
-| `BONES_SCRIPT=keys.txt` | lines `frame kind code x y`; kind 1 key down, 2 key up; codes 26 W, 4 A, 22 S, 7 D, 44 Space, 40 Enter |
+| `BONES_SCRIPT=keys.txt` | lines `frame kind code x y`; kind 1 key down, 2 key up; codes 26 W, 4 A, 22 S, 7 D, 44 Space, 40 Enter, 81 Down. In a menu the first Down only shows the focus |
 | `KIT_MENU=title` | starts at the title as for a player; without it a tool lands in the round |
 | `BONES_SAVE=dir` | saves there: play with it, end, start again, and look for "Continue" |
 
