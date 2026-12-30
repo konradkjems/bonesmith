@@ -63,7 +63,15 @@ Night Shift, above, is a much larger game, made over many sittings. What it cost
    curl -fsSL https://raw.githubusercontent.com/konradkjems/bonesmith/main/install.sh | sh
    ```
 
-   It copies `skills/` to `.claude/skills`. For every project, add `-s -- ~/.claude/skills` after `sh`. With Node, for many agents:
+   Or with Homebrew:
+
+   ```sh
+   brew install konradkjems/tap/bonesmith
+   bonesmith
+   ```
+
+   Both copy `skills/` to `.claude/skills`. For every project, add `-s -- ~/.claude/skills` after `sh`, or run `bonesmith --global`.
+   With Node, for many agents:
    `npx skills add konradkjems/bonesmith`. As a Claude Code plugin: `/plugin marketplace add konradkjems/bonesmith`, then
    `/plugin install bonesmith@bonesmith`.
 
