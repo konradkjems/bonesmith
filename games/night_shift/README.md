@@ -45,7 +45,8 @@ and the last one `won pay ... missed 0`, with a pay between about 5000 and 6500.
 | Pause | Esc | Start |
 
 Drive the forks under a pallet, lift, carry it up the ramp of the plane whose colour and letter it wears, set it down.
-Bumps scratch cargo, and glass breaks. The night is saved after every hour: "Continue" on the title goes on from there.
+Bumps scratch cargo, and glass breaks. The night is saved after every hour: "Continue", then the first button on
+the title, goes on from there. "New night" leaves the saved one alone until its own first hour is done.
 
 ## The leaderboard
 

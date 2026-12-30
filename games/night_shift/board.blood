@@ -173,10 +173,10 @@ fn Game.way(mut g: Game) -> u32 {
     now
 }
 
-/// What the title offers beside a new night. The leaderboard comes last.
+/// What the title offers below its first button. The leaderboard comes last.
 fn Game.offers(g: Game) -> Vec<str> {
     let o: Vec<str> = []
-    if g.kept.live { o.push("Continue ${clock_of(g.kept.hour)}") }
+    if g.kept.live { o.push("New night") }
     if !g.board.url.is_empty() { o.push("Leaderboard") }
     o
 }

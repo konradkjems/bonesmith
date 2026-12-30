@@ -44,7 +44,7 @@ fn Game.write(mut g: Game) needs { plat.Plat } {
 fn traces(asked: Option<str>, c: rhi.Caps) -> bool { c.rays && (asked ?? if c.astc { "0" } else { "1" }) != "0" }
 pub fn init() -> Game needs { rhi.Host, plat.Plat } {
     let k = kit.Kit.open(kit.KitDesc {
-        title: "Night Shift", tagline: "The planes will not wait", assets: "games/night_shift/assets", look: "night", theme: "Relay"
+        title: "Night Shift", tagline: TAGLINE, assets: "games/night_shift/assets", look: "night", theme: "Relay"
         camera: "orbit distance 6 height 2 pitch -18", mouse_look: false
     })
     k.effect("sparks", "small burst of orange sparks")
@@ -150,12 +150,19 @@ fn Game.step(mut g: Game) needs { plat.Plat, std.tasks.Tasks } {
     g.level.step(mut g.k, math.Vec3.new(g.s.truck.pos.x, 0.0, g.s.truck.pos.z))
 }
 
+const TAGLINE: str = "The planes will not wait"
 /// The same number goes to tools/pack.sh as VERSION.
 pub const VERSION: str = "0.1.0"
 /// Behind the title: low over the floor, truck and open plane to the right of the words, drifting a little.
 fn Game.title_view(mut g: Game) {
     // Without the wide soft shadow the letters of the title begin where the buttons do.
     g.k.ui.theme.title_drop = 1.5
+    // The first button, with Enter and A on it, goes on with a saved night, or one press too many would lose it. A new night stands below.
+    g.resume = g.kept.live
+    if g.kept.live { g.s.kept = g.kept.so_far() }
+    g.k.desc.tagline = if g.kept.live { "Your shift goes on at ${clock_of(g.kept.hour)}" } else { TAGLINE.clone() }
+    let first = if g.kept.live { "Continue" } else { "Play" }
+    if g.k.ui.strings.get("ui.play") != first { if ui.Strings.parse("[en]\nui.play = $first") is .Ok(s) { g.k.ui.strings = s } }
     let a = (g.k.app.time.to_f32() * 0.12).sin()
     g.eye = math.Vec3.new(5.4 + a * 0.9, 1.35, 11.4)
     g.k.view = seq.View.look(g.eye, math.Vec3.new(-7.4 + a * 0.5, 2.3, -5.0), 0.92)
@@ -308,7 +315,7 @@ pub fn frame(mut g: Game) needs { rhi.Host, plat.Plat, std.tasks.Tasks } {
     if !g.k.begin() { return }
     g.k.pads_page()
     if g.k.picked is .Some(i) {
-        if g.kept.live && i == 0 { g.resume = true; g.s.kept = g.kept.so_far(); g.k.start() } else { g.k.lay_aside(true); g.board.send("") }
+        if g.kept.live && i == 0 { g.resume = false; g.k.start() } else { g.k.lay_aside(true); g.board.send("") }
     }
     g.k.desc.more = g.offers()
     if g.level.follow(mut g.k) { g.restart() }

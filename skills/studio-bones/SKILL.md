@@ -118,7 +118,7 @@ Not found in Bones: a headless run of many seeds with a table. Write the many-se
 | `BONES_SOUND=build/x.f32` | what the game's mixer puts out, 48 kHz stereo: `ffmpeg -f f32le -ar 48000 -ac 2 -i x.f32 x.wav` |
 | `BONES_SCRIPT=keys.txt` | lines `frame kind code x y`; kind 1 key down, 2 key up; codes 26 W, 4 A, 22 S, 7 D, 44 Space, 40 Enter, 41 Escape, 79 Right, 80 Left, 81 Down, 82 Up (SDL scancodes) |
 | `KIT_MENU=title` | starts at the title as for a player; without it a tool lands in the round |
-| `BONES_SAVE=dir` | saves there: play with it, end, start again, and look for "Continue". Only the bare program reads it, `tools/bones screenshot` does not. By keys: Enter on the title is always Play; Continue is Down, Down, Enter, as the first Down only shows where one stands. **(tried)** |
+| `BONES_SAVE=dir` | saves there: play with it, end, start again, and look for "Continue". Only the bare program reads it, `tools/bones screenshot` does not. By keys: Enter presses the first button; the second is Down, Down, Enter, as the first Down only shows where one stands. The kit's first button always starts a round: with a saved game make that one go on with it (label: `k.ui.strings = ui.Strings.parse("[en]\nui.play = Continue")`) and put "New game" in `desc.more`, or one Enter costs a player the save. **(tried)** |
 
 - A follow camera must not end up inside what stands in the room: walk from the player to the camera's place and stop before the first
   block. Play pictures at a few odd moments (`BOT=good`, three frame counts) showed it; posed ones did not. **(tried)**
