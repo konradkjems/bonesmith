@@ -138,6 +138,10 @@ tools/bones compare build/before.png build/after.png          # share of pixels 
 tools/bones profile my_game --seconds 5 --save                # percentiles, draws, worst pass; --save keeps a baseline
 ```
 
+- GPU time of the bare program: `BONES_TIMES=1 BONES_HEADLESS=1 BONES_SIZE=1920x1080 BONES_QUALITY=2 BONES_FRAMES=600 build/my_game`; the line
+  `any pass` gives the least and the middle ms of a whole picture. First see that nobody else uses the chip:
+  `ioreg -r -d 1 -c IOAccelerator | grep -o '"Device Utilization %"=[0-9]*'` near 0 twice. Measure the first place again at the end. Night Shift on an
+  M3 Pro: 10 to 12 ms, and 82 to 232 ms with ray traced reflections, so leave those off on a Mac. **(tried)**
 - `--camera` is `eyeX,eyeY,eyeZ,targetX,targetY,targetZ`. Write the string into the game's folder so before and
   after use the same one. On Bones the gallery of `studio-evidence` is a file of such strings (`camera.txt`);
   `sheet --cameras "a;b;c"` takes several.
