@@ -22,6 +22,8 @@ test games/my_game` works as it is; `tools/blood test` ends with `exit 53` until
 use the bare program below. **(tried)** `go` and `playtest` hang as well: there the
 loop is `check`, `test`, then a picture from the bare program. Name skill files by their whole path. A command that waits for input (a bare `cat`, a game reading
 keys) blocks your shell for good: give it `< /dev/null`.
+**The first build in a new checkout takes 1 to 4 minutes**, `view_model.mjs` too: give it 300 s or run it in the background. A limit of 115 s cut it off. A compile error can hang a script that
+builds and tests in one go: `check` first. Set `BONES_SAVE=build/save` for every run of the bare program, or it writes to the owner's own saves. **(tried)**
 
 `games/night_shift`, named here and there as an example, lies in the [Bonesmith repository](https://github.com/konradkjems/bonesmith), not in the Bones checkout.
 
@@ -53,6 +55,8 @@ from the checkout. **(tried)**
 - **A bot in code does not press keys.** It passes over menus, dialogs and key bindings. In Night Shift every bot won while Enter did not start
   an hour. Play the way from the title into the game with real keys and open the pictures: **(tried)**
   `tools/bones screenshot my_game --menus --play "wait 1s, shot a, press Enter, wait 1s, shot b, press Enter, hold W 2s, shot c"`
+- **Keys the game does not use** still stand on the title ("Move WASD"): `k.unbind("left")`, `k.unbind("right")`; `k.bind("forward", "Drive up", app.KEY_W, kit.PAD_Y)` renames one. **(tried)**
+- **Check the key list** that wins: `node /whole/path/studio-bones/scripts/check_keys.mjs out/PLAY.md` finds times out of order and the short taps of flickering advice. **(tried on five games: four had faults)**
 - `ui.Button { main: true }` only draws the Enter sign. The key itself is `g.k.ui.main`: `if u.button_as(...) || u.main { ... }`. **(tried)**
 - **What is eased in `frame` takes the elapsed time**: `x += (to - x) * (1.0 - (-rate * k.app.dt).exp())`, never a fixed share a picture. A run without a
   window always makes 60 pictures a second, so the fault shows only on a faster screen: a camera here followed twice as fast at 120. Test the share at 30,
@@ -118,6 +122,9 @@ entity air
 entity lamp_a at=5,6,22
   light power=600 range=30 kelvin=3000     # this lit a 10 m circle of apron at dusk
 ```
+
+**Rain on grass**: the looks `rain`, `rainy_dusk`, `storm` and `noir` bring `wet` 0.85 to 1, and level turf then shines with silver patches like old snow. Cap it: `look.wet = look.wet.min(0.25)` before `k.wear(look)` and
+in `kit.Air { wet }`; asphalt and stone may have more. Rain falls only when `k.air_now` is set. **(tried: same picture at 1, 0.5 and 0.25)**
 
 `sky look=rainy_dusk mirror=0.8` gives a wet ground with reflections. `fog=0.004 fog_near=#e8c8a0
 fog_far=#7a90b0` and `sun contact=0.3` are accepted; their effect was small in a wide shot.

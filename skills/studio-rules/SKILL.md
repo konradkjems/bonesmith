@@ -47,6 +47,10 @@ the plainest reading and write it in the hand-over.
 
 - **Players**: at least five that differ in kind: idle, random but legal, one plain rule, a careful planner, one that looks ahead or samples futures, and one for
   each "always do X" trick a lazy player would try. If a trick wins as often as thought, the game has no decision in it: change it.
+- **The sensible player is written first and never tuned**: plain good sense, as a person plays after two rounds, ten lines of code. *That* one must land in the share of wins the brief
+  asks for. The searched and tuned one is the ceiling, not the proof: a game where good sense won 32 % and the tuned player 67 % was marked down by both judges.
+- **Luck must not decide before play begins.** Split the wins by the main chance of the season (number of dry days, good prices). No group that comes up in more than one game of a hundred
+  may stand near 0 % or 100 %. Where it does, draw the chance from a bag: so many dry days in each week, their order from the seed, instead of a throw each day (not tried here yet: measure it).
 - **Every command and every piece of information must be worth having.** Take the careful player and forbid one thing at a time: the forecast, building, refusing a bad
   offer, planning the end. Each must cost it wins you can measure, five points or more. One that costs nothing is a dead command: turn the numbers the brief leaves
   to you (chances, prices, tightness) until it matters, also far outside your first range. Only when a wide search shows that the brief's fixed numbers forbid it, say so with the table.
@@ -65,6 +69,7 @@ the plainest reading and write it in the hand-over.
 
 Read the diff as a stranger with the brief in the other hand, sentence by sentence, and point at the line and the test for each. Then a second
 pair of eyes, which is part of the work, not an extra: start a fresh agent with the brief and the folder, not your story. Ask it for faults it can *show* with input and
-output, and for a score from 1 to 10 for rules with tests, balance report and hand-over, with what costs most in each. Mend it, and ask a new one about the new version. If you were given a time and more than a quarter is left, go round once more instead of stopping: runs that ended early handed over exactly the faults the next look finds. Then
-rebuild from nothing, run everything once more, and hand over in one page: what works, the commands that build and test it, seeds and counts, choices you made where the brief was silent, what you
+output, and for a score from 1 to 10 for rules with tests, balance report and hand-over, with what costs most in each. Mend it, and ask a new one about the new version. These games took 11 to 24 of 45 minutes and
+were scored 8 to 8.7: with time left, go round again until the reviewer gives 9 to all three. Then
+rebuild from nothing, run everything once more, and hand over in one page: what works, the commands that build and test it written out here and not only in a README, no scratch folders, seeds and counts, choices you made where the brief was silent, what you
 did not check. No sentence in one document may say more than another one admits.

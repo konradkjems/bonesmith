@@ -47,11 +47,14 @@ triangulation, which got stuck; bake at 1024 while you work and at 2048 at the e
    - Is the back of every box and panel as finished as its front: seams, screws, a cable that goes in?
    - What feeds it? Fuel hose, ignition lead, cable, oil: follow each line from end to end. A gap where one belongs is seen.
 7. **A second pair of eyes is part of the work, not an extra.** Start a fresh agent with the pictures and the brief, nothing else: "A strict art lead will score this from
-   1 to 10. Name the five things that cost most, with the picture." Mend them, and ask a new one once more. With time left, go round again: the last quarter
-   of the time gives more than the first detail did.
+   1 to 10. Name the five things that cost most, with the picture." Mend them, and ask a new one about the mended
+   model, until one gives 9 or the time is up. Runs stopped at 7.5 with 16 to 19 of 45 minutes left, and the judges gave them 8 and 8.5.
 
 ## What separates good from very good
 
+- **A hole is a hole.** Slots in a table or foot, vents and bolt holes go through, with walls one sees; a dark groove painted or sunk a little reads as a sticker.
+- **Bare steel shines.** Metal at 1 and roughness 0.25 to 0.45 where it is machined or rubbed, more only where it is dirty or rusty. Light grey at roughness 0.7 reads as chalk or paint. Judge
+  it in the game's light, not in flat light.
 - **Things have thickness and an inside.** An opening shows a dark, deep, dirty inside with what belongs there. An inside in one flat grey reads as a lid.
 - **Mechanisms close.** Teeth meet teeth, a shaft ends in a bearing, a wheel sits on an axle with a nut, a lever has a pivot, a grip encloses
   its bar, a cable goes in somewhere. Pieces overlap by a few millimetres, never only touch.
