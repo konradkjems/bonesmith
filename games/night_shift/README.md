@@ -1,7 +1,7 @@
 # Night Shift
 
-A short night in a cargo hangar. You drive forklift 07 and load planes before they leave. Six hours, from midnight to
-six, 10 to 15 minutes in all. Miss three planes and you are sent home; the lost hour can be tried again.
+A short night in a cargo hangar. You drive forklift 07 and load planes before they leave. Six rounds, from ten in the evening to
+six in the morning, 10 to 15 minutes in all. Miss three planes and you are sent home; the lost hour can be tried again.
 
 ## Start
 
@@ -32,13 +32,13 @@ Bumps scratch cargo, and glass breaks. The night is saved after every hour: "Con
 
 | Name | Does |
 |---|---|
-| `RAYS=1` | Ray traced reflections in the floor. Off without it. Needs a graphics card with ray tracing |
-| `BOT=good` | A driver in code plays, from title to end. Also `newcomer`, `reckless`, `idle` |
+| `RAYS=1`, `RAYS=0` | Reflections in the floor ray traced, or mirrored by a second camera. Without it: traced on a PC whose graphics card can, mirrored elsewhere |
+| `BOT=good` | A driver in code plays, from title to end. Also `keys` (whole key presses only), `newcomer`, `reckless`, `idle` |
 | `HOUR=0` to `5` | Starts in that hour. 3 has the power cut |
 | `SKIP=22` | With `BOT`: that many seconds are played before the first picture |
 | `POSE=x,z,yaw[,1]` | With `BOT`: the truck stands there and waits; `1` puts a pallet on its forks |
 
-With `BOT` or `HOUR` the save file is left alone. Good places to compare pictures and frame times, at 90 frames, `BOT=good`:
+With `BOT` or `HOUR` the save file is left alone, unless `BONES_SAVE=folder` names another. Good places to compare pictures and frame times, at 90 frames, `BOT=good`:
 `SKIP=22 POSE=8.0,3.2,1.42,1` · `SKIP=22 POSE=2.0,1.9,1.05,1` · `SKIP=38 POSE=-0.4,-0.6,-0.1` · `SKIP=22 POSE=13.5,5.2,1.15,1`
 
 ## Files

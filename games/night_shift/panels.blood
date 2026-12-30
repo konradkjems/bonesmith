@@ -58,7 +58,8 @@ fn Game.hud(mut g: Game) {
         g.k.ui.label(g.radio)
         g.k.ui.close()
     }
-    g.k.ui.open("now", ui.Area { anchor: .Bottom, dy: 26.0, gap: 6.0, align: .Some(.Center) })
+    // Beside the truck and its mirror image, not on them.
+    g.k.ui.open("now", ui.Area { anchor: .Bottom, dx: 250.0, dy: 26.0, gap: 6.0, align: .Some(.Center) })
     if g.s.truck.load is .Some(l) {
         let p = g.s.pallets[l]
         let bay = g.s.flights[p.flight].bay

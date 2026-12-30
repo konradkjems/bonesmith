@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Writes ../assets/floor.glb (polished concrete: slabs of 6 m with joints, wear and a few stains). Needs numpy and Pillow. Run in this folder: python3 floor.py"""
+"""Writes ../assets/floor.glb (polished concrete: slabs of 6 m with joints, wear and a few stains) and ../assets/puddle.glb. Needs numpy and Pillow. Run in this folder: python3 floor.py"""
 import io, json, struct
 import numpy as np
 from PIL import Image
@@ -44,3 +44,9 @@ metal = np.full((N, N), 0.84)                # the same everywhere: a joint with
 glb("../assets/floor.glb", [[-36, 0, -24.3], [36, 0, -24.3], [36, 0, 24.3], [-36, 0, 24.3]], [[0, 0], [6, 0], [6, 4.05], [0, 4.05]], [0, 2, 1, 0, 3, 2],
     [png(albedo), png(np.stack([np.ones((N, N)), rough, metal], -1))],
     {"name": "Floor", "pbrMetallicRoughness": {"baseColorTexture": {"index": 0}, "metallicRoughnessTexture": {"index": 1}, "roughnessFactor": 1, "metallicFactor": 1}})
+# Water on the floor: dark and glossy, thin towards an uneven edge, so that many in a row run together.
+y, x = np.mgrid[-1:1:128j, -1:1:128j]; r = np.hypot(x, y); a = np.arctan2(y, x)
+edge = 0.86 + 0.05 * np.sin(3 * a + 1) + 0.04 * np.sin(5 * a) + 0.03 * np.sin(8 * a + 2)
+wet = np.clip((edge - r) / 0.45, 0, 1); wet = wet * wet * (3 - 2 * wet) * 0.42
+glb("../assets/puddle.glb", [[-1, 0, -1], [1, 0, -1], [1, 0, 1], [-1, 0, 1]], [[0, 0], [1, 0], [1, 1], [0, 1]], [0, 2, 1, 0, 3, 2], [png(np.dstack([np.full((128, 128, 3), 0.02), wet]))],
+    {"name": "Water", "alphaMode": "BLEND", "pbrMetallicRoughness": {"baseColorTexture": {"index": 0}, "metallicFactor": 0, "roughnessFactor": 0.03}})

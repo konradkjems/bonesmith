@@ -2,9 +2,9 @@
 namespace night_shift
 
 /// How a driver drives. `top` is the share of full throttle, `dawdle` the seconds lost before every use of the forks.
-@derive(Copy) pub struct Bot { pub top: f32 = 1.0, pub dawdle: f32 = 0.15, pub careful: bool = true, pub idle: bool = false, wait: f32 = 0.0, back: f32 = 0.0, job: Option<u64> = .None, stuck: f32 = 0.0, honk: f32 = 0.0, swing: f32 = 0.0, lined: bool = false, corner: P = P {}, think: f32 = 0.0 }
+@derive(Copy) pub struct Bot { pub top: f32 = 1.0, pub dawdle: f32 = 0.15, pub careful: bool = true, pub idle: bool = false, pub keys: bool = false, held: Input = Input {}, tap: u32 = 0, wait: f32 = 0.0, back: f32 = 0.0, job: Option<u64> = .None, stuck: f32 = 0.0, honk: f32 = 0.0, swing: f32 = 0.0, lined: bool = false, corner: P = P {}, think: f32 = 0.0 }
 pub fn Bot.of(name: str) -> Bot {
-    if name == "newcomer" { Bot { top: 0.7, dawdle: 1.3 } } else if name == "reckless" { Bot { careful: false } } else if name == "idle" { Bot { idle: true } } else { Bot {} }
+    if name == "newcomer" { Bot { top: 0.7, dawdle: 1.3 } } else if name == "reckless" { Bot { careful: false } } else if name == "keys" { Bot { keys: true } } else if name == "idle" { Bot { idle: true } } else { Bot {} }
 }
 
 /// The cells of the hall, a metre each.
@@ -61,8 +61,19 @@ fn Shift.corner(s: Shift, goal: P) -> P {
     best
 }
 
-/// What the driver does with wheel and pedals now.
+/// What the driver does now. One with `keys` has no half throttle and no half turn: twelve times a second it presses what brings speed and wheel nearer.
 pub fn Bot.drive(mut b: Bot, s: Shift) -> Input {
+    let i = b.wish(s)
+    if !b.keys { return i }
+    if b.tap == 0 {
+        b.tap = 5
+        b.held = Input { drive: press(i.drive * 6.6 - s.truck.speed(), 0.25), steer: press(i.steer - s.truck.steer, 0.2) }
+    }
+    b.tap -= 1
+    Input { lift: i.lift, horn: i.horn, ..b.held }
+}
+fn press(off: f32, slack: f32) -> f32 { if off > slack { 1.0 } else if off < 0.0 - slack { -1.0 } else { 0.0 } }
+fn Bot.wish(mut b: Bot, s: Shift) -> Input {
     if b.idle || s.phase != .Work { return Input {} }
     let t = s.truck
     b.wait = (b.wait - DT).max(0.0)

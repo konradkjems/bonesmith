@@ -88,7 +88,7 @@ pub const BLOCKS: [Block; 12] = [
 
 @derive(Copy) pub struct Input { pub drive: f32 = 0.0, pub steer: f32 = 0.0, pub lift: bool = false, pub horn: bool = false }
 /// What just happened, for sounds and sparks. Emptied by every step.
-@derive(Copy) pub enum Event {
+@derive(Copy, std.Name) pub enum Event {
     Bump { at: P, hard: f32 }, Lifted { kind: Kind }, Lowered, Loaded { bay: u64, pay: u32, clean: bool }, Wrong { bay: u64 }, NoRoom, Broken { at: P, kind: Kind }
     Came { gate: P }, Full { bay: u64, bonus: u32 }, Late { bay: u64 }, Horn, Polisher { at: P }, Dark, Hurry { bay: u64 }
 }
@@ -109,12 +109,12 @@ pub struct Shift {
 struct Order { bay: u64, opens: f32, time: f32, cargo: Vec<Kind> }
 fn orders(hour: u64) -> Vec<Order> {
     match hour {
-        0 => [Order { bay: 1, opens: 0.0, time: 120.0, cargo: [.Boxes, .Mail, .Boxes] }]
-        1 => [Order { bay: 1, opens: 0.0, time: 92.0, cargo: [.Boxes, .Glass] }, Order { bay: 2, opens: 0.0, time: 168.0, cargo: [.Drums, .Boxes] }]
-        2 => [Order { bay: 0, opens: 0.0, time: 94.0, cargo: [.Cool, .Mail] }, Order { bay: 1, opens: 0.0, time: 176.0, cargo: [.Drums, .Glass] }]
-        3 => [Order { bay: 2, opens: 0.0, time: 92.0, cargo: [.Mail, .Glass] }, Order { bay: 0, opens: 0.0, time: 198.0, cargo: [.Cool, .Drums, .Boxes] }]
-        4 => [Order { bay: 1, opens: 0.0, time: 84.0, cargo: [.Cool, .Mail] }, Order { bay: 0, opens: 0.0, time: 122.0, cargo: [.Glass] }, Order { bay: 2, opens: 0.0, time: 194.0, cargo: [.Drums, .Boxes] }]
-        _ => [Order { bay: 0, opens: 0.0, time: 80.0, cargo: [.Mail, .Cool] }, Order { bay: 2, opens: 0.0, time: 116.0, cargo: [.Glass] }, Order { bay: 1, opens: 0.0, time: 150.0, cargo: [.Drums] }, Order { bay: 0, opens: 92.0, time: 122.0, cargo: [.Cool, .Boxes] }]
+        0 => [Order { bay: 1, opens: 0.0, time: 136.0, cargo: [.Boxes, .Mail, .Boxes] }]
+        1 => [Order { bay: 1, opens: 0.0, time: 104.0, cargo: [.Boxes, .Glass] }, Order { bay: 2, opens: 0.0, time: 190.0, cargo: [.Drums, .Boxes] }]
+        2 => [Order { bay: 0, opens: 0.0, time: 106.0, cargo: [.Cool, .Mail] }, Order { bay: 1, opens: 0.0, time: 199.0, cargo: [.Drums, .Glass] }]
+        3 => [Order { bay: 2, opens: 0.0, time: 104.0, cargo: [.Mail, .Glass] }, Order { bay: 0, opens: 0.0, time: 224.0, cargo: [.Cool, .Drums, .Boxes] }]
+        4 => [Order { bay: 1, opens: 0.0, time: 95.0, cargo: [.Cool, .Mail] }, Order { bay: 0, opens: 0.0, time: 138.0, cargo: [.Glass] }, Order { bay: 2, opens: 0.0, time: 219.0, cargo: [.Drums, .Boxes] }]
+        _ => [Order { bay: 0, opens: 0.0, time: 90.0, cargo: [.Mail, .Cool] }, Order { bay: 2, opens: 0.0, time: 131.0, cargo: [.Glass] }, Order { bay: 1, opens: 0.0, time: 169.0, cargo: [.Drums] }, Order { bay: 0, opens: 104.0, time: 138.0, cargo: [.Cool, .Boxes] }]
     }
 }
 /// What the hour is called, on the wall clock.
@@ -509,4 +509,4 @@ fn Shift.flights_step(mut s: Shift) {
     if over { s.phase = if s.kept.hour + 1 >= HOURS { .Won } else { .Report } }
 }
 /// Stars for the whole night: one for getting through, more for what was earned.
-pub fn stars(pay: u32) -> u32 { if pay >= 6200 { 3 } else if pay >= 4600 { 2 } else { 1 } }
+pub fn stars(pay: u32) -> u32 { if pay >= 5400 { 3 } else if pay >= 4300 { 2 } else { 1 } }

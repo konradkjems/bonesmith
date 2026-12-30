@@ -12,7 +12,7 @@ o.append("// Made by art/hall.py: change that and run it. Inside: x -36..36, z -
 o.append("scene hall min=-260,-10,-170 max=260,40,40\n")
 e("view", (0, 3, 14), "camera target=0,1.5,-4 fov=50")
 e("air", (0, 0, 0), "sky look=night roofs=0.6 bounce=1 ao=0.9")
-box("apron", 0, -0.24, -94, 520, 0.2, 139.4, "color=#101316 rough=0.5")
+box("apron", 0, -0.24, -94, 520, 0.2, 139.4, "color=#14181b rough=0.85")
 wall = "color=#7d8890 rough=0.7"
 box("wall_s", 0, 0, 24.15, 72, 11.8, 0.3, wall)
 box("wall_w", -36.15, 0, 0, 0.3, 11.8, 48.6, wall)
@@ -70,11 +70,33 @@ for i in range(52):
     x = -204 + i * 8
     for r, (z, col) in enumerate([(-42, "#2a62ff"), (-60, "#2a62ff")]):
         box(f"taxi{r}_{i}", x, 0, z, 0.22, 0.28, 0.22, f"color={col} glow=9")
+# Slabs, a taxi line to every door and one along, darker patches where planes stood, grass between the taxiway and the fence.
+for i in range(27): box(f"joint_x{i}", -195 + i * 15, -0.04, -52, 0.12, 0.005, 56, "color=#07090b rough=0.9")
+for i in range(4): box(f"joint_z{i}", 0, -0.04, -32 - i * 15, 420, 0.005, 0.12, "color=#07090b rough=0.9")
+for n, x in enumerate((-22, 0, 22)): box(f"lead_{n}", x, -0.035, -37, 0.25, 0.006, 26, "color=#8a6a18 rough=0.8")
+box("lead_along", 0, -0.035, -50, 400, 0.006, 0.25, "color=#8a6a18 rough=0.8")
 import random
 random.seed(4)
-for i in range(150):
-    col = random.choice(["#ffd9a0", "#ffb86a", "#ffe9cc", "#cfe0ff"])
-    box(f"town_{i}", random.uniform(-250, 250), random.uniform(0.6, 7) ** 1.0, -150 + random.uniform(-6, 6), random.uniform(0.5, 1.1), random.uniform(0.4, 0.8), 0.4, f"color={col} glow={random.uniform(1.5, 5):.1f}")
-box("hills", 0, -0.2, -159, 520, 9, 1, "color=#0a0d12 rough=1")
+for i in range(16): box(f"stain_{i}", random.uniform(-70, 70), -0.038, random.uniform(-72, -28), random.uniform(3, 11), 0.004, random.uniform(2, 6), "color=#0a0c0e rough=0.7")
+box("grass", 0, -0.2, -114, 520, 0.19, 62, "color=#0b110c rough=1")
+# The town: houses of every height before a hill, with lit windows on them; the terminal and its tower to the left.
+box("hills", 0, -0.2, -168, 520, 6, 1, "color=#0c1018 rough=1")
+x = -255
+k = 0
+while x < 255:
+    w, h, z = random.uniform(7, 22), random.choice([3, 4, 5, 6, 8, 11, 15]) * random.uniform(0.8, 1.2), -150 - random.uniform(0, 12)
+    shade = random.choice(["#0e131c", "#121824", "#0a0e15"])
+    box(f"house_{k}", x + w / 2, -0.2, z, w, h, 6, f"color={shade} rough=1")
+    for m in range(int(w * h / 26) + 1):
+        col = random.choice(["#ffd9a0", "#ffb86a", "#ffe9cc", "#cfe0ff"])
+        box(f"town_{k}_{m}", x + random.uniform(1, w - 1), random.uniform(0.8, h - 1.2), z + 3.1, random.uniform(0.4, 1.0), random.uniform(0.4, 0.7), 0.1, f"color={col} glow={random.uniform(1, 4):.1f}")
+    x += w + random.choice([0, 0, 1, 4, 9])
+    k += 1
+box("terminal", -78, -0.2, -112, 64, 8, 12, "color=#1a212b rough=0.8")
+for i in range(15): box(f"terminal_window_{i}", -107 + i * 4.1, 2.6, -105.9, 3.5, 2.2, 0.1, f"color=#ffdfae glow={0.5 + 0.35 * (i * 7 % 4):.2f}")
+box("tower", -36, -0.2, -118, 4, 17, 4, "color=#1a212b rough=0.8")
+box("tower_top", -36, 16.8, -118, 7, 2.6, 7, "color=#9fd0ff glow=0.8")
+box("tower_roof", -36, 19.4, -118, 8, 0.7, 8, "color=#141a22 rough=0.8")
+box("tower_lamp", -36, 20.1, -118, 0.6, 0.6, 0.6, "color=#ff2a1a glow=9")
 open("../assets/world.scene", "w").write("\n".join(o) + "\n")
 print(len([x for x in o if x.startswith("entity")]), "entities")

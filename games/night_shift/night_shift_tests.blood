@@ -68,13 +68,15 @@ test "a full plane leaves early with a bonus, a late one costs a chance" {
     wait(mut s, 2)
     assert s.flights[0].stage == .Closing && !s.flights[0].late && s.pay > 0 && s.missed == 0
     let l = began(0)
-    wait(mut l, 60 * 121)
+    let late = (l.flights[0].time * 60.0).to_u64() + 60
+    wait(mut l, late)
     assert l.missed == 1 && l.flights[0].late
 }
 test "the third plane missed ends the night, and the hour can be tried again" {
     let s = Shift.load(Saved { hour: 1, missed: 2, pay: 500, seed: 3 })
     s.go()
-    wait(mut s, 60 * 101)
+    let late = (s.flights[0].time * 60.0).to_u64() + 60
+    wait(mut s, late)
     assert s.phase == .Lost
     s.go()
     assert s.phase == .Brief && s.pay == 500 && s.missed == 1 && s.kept.hour == 1
@@ -114,7 +116,7 @@ test "a kept night with nonsense in it still loads" {
 }
 /// The table of `tools/bones test games/night_shift --name balance`.
 test "balance: every driver over many nights" {
-    for name in ["idle", "newcomer", "good", "reckless"] {
+    for name in ["idle", "newcomer", "good", "keys", "reckless"] {
         let won: u32 = 0
         let retried: u32 = 0
         let missed: u32 = 0
@@ -133,6 +135,15 @@ test "balance: every driver over many nights" {
         let _ = dbg("$name: won $won of 10, $retried after trying an hour again, missed $missed, pay ${pay[0]} / ${pay[5]} / ${pay[9]}, minutes ${work / 10.0}")
         if name == "idle" { assert won == 0 }
         if name == "newcomer" { assert won >= 8 && retried > 0 }
+        if name == "keys" { assert won >= 8 }
         if name == "good" { assert won == 10 && retried <= 4 }
     }
+}
+
+test "rays only where the card has them, and never neither rays nor mirror" {
+    let c = rhi.Caps { timestamps: true, max_texture: 8192, storage_buffers: 8, max_storage_bytes: 1, uniform_align: 256, float32_filter: true, bc: true, storage_textures: 4, sampled_textures: 16, rays: true }
+    assert traces(.None, c) && traces(.Some("1"), c) && !traces(.Some("0"), c)
+    let mac = rhi.Caps { astc: true, ..c }
+    assert !traces(.None, mac) && traces(.Some("1"), mac)
+    assert !traces(.Some("1"), rhi.Caps { rays: false, ..c }) && !traces(.None, rhi.Caps { rays: false, ..c })
 }

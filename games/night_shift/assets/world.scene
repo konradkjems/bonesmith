@@ -6,7 +6,7 @@ entity view at=0,3,14
 entity air at=0,0,0
   sky look=night roofs=0.6 bounce=1 ao=0.9
 entity apron at=0,-0.24,-94
-  mesh box size=520,0.2,139.4 color=#101316 rough=0.5
+  mesh box size=520,0.2,139.4 color=#14181b rough=0.85
 entity wall_s at=0,0,24.15
   mesh box size=72,11.8,0.3 color=#7d8890 rough=0.7
 entity wall_w at=-36.15,0,0
@@ -745,305 +745,475 @@ entity taxi0_51 at=204,0,-42
   mesh box size=0.22,0.28,0.22 color=#2a62ff glow=9
 entity taxi1_51 at=204,0,-60
   mesh box size=0.22,0.28,0.22 color=#2a62ff glow=9
-entity town_0 at=-98.3507,5.21579,-150.253
-  mesh box size=0.55406,0.407927,0.4 color=#ffb86a glow=3.4
-entity town_1 at=150.226,5.49704,-153.337
-  mesh box size=0.822008,0.510673,0.4 color=#ffe9cc glow=2.1
-entity town_2 at=-119.14,6.63494,-155.692
-  mesh box size=0.884413,0.504102,0.4 color=#ffd9a0 glow=2.5
-entity town_3 at=-95.075,4.61264,-147.217
-  mesh box size=1.01279,0.75202,0.4 color=#ffb86a glow=1.8
-entity town_4 at=85.8507,3.8381,-153.867
-  mesh box size=0.784153,0.435738,0.4 color=#ffe9cc glow=4.8
-entity town_5 at=-246.394,2.46843,-147.541
-  mesh box size=0.687057,0.706083,0.4 color=#ffe9cc glow=2.2
-entity town_6 at=49.4562,3.35868,-154.064
-  mesh box size=0.683067,0.725037,0.4 color=#cfe0ff glow=1.7
-entity town_7 at=-18.6651,6.98382,-149.774
-  mesh box size=0.888799,0.680351,0.4 color=#ffd9a0 glow=2.0
-entity town_8 at=-216.781,6.4466,-148.38
-  mesh box size=0.764691,0.473481,0.4 color=#ffb86a glow=3.0
-entity town_9 at=67.2161,1.87176,-152.118
-  mesh box size=1.00366,0.683265,0.4 color=#ffe9cc glow=2.5
-entity town_10 at=-188.927,6.58132,-152.509
-  mesh box size=0.515406,0.542834,0.4 color=#ffb86a glow=1.8
-entity town_11 at=117.439,6.74315,-155.782
-  mesh box size=0.673398,0.786403,0.4 color=#ffe9cc glow=4.2
-entity town_12 at=180.687,6.16484,-147.839
-  mesh box size=0.546654,0.647092,0.4 color=#cfe0ff glow=4.6
-entity town_13 at=-181.781,3.04246,-144.458
-  mesh box size=0.698784,0.403759,0.4 color=#ffe9cc glow=1.7
-entity town_14 at=-67.4046,5.74783,-144.034
-  mesh box size=0.842873,0.575731,0.4 color=#ffb86a glow=2.2
-entity town_15 at=-193.191,0.998139,-147.155
-  mesh box size=0.857321,0.788248,0.4 color=#ffb86a glow=3.6
-entity town_16 at=41.3325,2.65717,-155.573
-  mesh box size=1.00091,0.517163,0.4 color=#cfe0ff glow=5.0
-entity town_17 at=-11.119,2.14792,-151.073
-  mesh box size=0.522122,0.568488,0.4 color=#ffb86a glow=2.4
-entity town_18 at=165.524,3.79091,-155.62
-  mesh box size=0.652636,0.496956,0.4 color=#cfe0ff glow=2.2
-entity town_19 at=-41.4326,2.2748,-152.1
-  mesh box size=1.03462,0.525807,0.4 color=#ffb86a glow=1.9
-entity town_20 at=231.378,4.77899,-145.549
-  mesh box size=0.930411,0.416201,0.4 color=#cfe0ff glow=2.9
-entity town_21 at=-144.539,6.19236,-145.203
-  mesh box size=1.05475,0.534636,0.4 color=#cfe0ff glow=3.8
-entity town_22 at=157.413,3.97935,-148.143
-  mesh box size=0.911576,0.50732,0.4 color=#ffe9cc glow=4.7
-entity town_23 at=-212.81,6.81496,-144.459
-  mesh box size=0.901011,0.417818,0.4 color=#cfe0ff glow=4.6
-entity town_24 at=133.41,2.32443,-145.724
-  mesh box size=1.02205,0.675141,0.4 color=#ffb86a glow=3.1
-entity town_25 at=123.247,6.53588,-153.378
-  mesh box size=0.501964,0.768945,0.4 color=#cfe0ff glow=1.5
-entity town_26 at=-192.055,5.78318,-146.604
-  mesh box size=1.02673,0.620243,0.4 color=#ffe9cc glow=4.6
-entity town_27 at=-169.049,4.49298,-146.179
-  mesh box size=0.837423,0.713735,0.4 color=#ffb86a glow=4.7
-entity town_28 at=-236.803,0.818772,-148.866
-  mesh box size=0.793299,0.745888,0.4 color=#cfe0ff glow=3.6
-entity town_29 at=-229.312,1.11002,-145.451
-  mesh box size=1.04302,0.518775,0.4 color=#ffb86a glow=2.7
-entity town_30 at=-207.429,4.07762,-151.426
-  mesh box size=0.972432,0.524468,0.4 color=#ffd9a0 glow=2.3
-entity town_31 at=177.737,3.16037,-155.074
-  mesh box size=1.04945,0.719341,0.4 color=#cfe0ff glow=2.8
-entity town_32 at=-42.0536,5.1519,-150.669
-  mesh box size=0.877155,0.776286,0.4 color=#cfe0ff glow=3.7
-entity town_33 at=-38.7678,5.70943,-153.991
-  mesh box size=1.02457,0.47054,0.4 color=#cfe0ff glow=2.0
-entity town_34 at=179.911,2.25511,-144.315
-  mesh box size=0.502927,0.467483,0.4 color=#cfe0ff glow=3.8
-entity town_35 at=22.4742,3.71364,-147.413
-  mesh box size=0.79055,0.430274,0.4 color=#ffd9a0 glow=2.4
-entity town_36 at=-71.6047,5.50669,-144.17
-  mesh box size=0.87602,0.670693,0.4 color=#ffe9cc glow=3.6
-entity town_37 at=22.0424,6.41857,-146.611
-  mesh box size=0.841003,0.774695,0.4 color=#ffe9cc glow=3.3
-entity town_38 at=56.4998,3.42922,-154.312
-  mesh box size=0.962625,0.544872,0.4 color=#cfe0ff glow=3.8
-entity town_39 at=-33.3,4.47597,-147.895
-  mesh box size=0.87327,0.514147,0.4 color=#ffb86a glow=4.8
-entity town_40 at=37.9912,2.84282,-148.55
-  mesh box size=0.55608,0.561019,0.4 color=#ffb86a glow=4.8
-entity town_41 at=-85.1762,2.98012,-153.905
-  mesh box size=1.02997,0.641508,0.4 color=#ffb86a glow=3.3
-entity town_42 at=150.552,5.7664,-144.56
-  mesh box size=0.595079,0.633668,0.4 color=#ffd9a0 glow=3.2
-entity town_43 at=130.126,6.79823,-154.598
-  mesh box size=0.890934,0.670159,0.4 color=#ffd9a0 glow=4.1
-entity town_44 at=176.387,5.00166,-145.428
-  mesh box size=0.64246,0.595934,0.4 color=#ffe9cc glow=2.3
-entity town_45 at=-134.816,2.69035,-148.478
-  mesh box size=1.09787,0.759607,0.4 color=#ffe9cc glow=2.9
-entity town_46 at=234.756,2.60401,-150.741
-  mesh box size=0.852881,0.500513,0.4 color=#cfe0ff glow=4.6
-entity town_47 at=96.6447,4.53446,-151.628
-  mesh box size=1.07064,0.649292,0.4 color=#cfe0ff glow=2.0
-entity town_48 at=-20.9023,6.77639,-148.433
-  mesh box size=0.708442,0.718496,0.4 color=#ffd9a0 glow=4.7
-entity town_49 at=-8.27303,4.69561,-150.278
-  mesh box size=0.862177,0.426515,0.4 color=#ffe9cc glow=4.7
-entity town_50 at=-100.393,6.66674,-154.04
-  mesh box size=0.974265,0.672279,0.4 color=#ffd9a0 glow=3.4
-entity town_51 at=-240.736,2.17047,-146.984
-  mesh box size=0.623293,0.779697,0.4 color=#ffe9cc glow=1.8
-entity town_52 at=-219.372,6.95229,-152.531
-  mesh box size=1.03414,0.680793,0.4 color=#ffe9cc glow=4.1
-entity town_53 at=226.306,6.22228,-147.367
-  mesh box size=0.835975,0.677505,0.4 color=#cfe0ff glow=4.0
-entity town_54 at=1.27459,1.58689,-145.868
-  mesh box size=0.790515,0.42712,0.4 color=#ffb86a glow=2.1
-entity town_55 at=7.41837,4.03906,-152.366
-  mesh box size=0.740372,0.468105,0.4 color=#ffe9cc glow=1.7
-entity town_56 at=-110.7,4.92776,-152.352
-  mesh box size=0.973678,0.434328,0.4 color=#ffd9a0 glow=1.9
-entity town_57 at=-133.991,4.14256,-150.28
-  mesh box size=0.931126,0.474038,0.4 color=#ffd9a0 glow=4.4
-entity town_58 at=-81.8849,1.70448,-149.636
-  mesh box size=0.612773,0.589964,0.4 color=#cfe0ff glow=4.7
-entity town_59 at=-97.4259,4.73983,-145.234
-  mesh box size=0.860061,0.41489,0.4 color=#ffe9cc glow=3.7
-entity town_60 at=39.4874,5.73458,-148.908
-  mesh box size=0.970601,0.590993,0.4 color=#ffe9cc glow=4.4
-entity town_61 at=195.811,6.31645,-145.401
-  mesh box size=0.895003,0.679492,0.4 color=#ffd9a0 glow=3.6
-entity town_62 at=243.722,2.85958,-155.022
-  mesh box size=0.928106,0.599234,0.4 color=#cfe0ff glow=3.4
-entity town_63 at=-230.516,4.92615,-151.963
-  mesh box size=0.861031,0.45513,0.4 color=#ffb86a glow=2.6
-entity town_64 at=-214.254,2.04722,-152.709
-  mesh box size=1.07268,0.756245,0.4 color=#ffd9a0 glow=4.9
-entity town_65 at=-10.9592,1.52712,-151.682
-  mesh box size=1.0341,0.699357,0.4 color=#ffd9a0 glow=4.4
-entity town_66 at=178.953,4.64602,-151.168
-  mesh box size=0.603719,0.597478,0.4 color=#ffe9cc glow=1.7
-entity town_67 at=29.9244,2.4104,-153.509
-  mesh box size=0.922027,0.528738,0.4 color=#ffe9cc glow=2.3
-entity town_68 at=193.503,6.56373,-152.689
-  mesh box size=0.95347,0.562845,0.4 color=#cfe0ff glow=3.7
-entity town_69 at=-89.3961,4.56874,-152.928
-  mesh box size=0.806672,0.412033,0.4 color=#cfe0ff glow=2.4
-entity town_70 at=87.8483,4.70565,-148.645
-  mesh box size=0.687666,0.774093,0.4 color=#ffe9cc glow=4.2
-entity town_71 at=100.511,6.58015,-152.957
-  mesh box size=0.629672,0.65685,0.4 color=#ffd9a0 glow=4.2
-entity town_72 at=-246.023,4.24849,-153.555
-  mesh box size=0.556107,0.607631,0.4 color=#ffe9cc glow=1.8
-entity town_73 at=-101.698,4.23041,-148.072
-  mesh box size=1.04421,0.430285,0.4 color=#ffe9cc glow=4.5
-entity town_74 at=199.541,5.38039,-146.929
-  mesh box size=0.98074,0.67064,0.4 color=#ffb86a glow=2.4
-entity town_75 at=65.6867,5.31007,-146.76
-  mesh box size=1.00627,0.794516,0.4 color=#ffe9cc glow=2.1
-entity town_76 at=-225.243,0.942079,-154.073
-  mesh box size=1.06383,0.771522,0.4 color=#ffb86a glow=3.9
-entity town_77 at=102.16,4.8757,-145.883
-  mesh box size=0.562543,0.479831,0.4 color=#ffe9cc glow=2.0
-entity town_78 at=50.6851,3.77367,-152.115
-  mesh box size=0.758,0.562323,0.4 color=#cfe0ff glow=1.6
-entity town_79 at=-159.384,2.8923,-152.44
-  mesh box size=0.718212,0.7461,0.4 color=#ffd9a0 glow=4.8
-entity town_80 at=-58.1534,4.02767,-154.658
-  mesh box size=0.634704,0.798394,0.4 color=#ffe9cc glow=2.1
-entity town_81 at=-239.401,1.35378,-152.438
-  mesh box size=0.913995,0.528646,0.4 color=#ffb86a glow=3.4
-entity town_82 at=225.333,5.72238,-146.374
-  mesh box size=0.598241,0.798099,0.4 color=#ffd9a0 glow=3.7
-entity town_83 at=-72.0381,3.45702,-154.364
-  mesh box size=0.517859,0.713481,0.4 color=#ffe9cc glow=4.1
-entity town_84 at=-144.263,2.71524,-148.829
-  mesh box size=0.532605,0.431358,0.4 color=#cfe0ff glow=2.1
-entity town_85 at=-159.449,4.53644,-148.799
-  mesh box size=0.859533,0.689858,0.4 color=#ffd9a0 glow=1.6
-entity town_86 at=-134.322,4.34587,-148.54
-  mesh box size=0.580385,0.642062,0.4 color=#cfe0ff glow=2.3
-entity town_87 at=20.4762,2.98044,-147.241
-  mesh box size=1.05698,0.734706,0.4 color=#ffe9cc glow=3.8
-entity town_88 at=-120.997,2.7445,-149.549
-  mesh box size=0.826449,0.546328,0.4 color=#ffe9cc glow=4.5
-entity town_89 at=-2.84358,5.90353,-155.113
-  mesh box size=0.87659,0.478431,0.4 color=#ffb86a glow=2.1
-entity town_90 at=48.4424,0.929188,-146.16
-  mesh box size=1.02451,0.432212,0.4 color=#ffb86a glow=4.8
-entity town_91 at=21.9091,2.28415,-155.313
-  mesh box size=0.785277,0.746379,0.4 color=#ffb86a glow=2.2
-entity town_92 at=130.147,3.98912,-146.957
-  mesh box size=0.537467,0.456179,0.4 color=#cfe0ff glow=4.7
-entity town_93 at=-248.673,3.98792,-145.757
-  mesh box size=1.00687,0.428819,0.4 color=#ffd9a0 glow=3.0
-entity town_94 at=150.383,5.649,-155.611
-  mesh box size=0.619303,0.671033,0.4 color=#ffd9a0 glow=2.2
-entity town_95 at=-149.027,6.47661,-144.926
-  mesh box size=1.09915,0.404236,0.4 color=#ffb86a glow=1.5
-entity town_96 at=9.89787,3.96035,-155.222
-  mesh box size=0.81397,0.53541,0.4 color=#ffe9cc glow=2.1
-entity town_97 at=5.31093,4.11545,-147.723
-  mesh box size=0.538674,0.5745,0.4 color=#ffb86a glow=2.0
-entity town_98 at=232.488,3.90956,-149.836
-  mesh box size=0.899005,0.453181,0.4 color=#ffd9a0 glow=3.5
-entity town_99 at=50.8947,0.632821,-155.482
-  mesh box size=0.663394,0.657501,0.4 color=#ffd9a0 glow=4.2
-entity town_100 at=231.809,1.57671,-151.65
-  mesh box size=0.774203,0.794224,0.4 color=#ffe9cc glow=3.1
-entity town_101 at=249.141,4.313,-155.689
-  mesh box size=0.834778,0.786785,0.4 color=#cfe0ff glow=2.4
-entity town_102 at=221.778,1.6365,-154.074
-  mesh box size=1.07464,0.740086,0.4 color=#cfe0ff glow=4.0
-entity town_103 at=58.6235,2.32209,-145.675
-  mesh box size=0.599496,0.438886,0.4 color=#cfe0ff glow=2.3
-entity town_104 at=68.6983,1.84282,-150.705
-  mesh box size=1.08481,0.524052,0.4 color=#ffe9cc glow=3.3
-entity town_105 at=183.551,0.616742,-148.138
-  mesh box size=0.833493,0.489141,0.4 color=#ffd9a0 glow=2.4
-entity town_106 at=-56.7829,4.64833,-144.617
-  mesh box size=0.759392,0.603119,0.4 color=#cfe0ff glow=2.7
-entity town_107 at=-201.938,0.954563,-155.944
-  mesh box size=1.09609,0.57367,0.4 color=#ffd9a0 glow=4.1
-entity town_108 at=237.426,2.79629,-151.807
-  mesh box size=0.909302,0.400227,0.4 color=#ffb86a glow=2.8
-entity town_109 at=36.4058,3.73553,-144.758
-  mesh box size=0.759664,0.69235,0.4 color=#cfe0ff glow=2.9
-entity town_110 at=-25.5609,3.95982,-146.985
-  mesh box size=0.555262,0.440179,0.4 color=#ffd9a0 glow=1.9
-entity town_111 at=118.87,5.45103,-145.398
-  mesh box size=0.690631,0.667806,0.4 color=#cfe0ff glow=4.6
-entity town_112 at=198.408,5.26099,-146.422
-  mesh box size=0.704442,0.55023,0.4 color=#cfe0ff glow=3.3
-entity town_113 at=105.405,3.38455,-147.391
-  mesh box size=1.02712,0.630338,0.4 color=#ffd9a0 glow=3.7
-entity town_114 at=-107.666,2.74534,-155.574
-  mesh box size=1.02669,0.651795,0.4 color=#cfe0ff glow=3.9
-entity town_115 at=57.0811,5.56238,-153.223
-  mesh box size=0.810778,0.769499,0.4 color=#ffb86a glow=3.0
-entity town_116 at=-2.7301,6.62957,-145.928
-  mesh box size=0.758603,0.543055,0.4 color=#ffd9a0 glow=4.6
-entity town_117 at=-151.448,2.73172,-154.166
-  mesh box size=0.824755,0.779337,0.4 color=#ffe9cc glow=4.7
-entity town_118 at=136.616,5.66614,-144.36
-  mesh box size=1.05726,0.696647,0.4 color=#cfe0ff glow=2.7
-entity town_119 at=121.181,4.88066,-152.948
-  mesh box size=0.872939,0.474776,0.4 color=#ffd9a0 glow=3.8
-entity town_120 at=172.949,3.54085,-147.764
-  mesh box size=0.843262,0.452975,0.4 color=#ffb86a glow=1.5
-entity town_121 at=135.662,1.5908,-146.195
-  mesh box size=1.00308,0.629742,0.4 color=#ffb86a glow=2.5
-entity town_122 at=84.033,0.828425,-154.667
-  mesh box size=0.941926,0.497115,0.4 color=#ffd9a0 glow=3.2
-entity town_123 at=22.2053,1.64434,-153.645
-  mesh box size=1.01218,0.605333,0.4 color=#ffd9a0 glow=2.2
-entity town_124 at=0.557722,2.69255,-152.817
-  mesh box size=0.743511,0.452693,0.4 color=#ffd9a0 glow=4.1
-entity town_125 at=80.0685,5.07546,-148.6
-  mesh box size=0.658362,0.423022,0.4 color=#ffe9cc glow=4.9
-entity town_126 at=188.639,3.06179,-153.518
-  mesh box size=0.648842,0.59579,0.4 color=#ffd9a0 glow=2.9
-entity town_127 at=220.86,5.4541,-147.393
-  mesh box size=0.550945,0.458751,0.4 color=#ffd9a0 glow=4.7
-entity town_128 at=101.921,3.33936,-146.175
-  mesh box size=1.05074,0.443008,0.4 color=#cfe0ff glow=2.0
-entity town_129 at=65.249,4.01067,-144.893
-  mesh box size=0.783208,0.576511,0.4 color=#ffb86a glow=4.8
-entity town_130 at=-126.496,4.69669,-152.759
-  mesh box size=0.504456,0.55931,0.4 color=#cfe0ff glow=3.5
-entity town_131 at=142.794,5.11025,-154.569
-  mesh box size=0.808006,0.475196,0.4 color=#ffe9cc glow=4.8
-entity town_132 at=95.9596,3.09847,-149.475
-  mesh box size=0.890464,0.645235,0.4 color=#ffb86a glow=2.2
-entity town_133 at=20.3687,1.05632,-152.325
-  mesh box size=0.548363,0.584338,0.4 color=#ffd9a0 glow=1.8
-entity town_134 at=-110.665,5.89392,-146.775
-  mesh box size=0.612572,0.724595,0.4 color=#ffd9a0 glow=3.5
-entity town_135 at=14.0049,2.34071,-154.776
-  mesh box size=0.717504,0.723471,0.4 color=#ffe9cc glow=4.1
-entity town_136 at=225.599,5.38828,-145.806
-  mesh box size=0.794378,0.497936,0.4 color=#ffe9cc glow=4.8
-entity town_137 at=-83.1005,0.804105,-153.469
-  mesh box size=0.937287,0.58608,0.4 color=#ffb86a glow=3.4
-entity town_138 at=54.8055,5.81242,-149.062
-  mesh box size=0.757838,0.697238,0.4 color=#ffb86a glow=2.8
-entity town_139 at=152.785,3.70155,-152.878
-  mesh box size=0.567199,0.662979,0.4 color=#ffd9a0 glow=4.1
-entity town_140 at=98.4755,3.52676,-152.775
-  mesh box size=0.94813,0.439771,0.4 color=#cfe0ff glow=2.6
-entity town_141 at=-170.818,3.85258,-153.889
-  mesh box size=0.730359,0.471612,0.4 color=#ffd9a0 glow=2.6
-entity town_142 at=-50.5676,1.67489,-150.375
-  mesh box size=0.901963,0.520506,0.4 color=#ffb86a glow=2.5
-entity town_143 at=-146.483,4.73874,-147.161
-  mesh box size=0.843491,0.711382,0.4 color=#cfe0ff glow=3.4
-entity town_144 at=15.4505,2.73703,-146.883
-  mesh box size=1.0922,0.42285,0.4 color=#ffd9a0 glow=2.8
-entity town_145 at=-40.4988,2.98568,-151.819
-  mesh box size=0.720101,0.630618,0.4 color=#cfe0ff glow=2.9
-entity town_146 at=-180.922,3.20502,-152.988
-  mesh box size=0.601403,0.693334,0.4 color=#ffb86a glow=4.8
-entity town_147 at=-66.2249,4.20735,-146.459
-  mesh box size=0.608318,0.521828,0.4 color=#ffe9cc glow=4.7
-entity town_148 at=-218.572,4.89793,-146.075
-  mesh box size=0.52329,0.673444,0.4 color=#ffb86a glow=2.5
-entity town_149 at=239.339,0.617425,-151.119
-  mesh box size=0.799605,0.792496,0.4 color=#ffb86a glow=4.7
-entity hills at=0,-0.2,-159
-  mesh box size=520,9,1 color=#0a0d12 rough=1
+entity joint_x0 at=-195,-0.04,-52
+  mesh box size=0.12,0.005,56 color=#07090b rough=0.9
+entity joint_x1 at=-180,-0.04,-52
+  mesh box size=0.12,0.005,56 color=#07090b rough=0.9
+entity joint_x2 at=-165,-0.04,-52
+  mesh box size=0.12,0.005,56 color=#07090b rough=0.9
+entity joint_x3 at=-150,-0.04,-52
+  mesh box size=0.12,0.005,56 color=#07090b rough=0.9
+entity joint_x4 at=-135,-0.04,-52
+  mesh box size=0.12,0.005,56 color=#07090b rough=0.9
+entity joint_x5 at=-120,-0.04,-52
+  mesh box size=0.12,0.005,56 color=#07090b rough=0.9
+entity joint_x6 at=-105,-0.04,-52
+  mesh box size=0.12,0.005,56 color=#07090b rough=0.9
+entity joint_x7 at=-90,-0.04,-52
+  mesh box size=0.12,0.005,56 color=#07090b rough=0.9
+entity joint_x8 at=-75,-0.04,-52
+  mesh box size=0.12,0.005,56 color=#07090b rough=0.9
+entity joint_x9 at=-60,-0.04,-52
+  mesh box size=0.12,0.005,56 color=#07090b rough=0.9
+entity joint_x10 at=-45,-0.04,-52
+  mesh box size=0.12,0.005,56 color=#07090b rough=0.9
+entity joint_x11 at=-30,-0.04,-52
+  mesh box size=0.12,0.005,56 color=#07090b rough=0.9
+entity joint_x12 at=-15,-0.04,-52
+  mesh box size=0.12,0.005,56 color=#07090b rough=0.9
+entity joint_x13 at=0,-0.04,-52
+  mesh box size=0.12,0.005,56 color=#07090b rough=0.9
+entity joint_x14 at=15,-0.04,-52
+  mesh box size=0.12,0.005,56 color=#07090b rough=0.9
+entity joint_x15 at=30,-0.04,-52
+  mesh box size=0.12,0.005,56 color=#07090b rough=0.9
+entity joint_x16 at=45,-0.04,-52
+  mesh box size=0.12,0.005,56 color=#07090b rough=0.9
+entity joint_x17 at=60,-0.04,-52
+  mesh box size=0.12,0.005,56 color=#07090b rough=0.9
+entity joint_x18 at=75,-0.04,-52
+  mesh box size=0.12,0.005,56 color=#07090b rough=0.9
+entity joint_x19 at=90,-0.04,-52
+  mesh box size=0.12,0.005,56 color=#07090b rough=0.9
+entity joint_x20 at=105,-0.04,-52
+  mesh box size=0.12,0.005,56 color=#07090b rough=0.9
+entity joint_x21 at=120,-0.04,-52
+  mesh box size=0.12,0.005,56 color=#07090b rough=0.9
+entity joint_x22 at=135,-0.04,-52
+  mesh box size=0.12,0.005,56 color=#07090b rough=0.9
+entity joint_x23 at=150,-0.04,-52
+  mesh box size=0.12,0.005,56 color=#07090b rough=0.9
+entity joint_x24 at=165,-0.04,-52
+  mesh box size=0.12,0.005,56 color=#07090b rough=0.9
+entity joint_x25 at=180,-0.04,-52
+  mesh box size=0.12,0.005,56 color=#07090b rough=0.9
+entity joint_x26 at=195,-0.04,-52
+  mesh box size=0.12,0.005,56 color=#07090b rough=0.9
+entity joint_z0 at=0,-0.04,-32
+  mesh box size=420,0.005,0.12 color=#07090b rough=0.9
+entity joint_z1 at=0,-0.04,-47
+  mesh box size=420,0.005,0.12 color=#07090b rough=0.9
+entity joint_z2 at=0,-0.04,-62
+  mesh box size=420,0.005,0.12 color=#07090b rough=0.9
+entity joint_z3 at=0,-0.04,-77
+  mesh box size=420,0.005,0.12 color=#07090b rough=0.9
+entity lead_0 at=-22,-0.035,-37
+  mesh box size=0.25,0.006,26 color=#8a6a18 rough=0.8
+entity lead_1 at=0,-0.035,-37
+  mesh box size=0.25,0.006,26 color=#8a6a18 rough=0.8
+entity lead_2 at=22,-0.035,-37
+  mesh box size=0.25,0.006,26 color=#8a6a18 rough=0.8
+entity lead_along at=0,-0.035,-50
+  mesh box size=400,0.006,0.25 color=#8a6a18 rough=0.8
+entity stain_0 at=-36.9533,-0.038,-67.4607
+  mesh box size=6.16847,0.004,2.61989 color=#0a0c0e rough=0.7
+entity stain_1 at=-60.6879,-0.038,-54.33
+  mesh box size=10.3436,0.004,5.20181 color=#0a0c0e rough=0.7
+entity stain_2 at=37.1228,-0.038,-62.2352
+  mesh box size=7.29344,0.004,3.10673 color=#0a0c0e rough=0.7
+entity stain_3 at=-45.827,-0.038,-67.3279
+  mesh box size=4.7152,0.004,5.7099 color=#0a0c0e rough=0.7
+entity stain_4 at=46.0488,-0.038,-36.5073
+  mesh box size=9.40358,0.004,2.77374 color=#0a0c0e rough=0.7
+entity stain_5 at=-26.621,-0.038,-44.4131
+  mesh box size=8.85516,0.004,5.41859 color=#0a0c0e rough=0.7
+entity stain_6 at=53.2071,-0.038,-68.1844
+  mesh box size=7.84682,0.004,4.68681 color=#0a0c0e rough=0.7
+entity stain_7 at=0.833529,-0.038,-64.1772
+  mesh box size=6.7887,0.004,2.35738 color=#0a0c0e rough=0.7
+entity stain_8 at=60.8424,-0.038,-33.9187
+  mesh box size=7.38111,0.004,3.20098 color=#0a0c0e rough=0.7
+entity stain_9 at=57.2418,-0.038,-46.8159
+  mesh box size=10.0585,0.004,5.39218 color=#0a0c0e rough=0.7
+entity stain_10 at=1.17213,-0.038,-53.7864
+  mesh box size=7.7913,0.004,3.72417 color=#0a0c0e rough=0.7
+entity stain_11 at=-47.4151,-0.038,-58.5751
+  mesh box size=9.50074,0.004,2.17295 color=#0a0c0e rough=0.7
+entity stain_12 at=-63.5149,-0.038,-44.4406
+  mesh box size=5.24347,0.004,4.13849 color=#0a0c0e rough=0.7
+entity stain_13 at=-4.02639,-0.038,-56.9149
+  mesh box size=10.9782,0.004,2.78229 color=#0a0c0e rough=0.7
+entity stain_14 at=-12.2087,-0.038,-63.0825
+  mesh box size=8.06132,0.004,3.10522 color=#0a0c0e rough=0.7
+entity stain_15 at=-20.1837,-0.038,-39.1345
+  mesh box size=5.56535,0.004,4.23412 color=#0a0c0e rough=0.7
+entity grass at=0,-0.2,-114
+  mesh box size=520,0.19,62 color=#0b110c rough=1
+entity hills at=0,-0.2,-168
+  mesh box size=520,6,1 color=#0c1018 rough=1
+entity house_0 at=-244.718,-0.2,-158.498
+  mesh box size=20.5647,3.40731,6 color=#121824 rough=1
+entity town_0_0 at=-251.732,2.11525,-155.398
+  mesh box size=0.574555,0.407703,0.1 color=#ffb86a glow=2.1
+entity town_0_1 at=-237.367,2.14361,-155.398
+  mesh box size=0.840927,0.68796,0.1 color=#ffd9a0 glow=1.1
+entity town_0_2 at=-248.028,1.01519,-155.398
+  mesh box size=0.791154,0.658412,0.1 color=#ffe9cc glow=3.6
+entity house_1 at=-228.735,-0.2,-153.504
+  mesh box size=11.4012,4.63053,6 color=#121824 rough=1
+entity town_1_0 at=-227.806,1.218,-150.404
+  mesh box size=0.743854,0.508997,0.1 color=#cfe0ff glow=2.4
+entity town_1_1 at=-226.067,1.75416,-150.404
+  mesh box size=0.574201,0.429131,0.1 color=#ffe9cc glow=3.9
+entity town_1_2 at=-224.819,1.09888,-150.404
+  mesh box size=0.437326,0.621136,0.1 color=#cfe0ff glow=2.8
+entity house_2 at=-214.985,-0.2,-152.989
+  mesh box size=16.0978,7.97014,6 color=#0e131c rough=1
+entity town_2_0 at=-210.265,2.5487,-149.889
+  mesh box size=0.998143,0.595484,0.1 color=#ffd9a0 glow=1.6
+entity town_2_1 at=-218.624,3.25147,-149.889
+  mesh box size=0.422122,0.526366,0.1 color=#ffb86a glow=1.7
+entity town_2_2 at=-210.318,3.77659,-149.889
+  mesh box size=0.41899,0.476318,0.1 color=#cfe0ff glow=1.7
+entity town_2_3 at=-211.146,3.29035,-149.889
+  mesh box size=0.557012,0.497504,0.1 color=#ffb86a glow=3.7
+entity town_2_4 at=-214.064,6.71384,-149.889
+  mesh box size=0.641777,0.670286,0.1 color=#ffe9cc glow=3.0
+entity house_3 at=-199.729,-0.2,-161.159
+  mesh box size=14.4143,2.91613,6 color=#0a0e15 rough=1
+entity town_3_0 at=-201.758,1.40181,-158.059
+  mesh box size=0.879703,0.592748,0.1 color=#ffb86a glow=3.4
+entity town_3_1 at=-197.808,1.42843,-158.059
+  mesh box size=0.560979,0.67684,0.1 color=#ffb86a glow=3.9
+entity house_4 at=-182.582,-0.2,-158.02
+  mesh box size=19.8791,5.92355,6 color=#0e131c rough=1
+entity town_4_0 at=-175.449,1.30077,-154.92
+  mesh box size=0.981121,0.600157,0.1 color=#cfe0ff glow=1.2
+entity town_4_1 at=-179.224,2.62279,-154.92
+  mesh box size=0.68331,0.521118,0.1 color=#ffb86a glow=2.2
+entity town_4_2 at=-187.746,1.41499,-154.92
+  mesh box size=0.766005,0.477202,0.1 color=#ffd9a0 glow=2.2
+entity town_4_3 at=-175.826,2.96034,-154.92
+  mesh box size=0.927224,0.460501,0.1 color=#cfe0ff glow=3.0
+entity town_4_4 at=-176.889,3.00649,-154.92
+  mesh box size=0.870602,0.67457,0.1 color=#ffe9cc glow=2.3
+entity house_5 at=-168.887,-0.2,-156.73
+  mesh box size=7.51275,6.76133,6 color=#121824 rough=1
+entity town_5_0 at=-171.415,1.17943,-153.63
+  mesh box size=0.927443,0.671511,0.1 color=#ffb86a glow=1.9
+entity town_5_1 at=-167.081,1.20538,-153.63
+  mesh box size=0.726027,0.514347,0.1 color=#ffe9cc glow=3.4
+entity house_6 at=-157.715,-0.2,-161.595
+  mesh box size=12.8295,14.9199,6 color=#0e131c rough=1
+entity town_6_0 at=-161.891,8.82277,-158.495
+  mesh box size=0.931206,0.553742,0.1 color=#ffd9a0 glow=2.3
+entity town_6_1 at=-162.405,12.1866,-158.495
+  mesh box size=0.517512,0.490692,0.1 color=#cfe0ff glow=3.5
+entity town_6_2 at=-161.85,8.01307,-158.495
+  mesh box size=0.622962,0.448846,0.1 color=#cfe0ff glow=3.1
+entity town_6_3 at=-157.778,5.17449,-158.495
+  mesh box size=0.725118,0.671222,0.1 color=#ffe9cc glow=3.1
+entity town_6_4 at=-156.112,2.3627,-158.495
+  mesh box size=0.466503,0.635866,0.1 color=#ffd9a0 glow=2.8
+entity town_6_5 at=-157.491,6.11237,-158.495
+  mesh box size=0.576071,0.468763,0.1 color=#ffd9a0 glow=1.5
+entity town_6_6 at=-155.801,8.67514,-158.495
+  mesh box size=0.587964,0.673837,0.1 color=#ffd9a0 glow=2.4
+entity town_6_7 at=-152.986,7.34602,-158.495
+  mesh box size=0.664451,0.585238,0.1 color=#ffe9cc glow=2.2
+entity house_7 at=-141.018,-0.2,-154.081
+  mesh box size=18.5656,5.97179,6 color=#121824 rough=1
+entity town_7_0 at=-139.268,3.4825,-150.981
+  mesh box size=0.77327,0.48561,0.1 color=#ffd9a0 glow=3.8
+entity town_7_1 at=-139.759,2.19188,-150.981
+  mesh box size=0.772498,0.42804,0.1 color=#ffb86a glow=2.2
+entity town_7_2 at=-143.84,2.27708,-150.981
+  mesh box size=0.504774,0.664985,0.1 color=#ffb86a glow=2.8
+entity town_7_3 at=-136.03,4.00623,-150.981
+  mesh box size=0.971999,0.44754,0.1 color=#ffd9a0 glow=2.8
+entity town_7_4 at=-138.351,4.74207,-150.981
+  mesh box size=0.446139,0.677712,0.1 color=#cfe0ff glow=4.0
+entity house_8 at=-123.348,-0.2,-152.666
+  mesh box size=16.7733,12.6998,6 color=#0a0e15 rough=1
+entity town_8_0 at=-118.137,8.15891,-149.566
+  mesh box size=0.928623,0.47123,0.1 color=#ffe9cc glow=2.5
+entity town_8_1 at=-126.16,3.26491,-149.566
+  mesh box size=0.59597,0.588039,0.1 color=#ffb86a glow=4.0
+entity town_8_2 at=-123.256,11.1736,-149.566
+  mesh box size=0.587876,0.531487,0.1 color=#cfe0ff glow=2.8
+entity town_8_3 at=-128.018,6.58003,-149.566
+  mesh box size=0.815974,0.584428,0.1 color=#ffe9cc glow=2.1
+entity town_8_4 at=-121.528,2.46974,-149.566
+  mesh box size=0.44063,0.692137,0.1 color=#cfe0ff glow=4.0
+entity town_8_5 at=-121.815,4.14088,-149.566
+  mesh box size=0.454804,0.477371,0.1 color=#ffe9cc glow=1.7
+entity town_8_6 at=-117.549,9.1236,-149.566
+  mesh box size=0.489236,0.471505,0.1 color=#cfe0ff glow=1.9
+entity town_8_7 at=-128.322,9.2576,-149.566
+  mesh box size=0.808418,0.564141,0.1 color=#ffd9a0 glow=3.9
+entity town_8_8 at=-130.461,3.42559,-149.566
+  mesh box size=0.850785,0.461647,0.1 color=#ffe9cc glow=3.8
+entity house_9 at=-110.548,-0.2,-157.72
+  mesh box size=8.82657,3.45446,6 color=#0a0e15 rough=1
+entity town_9_0 at=-108.969,1.75293,-154.62
+  mesh box size=0.971568,0.663544,0.1 color=#ffb86a glow=3.2
+entity town_9_1 at=-109.226,1.8526,-154.62
+  mesh box size=0.731412,0.550765,0.1 color=#ffe9cc glow=1.5
+entity house_10 at=-98.0037,-0.2,-151.961
+  mesh box size=14.2629,2.85116,6 color=#121824 rough=1
+entity town_10_0 at=-97.5457,1.05778,-148.861
+  mesh box size=0.640372,0.451079,0.1 color=#cfe0ff glow=1.2
+entity town_10_1 at=-100.719,1.37557,-148.861
+  mesh box size=0.582399,0.636839,0.1 color=#ffd9a0 glow=1.3
+entity house_11 at=-81.0079,-0.2,-152.775
+  mesh box size=19.7288,12.0923,6 color=#0e131c rough=1
+entity town_11_0 at=-73.721,6.17149,-149.675
+  mesh box size=0.931282,0.535693,0.1 color=#cfe0ff glow=3.2
+entity town_11_1 at=-83.9113,2.54167,-149.675
+  mesh box size=0.718194,0.456386,0.1 color=#cfe0ff glow=2.4
+entity town_11_2 at=-84.4623,7.32816,-149.675
+  mesh box size=0.938297,0.58003,0.1 color=#ffe9cc glow=1.1
+entity town_11_3 at=-85.3396,9.45879,-149.675
+  mesh box size=0.79717,0.492218,0.1 color=#ffb86a glow=3.7
+entity town_11_4 at=-75.5595,1.64078,-149.675
+  mesh box size=0.541621,0.494811,0.1 color=#ffe9cc glow=1.3
+entity town_11_5 at=-79.152,6.11955,-149.675
+  mesh box size=0.992466,0.505918,0.1 color=#ffd9a0 glow=1.2
+entity town_11_6 at=-81.0418,6.30678,-149.675
+  mesh box size=0.758724,0.474962,0.1 color=#ffd9a0 glow=1.6
+entity town_11_7 at=-83.9084,6.87269,-149.675
+  mesh box size=0.482695,0.492566,0.1 color=#ffd9a0 glow=2.5
+entity town_11_8 at=-88.6048,3.08214,-149.675
+  mesh box size=0.564532,0.686339,0.1 color=#ffd9a0 glow=3.7
+entity town_11_9 at=-89.686,7.84117,-149.675
+  mesh box size=0.527885,0.474764,0.1 color=#ffd9a0 glow=3.2
+entity house_12 at=-60.5241,-0.2,-157.586
+  mesh box size=19.2388,5.71581,6 color=#121824 rough=1
+entity town_12_0 at=-66.1635,2.63448,-154.486
+  mesh box size=0.438352,0.553188,0.1 color=#ffd9a0 glow=2.5
+entity town_12_1 at=-55.5449,3.41803,-154.486
+  mesh box size=0.662441,0.452461,0.1 color=#ffe9cc glow=1.1
+entity town_12_2 at=-53.0798,1.82536,-154.486
+  mesh box size=0.85347,0.522134,0.1 color=#cfe0ff glow=2.9
+entity town_12_3 at=-63.6062,3.10424,-154.486
+  mesh box size=0.553593,0.553336,0.1 color=#cfe0ff glow=1.1
+entity town_12_4 at=-58.6467,3.31076,-154.486
+  mesh box size=0.784905,0.583877,0.1 color=#ffe9cc glow=1.9
+entity house_13 at=-42.7532,-0.2,-161.197
+  mesh box size=16.3031,9.73106,6 color=#0a0e15 rough=1
+entity town_13_0 at=-37.167,4.65967,-158.097
+  mesh box size=0.468413,0.502149,0.1 color=#ffb86a glow=2.4
+entity town_13_1 at=-47.5237,2.68762,-158.097
+  mesh box size=0.905948,0.434201,0.1 color=#ffb86a glow=3.9
+entity town_13_2 at=-37.4718,5.29889,-158.097
+  mesh box size=0.490458,0.623879,0.1 color=#ffe9cc glow=3.0
+entity town_13_3 at=-37.0451,6.5746,-158.097
+  mesh box size=0.853558,0.64037,0.1 color=#ffb86a glow=3.0
+entity town_13_4 at=-49.4061,3.30809,-158.097
+  mesh box size=0.596884,0.694877,0.1 color=#ffe9cc glow=2.8
+entity town_13_5 at=-35.7977,2.05518,-158.097
+  mesh box size=0.853256,0.414854,0.1 color=#ffe9cc glow=1.2
+entity town_13_6 at=-40.1197,8.36587,-158.097
+  mesh box size=0.434492,0.671069,0.1 color=#ffb86a glow=3.1
+entity house_14 at=-26.3198,-0.2,-154.708
+  mesh box size=8.56357,4.47642,6 color=#0a0e15 rough=1
+entity town_14_0 at=-26.0532,1.69694,-151.608
+  mesh box size=0.846226,0.651527,0.1 color=#cfe0ff glow=3.3
+entity town_14_1 at=-28.4121,1.68698,-151.608
+  mesh box size=0.578006,0.509106,0.1 color=#ffd9a0 glow=3.6
+entity house_15 at=-4.45696,-0.2,-158.497
+  mesh box size=17.1622,5.67283,6 color=#0e131c rough=1
+entity town_15_0 at=3.06327,1.47963,-155.397
+  mesh box size=0.7207,0.406359,0.1 color=#ffb86a glow=1.4
+entity town_15_1 at=0.477018,3.48589,-155.397
+  mesh box size=0.96306,0.549199,0.1 color=#ffe9cc glow=1.1
+entity town_15_2 at=0.0973423,3.74622,-155.397
+  mesh box size=0.498241,0.698574,0.1 color=#ffe9cc glow=2.9
+entity town_15_3 at=-6.64147,2.43959,-155.397
+  mesh box size=0.481778,0.408929,0.1 color=#ffe9cc glow=3.4
+entity house_16 at=13.2102,-0.2,-156.7
+  mesh box size=10.1721,4.59106,6 color=#0e131c rough=1
+entity town_16_0 at=10.4426,2.55005,-153.6
+  mesh box size=0.436632,0.650516,0.1 color=#cfe0ff glow=1.7
+entity town_16_1 at=14.021,2.6776,-153.6
+  mesh box size=0.413724,0.531087,0.1 color=#ffe9cc glow=3.4
+entity house_17 at=26.4586,-0.2,-153.427
+  mesh box size=16.3246,3.49274,6 color=#121824 rough=1
+entity town_17_0 at=27.0452,1.35521,-150.327
+  mesh box size=0.837972,0.678492,0.1 color=#ffe9cc glow=3.5
+entity town_17_1 at=22.9921,1.30018,-150.327
+  mesh box size=0.722574,0.563224,0.1 color=#ffe9cc glow=2.1
+entity town_17_2 at=26.3771,2.037,-150.327
+  mesh box size=0.444363,0.588295,0.1 color=#ffb86a glow=1.6
+entity house_18 at=39.1953,-0.2,-160.057
+  mesh box size=9.14892,9.41549,6 color=#0a0e15 rough=1
+entity town_18_0 at=41.8704,1.39717,-156.957
+  mesh box size=0.965022,0.635488,0.1 color=#ffe9cc glow=2.8
+entity town_18_1 at=37.5021,1.22474,-156.957
+  mesh box size=0.685277,0.659784,0.1 color=#ffb86a glow=1.6
+entity town_18_2 at=41.0561,4.72687,-156.957
+  mesh box size=0.852146,0.418733,0.1 color=#cfe0ff glow=1.4
+entity town_18_3 at=35.9425,3.37002,-156.957
+  mesh box size=0.762054,0.675197,0.1 color=#cfe0ff glow=2.1
+entity house_19 at=50.5201,-0.2,-159.467
+  mesh box size=13.5007,3.36092,6 color=#0e131c rough=1
+entity town_19_0 at=47.0566,1.72214,-156.367
+  mesh box size=0.517581,0.451586,0.1 color=#ffe9cc glow=3.1
+entity town_19_1 at=56.2542,0.814414,-156.367
+  mesh box size=0.402163,0.487431,0.1 color=#ffd9a0 glow=2.6
+entity house_20 at=65.2566,-0.2,-158.013
+  mesh box size=7.97228,8.44961,6 color=#0a0e15 rough=1
+entity town_20_0 at=65.3201,4.3427,-154.913
+  mesh box size=0.813873,0.419337,0.1 color=#ffb86a glow=2.3
+entity town_20_1 at=67.5953,7.02372,-154.913
+  mesh box size=0.710271,0.554098,0.1 color=#ffb86a glow=3.0
+entity town_20_2 at=65.7777,1.56228,-154.913
+  mesh box size=0.784693,0.42112,0.1 color=#ffb86a glow=3.9
+entity house_21 at=73.0665,-0.2,-155.099
+  mesh box size=7.6474,5.0905,6 color=#121824 rough=1
+entity town_21_0 at=75.6847,1.27164,-151.999
+  mesh box size=0.6175,0.537101,0.1 color=#ffe9cc glow=4.0
+entity town_21_1 at=71.2062,2.29104,-151.999
+  mesh box size=0.790864,0.563262,0.1 color=#cfe0ff glow=2.7
+entity house_22 at=96.6424,-0.2,-158.206
+  mesh box size=21.5044,5.91536,6 color=#0a0e15 rough=1
+entity town_22_0 at=105.294,1.4341,-155.106
+  mesh box size=0.496297,0.687318,0.1 color=#cfe0ff glow=3.6
+entity town_22_1 at=97.2937,3.21674,-155.106
+  mesh box size=0.561446,0.658115,0.1 color=#ffb86a glow=1.5
+entity town_22_2 at=103.73,3.92251,-155.106
+  mesh box size=0.597111,0.650328,0.1 color=#ffd9a0 glow=1.5
+entity town_22_3 at=105.901,2.01427,-155.106
+  mesh box size=0.712661,0.413942,0.1 color=#ffd9a0 glow=3.8
+entity town_22_4 at=91.2368,1.76126,-155.106
+  mesh box size=0.980307,0.518037,0.1 color=#ffb86a glow=1.7
+entity house_23 at=122.009,-0.2,-151.069
+  mesh box size=21.2288,5.49755,6 color=#0e131c rough=1
+entity town_23_0 at=115.946,2.22136,-147.969
+  mesh box size=0.635469,0.44918,0.1 color=#ffd9a0 glow=3.1
+entity town_23_1 at=123.119,4.20959,-147.969
+  mesh box size=0.605903,0.50483,0.1 color=#ffd9a0 glow=3.0
+entity town_23_2 at=119.056,1.138,-147.969
+  mesh box size=0.627128,0.464334,0.1 color=#ffd9a0 glow=2.1
+entity town_23_3 at=123.024,1.11929,-147.969
+  mesh box size=0.494603,0.534663,0.1 color=#cfe0ff glow=2.6
+entity town_23_4 at=114.166,1.15132,-147.969
+  mesh box size=0.476201,0.531344,0.1 color=#ffd9a0 glow=2.0
+entity house_24 at=142.506,-0.2,-159.414
+  mesh box size=11.7658,10.1598,6 color=#0a0e15 rough=1
+entity town_24_0 at=145.418,3.58032,-156.314
+  mesh box size=0.625345,0.552783,0.1 color=#ffd9a0 glow=1.2
+entity town_24_1 at=141.872,6.65424,-156.314
+  mesh box size=0.92712,0.572753,0.1 color=#cfe0ff glow=2.9
+entity town_24_2 at=140.403,3.53523,-156.314
+  mesh box size=0.421323,0.663344,0.1 color=#cfe0ff glow=2.9
+entity town_24_3 at=143.621,7.12684,-156.314
+  mesh box size=0.538842,0.555389,0.1 color=#ffb86a glow=3.8
+entity town_24_4 at=141.704,7.69046,-156.314
+  mesh box size=0.474353,0.659684,0.1 color=#cfe0ff glow=1.0
+entity house_25 at=161.616,-0.2,-158.992
+  mesh box size=18.4534,6.91749,6 color=#0e131c rough=1
+entity town_25_0 at=158.869,1.55146,-155.892
+  mesh box size=0.724755,0.684503,0.1 color=#ffb86a glow=3.7
+entity town_25_1 at=166.111,4.69261,-155.892
+  mesh box size=0.981995,0.678631,0.1 color=#cfe0ff glow=3.2
+entity town_25_2 at=163.62,4.82928,-155.892
+  mesh box size=0.967612,0.692208,0.1 color=#ffe9cc glow=1.1
+entity town_25_3 at=157.574,3.85654,-155.892
+  mesh box size=0.512163,0.594094,0.1 color=#cfe0ff glow=1.5
+entity town_25_4 at=160.95,4.17505,-155.892
+  mesh box size=0.743262,0.439732,0.1 color=#ffd9a0 glow=1.0
+entity house_26 at=180.128,-0.2,-153.936
+  mesh box size=18.5699,3.70456,6 color=#121824 rough=1
+entity town_26_0 at=176.381,0.896218,-150.836
+  mesh box size=0.438049,0.532306,0.1 color=#ffb86a glow=3.2
+entity town_26_1 at=175.567,2.16043,-150.836
+  mesh box size=0.437874,0.584209,0.1 color=#ffb86a glow=1.5
+entity town_26_2 at=185.987,1.67501,-150.836
+  mesh box size=0.514282,0.686547,0.1 color=#ffd9a0 glow=2.5
+entity house_27 at=196.53,-0.2,-151.581
+  mesh box size=12.2352,7.69872,6 color=#121824 rough=1
+entity town_27_0 at=197.724,2.3041,-148.481
+  mesh box size=0.434533,0.693508,0.1 color=#ffd9a0 glow=3.7
+entity town_27_1 at=200.392,2.99204,-148.481
+  mesh box size=0.524123,0.474421,0.1 color=#ffd9a0 glow=2.5
+entity town_27_2 at=195.166,6.1666,-148.481
+  mesh box size=0.855072,0.615169,0.1 color=#cfe0ff glow=1.3
+entity town_27_3 at=198.838,5.49591,-148.481
+  mesh box size=0.822305,0.528408,0.1 color=#ffb86a glow=3.5
+entity house_28 at=207.429,-0.2,-155.469
+  mesh box size=9.56251,2.60381,6 color=#0a0e15 rough=1
+entity town_28_0 at=210.115,1.02126,-152.369
+  mesh box size=0.739336,0.474102,0.1 color=#cfe0ff glow=2.9
+entity house_29 at=220.991,-0.2,-156.764
+  mesh box size=15.5613,4.79655,6 color=#0a0e15 rough=1
+entity town_29_0 at=224.864,2.7708,-153.664
+  mesh box size=0.471547,0.554003,0.1 color=#ffe9cc glow=1.6
+entity town_29_1 at=223.593,1.89173,-153.664
+  mesh box size=0.726267,0.595232,0.1 color=#ffb86a glow=2.8
+entity town_29_2 at=221.835,1.00085,-153.664
+  mesh box size=0.845859,0.643411,0.1 color=#ffb86a glow=1.1
+entity house_30 at=244.728,-0.2,-150.085
+  mesh box size=13.9127,3.17652,6 color=#121824 rough=1
+entity town_30_0 at=247.93,1.02074,-146.985
+  mesh box size=0.886892,0.57462,0.1 color=#ffb86a glow=1.8
+entity town_30_1 at=238.847,1.2694,-146.985
+  mesh box size=0.759232,0.448792,0.1 color=#ffe9cc glow=2.5
+entity house_31 at=263.318,-0.2,-161.706
+  mesh box size=21.268,9.63753,6 color=#0e131c rough=1
+entity town_31_0 at=271.936,2.0835,-158.606
+  mesh box size=0.839631,0.679697,0.1 color=#ffb86a glow=1.6
+entity town_31_1 at=271.838,3.2646,-158.606
+  mesh box size=0.765767,0.644332,0.1 color=#cfe0ff glow=2.7
+entity town_31_2 at=269.492,4.2312,-158.606
+  mesh box size=0.596756,0.674087,0.1 color=#cfe0ff glow=3.1
+entity town_31_3 at=269.206,4.50127,-158.606
+  mesh box size=0.556083,0.433599,0.1 color=#ffd9a0 glow=3.0
+entity town_31_4 at=271.068,7.82134,-158.606
+  mesh box size=0.702173,0.546668,0.1 color=#cfe0ff glow=3.9
+entity town_31_5 at=258.862,6.50434,-158.606
+  mesh box size=0.459657,0.490707,0.1 color=#ffd9a0 glow=1.0
+entity town_31_6 at=263.476,2.14353,-158.606
+  mesh box size=0.630359,0.453709,0.1 color=#cfe0ff glow=2.0
+entity town_31_7 at=261.369,2.08273,-158.606
+  mesh box size=0.681272,0.600981,0.1 color=#ffb86a glow=1.9
+entity terminal at=-78,-0.2,-112
+  mesh box size=64,8,12 color=#1a212b rough=0.8
+entity terminal_window_0 at=-107,2.6,-105.9
+  mesh box size=3.5,2.2,0.1 color=#ffdfae glow=0.50
+entity terminal_window_1 at=-102.9,2.6,-105.9
+  mesh box size=3.5,2.2,0.1 color=#ffdfae glow=1.55
+entity terminal_window_2 at=-98.8,2.6,-105.9
+  mesh box size=3.5,2.2,0.1 color=#ffdfae glow=1.20
+entity terminal_window_3 at=-94.7,2.6,-105.9
+  mesh box size=3.5,2.2,0.1 color=#ffdfae glow=0.85
+entity terminal_window_4 at=-90.6,2.6,-105.9
+  mesh box size=3.5,2.2,0.1 color=#ffdfae glow=0.50
+entity terminal_window_5 at=-86.5,2.6,-105.9
+  mesh box size=3.5,2.2,0.1 color=#ffdfae glow=1.55
+entity terminal_window_6 at=-82.4,2.6,-105.9
+  mesh box size=3.5,2.2,0.1 color=#ffdfae glow=1.20
+entity terminal_window_7 at=-78.3,2.6,-105.9
+  mesh box size=3.5,2.2,0.1 color=#ffdfae glow=0.85
+entity terminal_window_8 at=-74.2,2.6,-105.9
+  mesh box size=3.5,2.2,0.1 color=#ffdfae glow=0.50
+entity terminal_window_9 at=-70.1,2.6,-105.9
+  mesh box size=3.5,2.2,0.1 color=#ffdfae glow=1.55
+entity terminal_window_10 at=-66,2.6,-105.9
+  mesh box size=3.5,2.2,0.1 color=#ffdfae glow=1.20
+entity terminal_window_11 at=-61.9,2.6,-105.9
+  mesh box size=3.5,2.2,0.1 color=#ffdfae glow=0.85
+entity terminal_window_12 at=-57.8,2.6,-105.9
+  mesh box size=3.5,2.2,0.1 color=#ffdfae glow=0.50
+entity terminal_window_13 at=-53.7,2.6,-105.9
+  mesh box size=3.5,2.2,0.1 color=#ffdfae glow=1.55
+entity terminal_window_14 at=-49.6,2.6,-105.9
+  mesh box size=3.5,2.2,0.1 color=#ffdfae glow=1.20
+entity tower at=-36,-0.2,-118
+  mesh box size=4,17,4 color=#1a212b rough=0.8
+entity tower_top at=-36,16.8,-118
+  mesh box size=7,2.6,7 color=#9fd0ff glow=0.8
+entity tower_roof at=-36,19.4,-118
+  mesh box size=8,0.7,8 color=#141a22 rough=0.8
+entity tower_lamp at=-36,20.1,-118
+  mesh box size=0.6,0.6,0.6 color=#ff2a1a glow=9

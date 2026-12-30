@@ -51,15 +51,14 @@ pub fn Art.load(mut k: kit.Kit, clear: bool) -> Art needs { rhi.Host, plat.Plat 
         letters.push(piece(mut k, "letters.glb", n, "Letter", bay_colour(bay), 1.6))
         white.push(piece(mut k, "letters.glb", n))
     }
-    let puddle = k.batch.add_mesh(disc(0.1), geo.Material { albedo: math.Vec3.new(0.02, 0.025, 0.03), rough: 0.02 })
     Art {
         truck: [piece(mut k, f, "body")], inner: piece(mut k, f, "inner"), carriage: piece(mut k, f, "carriage")
         wheels: [piece(mut k, f, "wheel_fl"), piece(mut k, f, "wheel_fr"), piece(mut k, f, "wheel_rl"), piece(mut k, f, "wheel_rr")], wheel: piece(mut k, f, "steering")
         lamps: piece(mut k, f, "lamps"), tail: piece(mut k, f, "tail"), beacon: piece(mut k, f, "beacon"), driver: piece(mut k, "driver.glb", "torso"), head: piece(mut k, "driver.glb", "head")
         robot: piece(mut k, "robot.glb", "body"), brush: piece(mut k, "robot.glb", "brush"), eyes: piece(mut k, "robot.glb", "eyes"), siren: piece(mut k, "robot.glb", "beacon")
         plane, ramp, hatch, prop_l: piece(mut k, "freighter.glb", "prop_left"), prop_r: piece(mut k, "freighter.glb", "prop_right"), red: piece(mut k, "freighter.glb", "beacon"), glass: piece(mut k, "freighter.glb", "glass")
-        pallet: piece(mut k, "pallet.glb", ""), loads, tags, letters, white, lamp: piece(mut k, "lamp.glb", "", "Glow", math.Vec3.new(1.0, 0.8, 0.55), 14.0), lamp_off: piece(mut k, "lamp.glb", "", "Glow", math.Vec3.splat(0.05)), puddle
-        disc: k.batch.add_mesh(disc(0.0), geo.Material { albedo: math.Vec3.ONE, emissive: LAMP.scale(12.0), casts: false })
+        pallet: piece(mut k, "pallet.glb", ""), loads, tags, letters, white, lamp: piece(mut k, "lamp.glb", "", "Glow", math.Vec3.new(1.0, 0.8, 0.55), if clear { 14.0 } else { 3.2 }), lamp_off: piece(mut k, "lamp.glb", "", "Glow", math.Vec3.splat(0.05)), puddle: piece(mut k, "puddle.glb", "")
+        disc: k.batch.add_mesh(disc(0.0), geo.Material { albedo: math.Vec3.ONE, emissive: LAMP.scale(if clear { 12.0 } else { 3.2 }), casts: false })
         floor: piece(mut k, "floor.glb", "", if clear { "Floor" } else { "" })
     }
 }
