@@ -1,0 +1,19 @@
+# Credits
+
+Every asset in this folder was made for this game. No model, texture, sound or picture was downloaded or bought, and no
+paid generator was used. Names of planes, places and companies are invented or plain city names.
+
+| Asset | Made with | Source | Licence |
+|---|---|---|---|
+| `forklift` `driver` `robot` `pallet` `load_*` `rack` `truss` `column` `lamp` `gate` `door_frame` `bench` `cone` `bollard` `extinguisher` `letters` `.glb` | sculta, from code written by Claude | `art/<name>.sculta` | this repository's |
+| `freighter.glb` | Blender without a window, from a script written by Claude | `art/freighter.py` | this repository's |
+| `floor.glb`, `glint.glb` with their textures | Python (numpy, Pillow), computed | `art/floor.py` | this repository's |
+| `world.scene` | Python | `art/hall.py` | this repository's |
+| All sounds, the motors and the music | computed while the game runs, by the Bones engine | words in `sounds.blood`; song in `night_shift.blood` | Bones is MIT |
+
+## In a build, from the engine
+
+- Bones engine, MIT, Copyright (c) 2026 spacemandev.
+- Bones' typefaces are cut-down, renamed versions of Inter, Overpass and STIX, and one display face of the theme:
+  SIL Open Font License 1.1.
+- `THIRD_PARTY.md` and `LICENSE` of the Bones checkout list the rest and belong in every build that is given away.

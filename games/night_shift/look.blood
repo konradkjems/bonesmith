@@ -1,0 +1,146 @@
+/// How Night Shift looks: models by the names of art/CONTRACT.md, placed where the rules say. Nothing here changes the game.
+namespace night_shift
+
+/// The colour of each bay: blue, amber, magenta. The letter says the same for eyes that mix them up.
+pub fn bay_colour(bay: u64) -> math.Vec3 { match bay { 0 => math.Vec3.new(0.03, 0.26, 1.0), 1 => math.Vec3.new(1.0, 0.45, 0.012), _ => math.Vec3.new(1.0, 0.05, 0.32) } }
+const LOADS: [str; 5] = ["load_boxes.glb", "load_mail.glb", "load_drums.glb", "load_glass.glb", "load_cool.glb"]
+fn Kind.index(k: Kind) -> u64 { match k { .Boxes => 0, .Mail => 1, .Drums => 2, .Glass => 3, .Cool => 4 } }
+
+/// Everything that moves or changes, as models of the batch.
+pub struct Art {
+    truck: Vec<u32>, inner: u32, carriage: u32, wheels: Vec<u32>, wheel: u32, lamps: u32, tail: u32, beacon: u32, driver: u32, head: u32
+    robot: u32, brush: u32, eyes: u32, siren: u32
+    plane: Vec<u32>, ramp: Vec<u32>, hatch: Vec<u32>, prop_l: u32, prop_r: u32, red: u32, glass: u32
+    pallet: u32, loads: Vec<u32>, tags: Vec<u32>, letters: Vec<u32>, white: Vec<u32>, lamp: u32, lamp_off: u32, puddle: u32, disc: u32, glint: Vec<u32>
+}
+/// A part of a model file, or all of it, with one of its materials changed. A file that is missing is said once and drawn as a small box.
+fn piece(mut k: kit.Kit, file: str, part: str, change: str = "", colour: math.Vec3 = math.Vec3.ONE, glow: f32 = 0.0) -> u32 needs { rhi.Host, plat.Plat } {
+    let .Some(bytes) = app.load_now(k.path(file)) else { app.mistake("no file $file"); return stand_in(mut k) }
+    let m = (gltf.read_any(file, bytes, gltf.Options {}) catch { gltf.Error { message } => { app.mistake("$file: $message"); return stand_in(mut k) } }).model
+    if part != "" { m = gltf.part(m, part) catch { gltf.Error { message } => { app.mistake("$file: $message"); return stand_in(mut k) } } }
+    if change != "" {
+        for i in 0..m.materials.len() {
+            if i < m.material_names.len() && m.material_names[i].starts_with(change) { if change != "Glint" { m.materials[i].albedo = colour }; m.materials[i].emissive = colour.scale(glow) }
+        }
+    }
+    k.batch.add(m)
+}
+fn stand_in(mut k: kit.Kit) -> u32 needs { rhi.Host } { k.batch.add_mesh(disc(0.0), geo.Material { albedo: math.Vec3.new(1.0, 0.0, 1.0) }) }
+
+pub fn Art.load(mut k: kit.Kit) -> Art needs { rhi.Host, plat.Plat } {
+    let f = "forklift.glb"
+    let loads: Vec<u32> = []
+    let tags: Vec<u32> = []
+    for l in LOADS {
+        // The card is drawn once for every bay, over the one of the model.
+        loads.push(piece(mut k, l, ""))
+        for bay in 0..3u64 { tags.push(piece(mut k, l, "tag", "Tag", bay_colour(bay), 0.35)) }
+    }
+    let (plane, ramp, hatch): (Vec<u32>, Vec<u32>, Vec<u32>) = ([], [], [])
+    for bay in 0..3u64 {
+        plane.push(piece(mut k, "freighter.glb", "body", "Accent", bay_colour(bay)))
+        ramp.push(piece(mut k, "freighter.glb", "ramp", "Accent", bay_colour(bay)))
+        hatch.push(piece(mut k, "freighter.glb", "hatch", "Accent", bay_colour(bay)))
+    }
+    let letters: Vec<u32> = []
+    let white: Vec<u32> = []
+    for bay in 0..3u64 {
+        let n = match bay { 0 => "a", 1 => "b", _ => "c" }
+        letters.push(piece(mut k, "letters.glb", n, "Letter", bay_colour(bay), 1.6))
+        white.push(piece(mut k, "letters.glb", n))
+    }
+    let puddle = k.batch.add_mesh(disc(0.1), geo.Material { albedo: math.Vec3.new(0.02, 0.025, 0.03), rough: 0.02 })
+    Art {
+        truck: [piece(mut k, f, "body")], inner: piece(mut k, f, "inner"), carriage: piece(mut k, f, "carriage")
+        wheels: [piece(mut k, f, "wheel_fl"), piece(mut k, f, "wheel_fr"), piece(mut k, f, "wheel_rl"), piece(mut k, f, "wheel_rr")], wheel: piece(mut k, f, "steering")
+        lamps: piece(mut k, f, "lamps"), tail: piece(mut k, f, "tail"), beacon: piece(mut k, f, "beacon"), driver: piece(mut k, "driver.glb", "torso"), head: piece(mut k, "driver.glb", "head")
+        robot: piece(mut k, "robot.glb", "body"), brush: piece(mut k, "robot.glb", "brush"), eyes: piece(mut k, "robot.glb", "eyes"), siren: piece(mut k, "robot.glb", "beacon")
+        plane, ramp, hatch, prop_l: piece(mut k, "freighter.glb", "prop_left"), prop_r: piece(mut k, "freighter.glb", "prop_right"), red: piece(mut k, "freighter.glb", "beacon"), glass: piece(mut k, "freighter.glb", "glass")
+        pallet: piece(mut k, "pallet.glb", ""), loads, tags, letters, white, lamp: piece(mut k, "lamp.glb", "", "Glow", math.Vec3.new(1.0, 0.8, 0.55), 14.0), lamp_off: piece(mut k, "lamp.glb", "", "Glow", math.Vec3.splat(0.05)), puddle
+        disc: k.batch.add_mesh(disc(0.0), geo.Material { albedo: math.Vec3.ONE, emissive: LAMP.scale(12.0), casts: false })
+        glint: [piece(mut k, "glint.glb", "", "Glint", LAMP, 1.5), piece(mut k, "glint.glb", "", "Glint", LAMP, 0.95), piece(mut k, "glint.glb", "", "Glint", LAMP, 0.55), piece(mut k, "glint.glb", "", "Glint", LAMP, 0.28)]
+    }
+}
+/// A flat round, one metre in radius, looking up.
+fn disc(wavy: f32) -> geo.Mesh {
+    let m = geo.Mesh {}
+    for i in 0..33u64 {
+        let a = i.to_f32() / 32.0 * std.f32.TAU
+        let r: f32 = if i == 32 { 0.0 } else { 1.0 - wavy + wavy * (a * 3.0).sin() }
+        m.pos.push(a.cos() * r); m.pos.push(0.0); m.pos.push(a.sin() * r)
+        m.nrm.push(0.0); m.nrm.push(1.0); m.nrm.push(0.0)
+    }
+    for i in 0..32u32 { m.idx.push(32); m.idx.push((i + 1) % 32); m.idx.push(i) }
+    m
+}
+
+fn at(x: f32, y: f32, z: f32) -> math.Mat4 { math.Mat4.from_translation(math.Vec3.new(x, y, z)) }
+/// Models look along +x, the rules along -z: a quarter more.
+fn stood(p: P, y: f32, yaw: f32) -> math.Mat4 { at(p.x, y, p.z).mul(math.Mat4.from_rotation_y(yaw + std.f32.PI / 2.0)) }
+/// The letters lie on their backs in the file: this stands one up, facing +z.
+fn upright(size: f32, thick: f32) -> math.Mat4 { math.Mat4.from_rotation_x(std.f32.PI / 2.0).mul(math.Mat4.from_scale(math.Vec3.new(size, thick, size))) }
+fn between(a: P, b: P, t: f32) -> P { a.add(b.sub(a).scale(t)) }
+/// The lit faces of the lamps.
+const LAMP_Y: f32 = 8.46
+const LAMP_R: f32 = 0.42
+const LAMP: math.Vec3 = math.Vec3 { x: 1.0, y: 0.74, z: 0.45 }
+/// How high the forks carry, in metres.
+const CARRY: f32 = 0.42
+
+/// The truck between two ticks, with what turns, slides and steers.
+pub fn Art.draw_truck(a: Art, mut b: gfx.Batch, m: math.Mat4, t: Truck, rolled: f32, head: f32, blink: bool) {
+    for p in a.truck { b.push(p, m) }
+    b.push(a.driver, m)
+    b.push(a.head, m.mul(at(-0.215, 1.51, 0.0)).mul(math.Mat4.from_rotation_y(head)))
+    b.push(a.lamps, m)
+    b.push(a.tail, m)
+    if blink { b.push(a.beacon, m.mul(at(-0.425, 2.11, -0.28))) }
+    let up = t.lift * CARRY
+    b.push(a.inner, m.mul(at(0.92, up * 0.5, 0.0)))
+    b.push(a.carriage, m.mul(at(0.92, up, 0.0)))
+    b.push(a.wheel, m.mul(at(0.36, 1.25, 0.0)).mul(math.Mat4.from_axis_angle(math.Vec3.new(-0.5, 0.866, 0.0), 0.0 - t.steer * 0.6)))
+    for i in 0..4u64 {
+        let front = i < 2
+        let z: f32 = if i % 2 == 0 { -1.0 } else { 1.0 }
+        let r: f32 = if front { 0.30 } else { 0.24 }
+        let hub = if front { at(0.6, r, 0.48 * z) } else { at(-0.6, r, 0.44 * z).mul(math.Mat4.from_rotation_y(t.steer * 0.75)) }
+        b.push(a.wheels[i], m.mul(hub).mul(math.Mat4.from_rotation_z(0.0 - rolled / r)))
+    }
+}
+/// A loaded pallet, its floor at the origin of `m`.
+pub fn Art.draw_cargo(a: Art, mut b: gfx.Batch, m: math.Mat4, kind: Kind, bay: u64) {
+    let i = kind.index()
+    b.push(a.pallet, m)
+    let top = m.mul(at(0.0, 0.144, 0.0))
+    b.push(a.loads[i], top)
+    b.push(a.tags[i * 3 + bay], top.mul(math.Mat4.from_scale(math.Vec3.new(1.012, 1.0, 1.0))))
+    // The letter on both cards.
+    let up: f32 = match kind { .Boxes => 0.40, .Mail => 0.40, .Drums => 0.44, .Glass => 0.27, .Cool => 0.42 }
+    for side in [-1.0f32, 1.0f32] {
+        let card = top.mul(at(0.556 * side, up, 0.0)).mul(math.Mat4.from_rotation_y(side * std.f32.PI / 2.0)).mul(upright(0.36, 0.5))
+        b.push(a.white[bay], card)
+    }
+}
+/// A plane at its bay: `shut` closes ramp and hatch, `out` rolls it onto the apron, `spin` turns the propellers.
+pub fn Art.draw_plane(a: Art, mut b: gfx.Batch, bay: u64, shut: f32, out: f32, spin: f32, blink: bool) -> math.Mat4 {
+    let ease = out * out * (3.0 - 2.0 * out)
+    let m = at(BAYS[bay], 0.0, RAMP_Z - ease * 95.0).mul(math.Mat4.from_rotation_y(std.f32.PI / 2.0))
+    b.push(a.plane[bay], m)
+    b.push(a.ramp[bay], m.mul(at(RAMP_X, RAMP_Y, 0.0)).mul(math.Mat4.from_rotation_z(RAMP_SHUT * shut)))
+    b.push(a.hatch[bay], m.mul(at(HATCH_X, HATCH_Y, 0.0)).mul(math.Mat4.from_rotation_z(HATCH_SHUT * shut)))
+    b.push(a.glass, m)
+    if blink { b.push(a.red, m.mul(at(1.05, 6.69, 0.0))) }
+    b.push(a.prop_l, m.mul(at(PROP_X, PROP_Y, 0.0 - PROP_Z)).mul(math.Mat4.from_rotation_x(spin)))
+    b.push(a.prop_r, m.mul(at(PROP_X, PROP_Y, PROP_Z)).mul(math.Mat4.from_rotation_x(spin)))
+    m
+}
+/// Hinges and hubs of freighter.glb, in its own axes (x to the nose, y up).
+const RAMP_X: f32 = 3.6
+const RAMP_Y: f32 = 1.0
+const RAMP_SHUT: f32 = -0.9697
+const HATCH_X: f32 = 3.55
+const HATCH_Y: f32 = 3.42
+const HATCH_SHUT: f32 = 0.1222
+const PROP_X: f32 = 12.42
+const PROP_Y: f32 = 3.78
+const PROP_Z: f32 = 3.75

@@ -1,0 +1,48 @@
+# Night Shift
+
+A short night in a cargo hangar. You drive forklift 07 and load planes before they leave. Six hours, from midnight to
+six, 10 to 15 minutes in all. Miss three planes and you are sent home; the lost hour can be tried again.
+
+## Start
+
+Needs a Bones v0.9.0 checkout with this repository's `bones-0.9.0-macos.patch`, set up as `skills/studio-bones` says.
+Copy this folder to `games/night_shift` in that checkout, then from the checkout:
+
+```sh
+tools/bones check night_shift
+tools/blood test night_shift '--timeout=night_shift.balance: every driver over many nights=500'
+tools/bones run night_shift
+```
+
+`BONES_HEADLESS=1` before a command keeps windows and sound away.
+
+## Play
+
+| | Keys | Gamepad |
+|---|---|---|
+| Drive and steer | W A S D or arrows | left stick |
+| Lift, set down | Space | A |
+| Horn (moves the polishing machine) | H | X |
+| Pause | Esc | Start |
+
+Drive the forks under a pallet, lift, carry it up the ramp of the plane whose colour and letter it wears, set it down.
+Bumps scratch cargo, and glass breaks. The night is saved after every hour: "Continue" on the title goes on from there.
+
+## Settings for tools (environment variables)
+
+| Name | Does |
+|---|---|
+| `RAYS=1` | Ray traced reflections in the floor. Off without it. Needs a graphics card with ray tracing |
+| `BOT=good` | A driver in code plays, from title to end. Also `newcomer`, `reckless`, `idle` |
+| `HOUR=0` to `5` | Starts in that hour. 3 has the power cut |
+| `SKIP=22` | With `BOT`: that many seconds are played before the first picture |
+| `POSE=x,z,yaw[,1]` | With `BOT`: the truck stands there and waits; `1` puts a pallet on its forks |
+
+With `BOT` or `HOUR` the save file is left alone. Good places to compare pictures and frame times, at 90 frames, `BOT=good`:
+`SKIP=22 POSE=8.0,3.2,1.42,1` · `SKIP=22 POSE=2.0,1.9,1.05,1` · `SKIP=38 POSE=-0.4,-0.6,-0.1` · `SKIP=22 POSE=13.5,5.2,1.15,1`
+
+## Files
+
+`rules.blood` the whole game without a picture · `bot.blood` drivers for tests · `night_shift.blood` pages, save, camera, light ·
+`look.blood` models · `panels.blood` what one reads · `sounds.blood` what one hears · `art/` sources of every model
+(first line = its build command; contract in `CONTRACT.md`) · [CREDITS.md](CREDITS.md)

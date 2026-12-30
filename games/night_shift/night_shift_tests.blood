@@ -1,0 +1,138 @@
+/// The rules of Night Shift, played without a window: tools/bones test games/night_shift
+namespace night_shift
+
+fn began(hour: u64) -> Shift { let s = Shift.load(Saved { hour, seed: 5 }); s.go(); s }
+fn wait(mut s: Shift, ticks: u64) { for _ in 0..ticks { s.step(Input {}) } }
+/// The truck put in front of a pallet that has come in, forks in it.
+fn at_pallet(mut s: Shift) -> u64 {
+    wait(mut s, 300)
+    let i = s.first(.Floor) ?? 0
+    s.truck = Truck { pos: s.pallets[i].pos.sub(P { x: 0.0, z: REACH }), yaw: std.f32.PI }
+    i
+}
+fn at_bay(mut s: Shift, bay: u64) { s.truck.pos = P { x: BAYS[bay], z: RAMP_Z + REACH + 1.0 }; s.truck.yaw = 0.0; s.truck.vel = P {}; s.step(Input {}) }
+
+test "a pallet is lifted, carried and loaded, and paid once" {
+    let s = began(0)
+    let p = at_pallet(mut s)
+    s.step(Input { lift: true })
+    assert s.truck.load == .Some(p)
+    at_bay(mut s, 1)
+    s.step(Input { lift: true })
+    assert s.truck.load.is_none() && s.pallets[p].place == .Ramp
+    assert s.pay == s.pallets[p].kind.pay().to_u32() && s.streak == 1
+    wait(mut s, 200)
+    assert s.pallets[p].place == .Hold && s.flights[0].loaded == 1
+}
+test "the wrong plane takes nothing" {
+    let s = began(0)
+    let p = at_pallet(mut s)
+    s.step(Input { lift: true })
+    at_bay(mut s, 0)
+    s.step(Input { lift: true })
+    assert s.truck.load == .Some(p) && s.pay == 0
+}
+test "forks beside a pallet lift nothing" {
+    let s = began(0)
+    let _ = at_pallet(mut s)
+    s.truck.pos.x += 0.9
+    s.step(Input { lift: true })
+    assert s.truck.load.is_none()
+}
+test "a crash costs glass more than mail" {
+    let left: Vec<f32> = []
+    for kind in [Kind.Glass, Kind.Mail] {
+        let s = began(0)
+        let p = at_pallet(mut s)
+        s.pallets[p].kind = kind
+        s.step(Input { lift: true })
+        s.truck.pos = P { x: 30.0, z: 5.0 }
+        s.truck.yaw = 0.0 - std.f32.PI / 2.0
+        for _ in 0..120u64 { s.step(Input { drive: 1.0 }) }
+        left.push(s.pallets[p].whole)
+        assert s.truck.pos.x < HALF_X
+    }
+    assert left[0] < left[1] && left[1] < 1.0
+}
+test "a broken pallet is sent again" {
+    let s = began(0)
+    let p = at_pallet(mut s)
+    s.step(Input { lift: true })
+    let n = s.pallets.len()
+    s.hurt(p, 2.0)
+    assert s.pallets[p].place == .Gone && s.pallets.len() == n + 1 && s.truck.load.is_none()
+}
+test "a full plane leaves early with a bonus, a late one costs a chance" {
+    let s = began(0)
+    s.flights[0].loaded = s.flights[0].need
+    wait(mut s, 2)
+    assert s.flights[0].stage == .Closing && !s.flights[0].late && s.pay > 0 && s.missed == 0
+    let l = began(0)
+    wait(mut l, 60 * 121)
+    assert l.missed == 1 && l.flights[0].late
+}
+test "the third plane missed ends the night, and the hour can be tried again" {
+    let s = Shift.load(Saved { hour: 1, missed: 2, pay: 500, seed: 3 })
+    s.go()
+    wait(mut s, 60 * 101)
+    assert s.phase == .Lost
+    s.go()
+    assert s.phase == .Brief && s.pay == 500 && s.missed == 1 && s.kept.hour == 1
+}
+test "the polisher stops for the horn" {
+    let s = began(2)
+    wait(mut s, 60)
+    s.truck.pos = s.robot.pos.add(P { x: 0.0, z: 5.0 })
+    let at = s.robot.pos
+    s.step(Input { horn: true })
+    wait(mut s, 60)
+    assert s.robot.pos == at
+}
+test "same seed, same night" {
+    let (a, ta, _) = whole_night(7, "good")
+    let (b, tb, _) = whole_night(7, "good")
+    assert a.pay == b.pay && a.missed == b.missed && a.truck.pos == b.truck.pos && ta == tb
+}
+test "a kept night goes on as the unbroken one" {
+    let s = Shift.new(4)
+    let b = Bot {}
+    s.go()
+    while s.phase == .Work { let i = b.drive(s); s.step(i) }
+    assert s.phase == .Report
+    let kept = s.ahead_of()
+    s.go()
+    let l = Shift.load(kept)
+    assert l.saved() == s.saved() && l.saved() == kept
+    let c = b
+    s.go(); l.go()
+    while s.phase == .Work { let i = b.drive(s); s.step(i); let j = c.drive(l); l.step(j) }
+    assert s.pay == l.pay && s.truck.pos == l.truck.pos && l.phase == s.phase
+}
+test "a kept night with nonsense in it still loads" {
+    let s = Shift.load(Saved { hour: 99, missed: 50, seed: 18446744073709551615 })
+    assert s.kept.hour == HOURS - 1 && s.missed < LIVES && s.pallets.len() > 0
+}
+/// The table of `tools/bones test games/night_shift --name balance`.
+test "balance: every driver over many nights" {
+    for name in ["idle", "newcomer", "good", "reckless"] {
+        let won: u32 = 0
+        let retried: u32 = 0
+        let missed: u32 = 0
+        let pay: Vec<u32> = []
+        let work: f32 = 0.0
+        for seed in 1..11u64 {
+            let (s, t, l) = whole_night(seed, name, if name == "idle" { 0 } else { 6 })
+            if l > 0 { retried += 1 }
+            if s.phase == .Won { won += 1 }
+            assert s.phase == .Won || s.phase == .Lost
+            missed += s.missed
+            pay.push(s.pay)
+            work += t / 60.0
+        }
+        pay.sort()
+        let _ = dbg("$name: won $won of 10, $retried after trying an hour again, missed $missed, pay ${pay[0]} / ${pay[5]} / ${pay[9]}, minutes ${work / 10.0}")
+        if name == "idle" { assert won == 0 }
+        if name == "newcomer" { assert won >= 8 && retried > 0 }
+        if name == "good" { assert won == 10 && retried <= 4 }
+    }
+}

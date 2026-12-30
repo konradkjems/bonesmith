@@ -1,0 +1,30 @@
+# sculta eval --strict --scene --out ../assets/load_glass.glb load_glass.sculta   (run in this folder)
+# FRAGILE: a big glass vase in an open wooden frame, bedded in foam: 1.1 x 1.09, 1.25 high.
+# Metres, Z up, origin at the bottom in the middle. The cards sit low so that the glass stays visible.
+# tag: two cards 0.45 x 0.45 facing +X and -X at x = +-0.544, recoloured by code (material Tag); tag_back is their dark border.
+def tagm(p) = p | flat() | mat("Tag",color=(0.95,0.78,0.2),roughness=0.55)
+def tagb(p) = p | flat() | mat("Dark",color=(0.12,0.125,0.14),roughness=0.6)
+def wood(p) = p | flat() | mat("WoodLight",color=(0.68,0.56,0.40),roughness=0.85)
+def wood_d(p) = p | flat() | mat("Wood",color=(0.55,0.43,0.29),roughness=0.88)
+def foam(p) = p | mat("Foam",color=(0.86,0.87,0.85),roughness=0.95)
+def glass(p) = p | smooth(angle=50) | mat("Glass",color=(0.25,0.75,0.70),alpha=0.6,roughness=0.06)
+def warn(p) = p | flat() | mat("Warn",color=(0.75,0.10,0.07),roughness=0.55)
+# Four posts, a rail ring on top, a slatted box round the foot.
+posts = wood_d([box(0.07,0.07,1.25,at=(a,b,0.625)) for (a,b) in [(-0.485,-0.485),(0.485,-0.485),(-0.485,0.485),(0.485,0.485)]])
+rails = wood([box(0.899,0.03,0.09,at=(0,s*0.485,1.2)) for s in [-1,1]] + [box(0.03,0.899,0.09,at=(s*0.485,0,1.2)) for s in [-1,1]])
+slats_front = wood([box(1.06,0.02,0.12,at=(0,-0.5305,0.065+0.14*i)) for i in range(3)] + [box(1.06,0.02,0.12,at=(0,0.5305,0.065+0.14*i)) for i in range(3)])
+slats_side = wood([box(0.013,1.04,0.12,at=(-0.527,0,0.065+0.14*i)) for i in range(3)] + [box(0.013,1.04,0.12,at=(0.527,0,0.065+0.14*i)) for i in range(3)])
+floor_board = wood_d(box(0.89,0.89,0.02,at=(0,0,0.015)))
+# Foam bed: a soft block with a hollow where the foot stands, and corner pads.
+bed = foam(box(0.89,0.89,0.36,at=(0,0,0.21)) | bevel(top_rim,0.03,segs=2) | smooth(angle=35))
+pads = foam([torus(0.145,0.035,segs=20,rings=8,at=(0,0,0.42)) | smooth(angle=60),torus(0.125,0.03,segs=20,rings=8,at=(0,0,1.0)) | smooth(angle=60)])
+# The vase: foot, slim stem, a wide belly, narrow neck, flared lip; open and hollow at the top.
+vase = glass(revolve([(0,0.392),(0.15,0.392),(0.155,0.41),(0.07,0.44),(0.055,0.48),(0.11,0.52),(0.21,0.58),(0.29,0.66),(0.327,0.75),(0.315,0.83),(0.26,0.9),(0.17,0.955),(0.095,1.0),(0.08,1.05),(0.1,1.1),(0.17,1.15),(0.16,1.155),(0.085,1.1),(0.065,1.05),(0.08,1.0),(0.15,0.945),(0.24,0.89),(0.295,0.825),(0.306,0.75),(0.27,0.67),(0.19,0.595),(0.09,0.54),(0,0.52)],segs=28))
+# Cords from the neck collar to the four posts.
+cords = warn([tube([(0.105*a,0.105*b,1.0),(0.27*a,0.27*b,1.03),(0.455*a,0.455*b,1.1)],r=0.009,segs=6) for (a,b) in [(-1,-1),(1,-1),(-1,1),(1,1)]])
+# Goblet sign on the two Y sides: handle with care.
+_goblet = extrude2d([(-0.06,0),(0.06,0),(0.06,0.015),(0.01,0.03),(0.01,0.09),(0.055,0.125),(0.07,0.2),(-0.07,0.2),(-0.055,0.125),(-0.01,0.09),(-0.01,0.03),(-0.06,0.015)],0,0.003)
+sign = warn([_goblet | rot(90,0,s) | move(0,c,0.115) for (s,c) in [(0,-0.5455),(180,0.5455)]])
+sign_card = foam([box(0.24,0.003,0.3,at=(0,s*0.5425,0.215)) for s in [-1,1]] )
+tag = tagm([box(0.008,0.45,0.45,at=(s*0.544,0,0.27)) for s in [-1,1]])
+tag_back = tagb([box(0.005,0.5,0.5,at=(s*0.537,0,0.27)) for s in [-1,1]])

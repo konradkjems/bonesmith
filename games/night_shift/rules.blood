@@ -1,0 +1,512 @@
+/// The rules of Night Shift, and nothing else: no engine, no drawing, no clock. `Shift.new(seed)`, `act`, `step(input)` 60 times a second.
+/// The floor is x (right) and z (towards the gates, away from the planes), in metres. Yaw 0 looks at the planes (-z), more yaw turns left.
+namespace night_shift
+
+pub const DT: f32 = 0.016666668
+pub const HOURS: u64 = 6
+pub const LIVES: u32 = 3
+/// Where the foot of every ramp lies, how far one may drive, and where the cargo comes in.
+pub const RAMP_Z: f32 = -4.0
+pub const LINE_Z: f32 = -7.4
+pub const GATE_Z: f32 = 18.6
+pub const HALF_X: f32 = 34.6
+pub const SOUTH_Z: f32 = 21.4
+/// From the middle of the truck to the middle of what lies on the forks, and to the front axle, on which it turns.
+pub const REACH: f32 = 1.56
+pub const AXLE: f32 = 0.6
+pub const BAYS: [f32; 3] = [-22.0, 0.0, 22.0]
+pub const GATES: [f32; 6] = [-30.0, -18.0, -6.0, 6.0, 18.0, 30.0]
+
+@derive(Copy, Eq) pub struct P { pub x: f32 = 0.0, pub z: f32 = 0.0 }
+pub fn P.add(a: P, b: P) -> P { P { x: a.x + b.x, z: a.z + b.z } }
+pub fn P.sub(a: P, b: P) -> P { P { x: a.x - b.x, z: a.z - b.z } }
+pub fn P.scale(a: P, k: f32) -> P { P { x: a.x * k, z: a.z * k } }
+pub fn P.dot(a: P, b: P) -> f32 { a.x * b.x + a.z * b.z }
+pub fn P.len(a: P) -> f32 { a.dot(a).sqrt() }
+pub fn ahead(yaw: f32) -> P { P { x: 0.0 - yaw.sin(), z: 0.0 - yaw.cos() } }
+/// An angle between -PI and PI.
+pub fn wrapped(a: f32) -> f32 {
+    let t = std.f32.PI * 2.0
+    a - ((a + std.f32.PI) / t).floor() * t
+}
+
+/// Mail is light and tough, drums are slow, glass breaks, the cold box gets warm.
+@derive(Copy, Eq) pub enum Kind { Boxes, Mail, Drums, Glass, Cool }
+pub fn Kind.pay(k: Kind) -> f32 { match k { .Boxes => 100.0, .Mail => 80.0, .Drums => 140.0, .Glass => 220.0, .Cool => 180.0 } }
+pub fn Kind.top_speed(k: Kind) -> f32 { match k { .Boxes => 5.6, .Mail => 6.2, .Drums => 4.4, .Glass => 5.4, .Cool => 5.6 } }
+pub fn Kind.brittle(k: Kind) -> f32 { match k { .Boxes => 1.0, .Mail => 0.4, .Drums => 0.7, .Glass => 2.6, .Cool => 0.9 } }
+pub fn Kind.label(k: Kind) -> str { match k { .Boxes => "Cartons", .Mail => "Mail", .Drums => "Drums", .Glass => "Glass", .Cool => "Cold box" } }
+
+/// Where a pallet is: still on a lorry, on the floor, on the forks, rolling up the ramp, in the hold, or gone.
+@derive(Copy, Eq) pub enum Place { Waiting, Floor, Forks, Ramp, Hold, Gone }
+@derive(Copy) pub struct Pallet {
+    pub kind: Kind, pub flight: u64, pub place: Place = Place.Waiting, pub pos: P = P {}, pub yaw: f32 = 0.0
+    /// 1 as new, 0 broken.
+    pub whole: f32 = 1.0
+    /// How far it has come through the gate or up the ramp, 0 to 1.
+    pub way: f32 = 0.0, pub slot: u64 = 0
+    /// Where it sat off the middle of the forks when lifted; it slides to the middle.
+    pub off: P = P {}, pub turn: f32 = 0.0
+}
+
+@derive(Copy, Eq) pub enum Stage { Coming, Loading, Closing, Rolling, Away }
+@derive(Copy) pub struct Flight {
+    pub bay: u64, pub city: u64, pub need: u32, pub opens: f32, pub time: f32
+    pub stage: Stage = Stage.Coming, pub loaded: u32 = 0, pub left: f32 = 0.0
+    /// How far the ramp is shut and how far out the plane stands, 0 to 1.
+    pub shut: f32 = 0.0, pub out: f32 = 1.0, pub late: bool = false
+}
+pub const CITIES: [str; 12] = ["Bergen", "Porto", "Reykjavik", "Naples", "Gdansk", "Cork", "Lyon", "Tromso", "Malta", "Riga", "Bilbao", "Odense"]
+
+@derive(Copy) pub struct Truck {
+    pub pos: P = P { x: 0.0, z: 4.6 }, pub yaw: f32 = 0.0, pub vel: P = P {}, pub steer: f32 = 0.0
+    /// Height of the forks, 0 on the floor to 1, and where they are going.
+    pub lift: f32 = 0.0, pub up: bool = false, pub load: Option<u64> = .None
+}
+pub fn Truck.speed(t: Truck) -> f32 { t.vel.dot(ahead(t.yaw)) }
+pub fn Truck.forks(t: Truck) -> P { t.pos.add(ahead(t.yaw).scale(REACH)) }
+
+/// The machine that polishes the floor. It goes up and down the hall and leaves the floor wet behind it. It stops for the horn.
+@derive(Copy) pub struct Robot { pub on: bool = false, pub pos: P = P { x: 27.0, z: 3.6 }, pub yaw: f32 = 1.5707964, pub waits: f32 = 0.0, pub goal: u64 = 0, pub hurt: f32 = 0.0 }
+pub const ROUND: [P; 6] = [P { x: 27.0, z: 3.6 }, P { x: -27.0, z: 3.6 }, P { x: -27.0, z: 13.2 }, P { x: -1.0, z: 13.2 }, P { x: 1.0, z: 13.2 }, P { x: 27.0, z: 13.2 }]
+@derive(Copy) pub struct Wet { pub pos: P, pub size: f32, pub left: f32 }
+
+/// What stands still: boxes by their middle and half sizes. Posts are small boxes.
+@derive(Copy) pub struct Block { pub at: P, pub half: P }
+pub const BLOCKS: [Block; 12] = [
+    // Racks in the middle of the hall, two rows back to back.
+    Block { at: P { x: -12.0, z: 8.5 }, half: P { x: 2.8, z: 1.2 } }, Block { at: P { x: 12.0, z: 8.5 }, half: P { x: 2.8, z: 1.2 } }
+    // Columns.
+    Block { at: P { x: -11.0, z: -2.0 }, half: P { x: 0.32, z: 0.32 } }, Block { at: P { x: 11.0, z: -2.0 }, half: P { x: 0.32, z: 0.32 } }
+    Block { at: P { x: -24.0, z: 8.5 }, half: P { x: 0.32, z: 0.32 } }, Block { at: P { x: 24.0, z: 8.5 }, half: P { x: 0.32, z: 0.32 } }
+    Block { at: P { x: 0.0, z: 8.5 }, half: P { x: 0.32, z: 0.32 } }
+    // Workbenches at the side walls.
+    Block { at: P { x: -34.2, z: 2.0 }, half: P { x: 0.6, z: 1.5 } }, Block { at: P { x: 34.2, z: 2.0 }, half: P { x: 0.6, z: 1.5 } }
+    // The ramps: a truck stops at the foot.
+    Block { at: P { x: -22.0, z: -5.9 }, half: P { x: 1.45, z: 1.9 } }, Block { at: P { x: 0.0, z: -5.9 }, half: P { x: 1.45, z: 1.9 } }, Block { at: P { x: 22.0, z: -5.9 }, half: P { x: 1.45, z: 1.9 } }
+]
+
+@derive(Copy) pub struct Input { pub drive: f32 = 0.0, pub steer: f32 = 0.0, pub lift: bool = false, pub horn: bool = false }
+/// What just happened, for sounds and sparks. Emptied by every step.
+@derive(Copy) pub enum Event {
+    Bump { at: P, hard: f32 }, Lifted { kind: Kind }, Lowered, Loaded { bay: u64, pay: u32, clean: bool }, Wrong { bay: u64 }, NoRoom, Broken { at: P, kind: Kind }
+    Came { gate: P }, Full { bay: u64, bonus: u32 }, Late { bay: u64 }, Horn, Polisher { at: P }, Dark, Hurry { bay: u64 }
+}
+@derive(Copy, Eq) pub enum Phase { Brief, Work, Report, Won, Lost }
+
+/// What is kept between visits: the night so far, at the start of an hour.
+@derive(Copy, Eq) pub struct Saved { pub hour: u64 = 0, pub pay: u32 = 0, pub missed: u32 = 0, pub streak: u32 = 0, pub clean: u32 = 0, pub total: u32 = 0, pub seed: u64 = 1 }
+
+pub struct Shift {
+    pub kept: Saved = Saved {}, pub phase: Phase = Phase.Brief, pub time: f32 = 0.0
+    pub pay: u32 = 0, pub missed: u32 = 0, pub streak: u32 = 0, pub clean: u32 = 0, pub total: u32 = 0
+    pub truck: Truck = Truck {}, pub robot: Robot = Robot {}, pub pallets: Vec<Pallet> = [], pub flights: Vec<Flight> = [], pub wet: Vec<Wet> = []
+    pub dark: bool = false, pub events: Vec<Event> = []
+    chance: u64 = 1, next: f32 = 0.0, bumped: f32 = 0.0
+}
+
+/// A plan for one hour: the flights (bay, seconds until it opens, seconds it waits) with their cargo.
+struct Order { bay: u64, opens: f32, time: f32, cargo: Vec<Kind> }
+fn orders(hour: u64) -> Vec<Order> {
+    match hour {
+        0 => [Order { bay: 1, opens: 0.0, time: 120.0, cargo: [.Boxes, .Mail, .Boxes] }]
+        1 => [Order { bay: 1, opens: 0.0, time: 92.0, cargo: [.Boxes, .Glass] }, Order { bay: 2, opens: 0.0, time: 168.0, cargo: [.Drums, .Boxes] }]
+        2 => [Order { bay: 0, opens: 0.0, time: 94.0, cargo: [.Cool, .Mail] }, Order { bay: 1, opens: 0.0, time: 176.0, cargo: [.Drums, .Glass] }]
+        3 => [Order { bay: 2, opens: 0.0, time: 92.0, cargo: [.Mail, .Glass] }, Order { bay: 0, opens: 0.0, time: 198.0, cargo: [.Cool, .Drums, .Boxes] }]
+        4 => [Order { bay: 1, opens: 0.0, time: 84.0, cargo: [.Cool, .Mail] }, Order { bay: 0, opens: 0.0, time: 122.0, cargo: [.Glass] }, Order { bay: 2, opens: 0.0, time: 194.0, cargo: [.Drums, .Boxes] }]
+        _ => [Order { bay: 0, opens: 0.0, time: 80.0, cargo: [.Mail, .Cool] }, Order { bay: 2, opens: 0.0, time: 116.0, cargo: [.Glass] }, Order { bay: 1, opens: 0.0, time: 150.0, cargo: [.Drums] }, Order { bay: 0, opens: 92.0, time: 122.0, cargo: [.Cool, .Boxes] }]
+    }
+}
+/// What the hour is called, on the wall clock.
+pub fn clock_of(hour: u64) -> str { CLOCK[std.num.min(hour, 6)] }
+const CLOCK: [str; 7] = ["22:00", "23:20", "00:50", "02:30", "04:00", "05:10", "06:00"]
+
+pub fn Shift.new(seed: u64) -> Shift { Shift.load(Saved { seed }) }
+/// The night as it was kept: at the start of its hour. Numbers that no night can have are put right.
+pub fn Shift.load(kept: Saved) -> Shift {
+    let k = kept
+    k.hour = std.num.min(k.hour, HOURS - 1)
+    k.missed = std.num.min(k.missed, LIVES - 1)
+    let s = Shift { kept: k }
+    s.lay_out()
+    s
+}
+pub fn Shift.saved(s: Shift) -> Saved { s.kept }
+
+fn Shift.roll(mut s: Shift, below: u64) -> u64 {
+    s.chance = (s.chance * 1103515245 + 12345) % 2147483648
+    (s.chance / 65536) % below
+}
+/// The first pallet that is there.
+pub fn Shift.first(s: Shift, place: Place) -> Option<u64> {
+    for i in 0..s.pallets.len() { if s.pallets[i].place == place && (place != .Floor || s.pallets[i].way == 1.0) { return .Some(i) } }
+    .None
+}
+/// Everything for the hour in `kept`, in its place, with nothing moving yet.
+fn Shift.lay_out(mut s: Shift) {
+    let k = s.kept
+    s.phase = .Brief; s.time = 0.0; s.next = 0.0; s.bumped = 0.0; s.dark = false
+    s.pay = k.pay; s.missed = k.missed; s.streak = k.streak; s.clean = k.clean; s.total = k.total
+    s.chance = (k.seed % 1000003) * 97 + k.hour * 7919 + 13
+    s.truck = Truck {}
+    s.robot = Robot { on: k.hour >= 2 }
+    s.pallets = []; s.flights = []; s.events = []
+    s.wet = if k.hour >= 4 { [
+        Wet { pos: P { x: -8.0, z: 1.5 }, size: 1.9, left: 1.0e9 }, Wet { pos: P { x: 9.5, z: 12.5 }, size: 2.2, left: 1.0e9 }, Wet { pos: P { x: 17.0, z: 0.5 }, size: 1.7, left: 1.0e9 }, Wet { pos: P { x: -19.0, z: 11.5 }, size: 2.0, left: 1.0e9 }
+    ] } else { [] }
+    let bag: Vec<Pallet> = []
+    let first = s.roll(CITIES.len())
+    let plan = orders(k.hour)
+    for i in 0..plan.len() {
+        let o = plan[i].clone()
+        s.flights.push(Flight { bay: o.bay, city: (first + k.hour * 5 + i * 7) % CITIES.len(), need: o.cargo.len().to_u32(), opens: o.opens, time: o.time, left: o.time })
+        for c in o.cargo { bag.push(Pallet { kind: c, flight: i }) }
+    }
+    // Shaken, but what belongs to an early plane comes early: each one trades places with a near one.
+    for i in 0..bag.len() {
+        let j = std.num.min(i + s.roll(3), bag.len() - 1)
+        let a = bag[i]
+        bag[i] = bag[j]
+        bag[j] = a
+    }
+    s.pallets = bag
+}
+
+/// The one way on through the night: begins the hour, goes to the next one, or tries a lost hour again.
+pub fn Shift.go(mut s: Shift) {
+    match s.phase {
+        .Brief => {
+            s.phase = .Work
+            for f in mut s.flights { if f.opens == 0.0 { f.out = 0.0 } }
+        }
+        .Report => {
+            s.kept = Saved { hour: s.kept.hour + 1, pay: s.pay, missed: s.missed, streak: s.streak, clean: s.clean, total: s.total, seed: s.kept.seed }
+            s.lay_out()
+        }
+        // Again, with at least one plane to spare: an hour that allows no mistake is no second chance.
+        .Lost => { s.kept.missed = std.num.min(s.kept.missed, LIVES - 2); s.lay_out() }
+        _ => {}
+    }
+}
+/// The night as it would be kept after this hour: for the file, while the report is still read.
+pub fn Shift.ahead_of(s: Shift) -> Saved {
+    if s.phase == .Report { Saved { hour: s.kept.hour + 1, pay: s.pay, missed: s.missed, streak: s.streak, clean: s.clean, total: s.total, seed: s.kept.seed } } else { s.kept }
+}
+
+/// Pallets on the floor that forks standing here, looking there, could lift. The nearest.
+pub fn Shift.within(s: Shift) -> Option<u64> {
+    let t = s.truck
+    if t.load.is_some() || t.lift > 0.25 { return .None }
+    let best: Option<u64> = .None
+    let near: f32 = 0.62
+    for i in 0..s.pallets.len() { let p = s.pallets[i];
+        if p.place != .Floor || p.way < 1.0 { continue }
+        let d = p.pos.sub(t.forks()).len()
+        // From any of the four sides, up to 25 degrees askew.
+        let skew = (wrapped((t.yaw - p.yaw) * 4.0) / 4.0).abs()
+        if d < near && skew < 0.44 { near = d; best = .Some(i) }
+    }
+    best
+}
+/// The bay whose ramp the load stands at, if any.
+pub fn Shift.at_ramp(s: Shift) -> Option<u64> {
+    let f = s.truck.forks()
+    for i in 0..BAYS.len() { let x = BAYS[i];
+        if (f.x - x).abs() < 1.15 && f.z < RAMP_Z + 1.75 && ahead(s.truck.yaw).z < -0.86 { return .Some(i) }
+    }
+    .None
+}
+/// The flight that stands open at this bay.
+pub fn Shift.flight_at(s: Shift, bay: u64) -> Option<u64> {
+    for i in 0..s.flights.len() { let f = s.flights[i]; if f.bay == bay && f.stage == .Loading { return .Some(i) } }
+    .None
+}
+/// A letter for the bay, which is what stands on the cargo.
+pub fn letter(bay: u64) -> str { match bay { 0 => "A", 1 => "B", _ => "C" } }
+/// Pay goes up by a tenth with every clean pallet in a row, to double.
+pub fn Shift.rate(s: Shift) -> f32 { 1.0 + std.num.min(s.streak, 10).to_f32() * 0.1 }
+pub fn Shift.slick(s: Shift, at: P) -> bool { s.wet.any { w => w.pos.sub(at).len() < w.size } }
+/// Whether a round thing here touches something, except the pallet with this number.
+pub fn Shift.free(s: Shift, at: P, r: f32, but: Option<u64>) -> bool {
+    if at.x.abs() > HALF_X - r || at.z > SOUTH_Z - r || at.z < LINE_Z + r { return false }
+    for b in BLOCKS { if touch(b.at, b.half, at, r) is .Some(_) { return false } }
+    for i in 0..s.pallets.len() { let p = s.pallets[i]; if p.place == .Floor && (but ?? 9999) != i && touch(p.pos, P { x: 0.6, z: 0.6 }, at, r) is .Some(_) { return false } }
+    true
+}
+/// How a circle must move to stand clear of a box.
+fn touch(c: P, half: P, at: P, r: f32) -> Option<P> {
+    let d = at.sub(c)
+    let q = P { x: d.x.clamp(0.0 - half.x, half.x), z: d.z.clamp(0.0 - half.z, half.z) }
+    let out = d.sub(q)
+    let l = out.len()
+    if l >= r { return .None }
+    if l > 0.0001 { return .Some(out.scale((r - l) / l)) }
+    // The middle is inside: out by the nearest side.
+    let ex = half.x - d.x.abs()
+    let ez = half.z - d.z.abs()
+    if ex < ez { .Some(P { x: if d.x < 0.0 { 0.0 - ex - r } else { ex + r }, z: 0.0 }) } else { .Some(P { x: 0.0, z: if d.z < 0.0 { 0.0 - ez - r } else { ez + r } }) }
+}
+
+/// One sixtieth of a second.
+pub fn Shift.step(mut s: Shift, i: Input) {
+    s.events = []
+    if s.phase != .Work {
+        for f in mut s.flights { if s.phase == .Brief && f.opens == 0.0 { f.out = (f.out - DT / 5.0).max(0.0) } }
+        return
+    }
+    s.time += DT
+    s.bumped = (s.bumped - DT).max(0.0)
+    if s.kept.hour == 3 && !s.dark && s.time > 9.0 { s.dark = true; s.events.push(.Dark) }
+    s.drive(i)
+    s.robot_step(i.horn)
+    if i.horn { s.events.push(.Horn) }
+    if i.lift { s.use_forks() }
+    s.forks_step()
+    s.cargo_step()
+    s.flights_step()
+}
+
+fn Shift.drive(mut s: Shift, i: Input) {
+    let t = s.truck
+    let h = ahead(t.yaw)
+    let slick = s.slick(t.pos)
+    let v = t.vel.dot(h)
+    let top: f32 = 6.6
+    if t.load is .Some(l) { top = s.pallets[l].kind.top_speed() }
+    let want = i.drive.clamp(-1.0, 1.0) * if i.drive < 0.0 { top * 0.72 } else { top }
+    // Quicker to stop than to go; on a wet floor neither.
+    let rate: f32 = if v * want < 0.0 || want.abs() < 0.01 { 9.0 } else { 5.5 }
+    if slick { rate *= 0.35 }
+    let nv = v + (want - v).clamp(0.0 - rate * DT, rate * DT)
+    t.steer += (i.steer.clamp(-1.0, 1.0) - t.steer).clamp(-5.0 * DT, 5.0 * DT)
+    // The rear wheels steer: the truck turns about its front axle and the tail swings out. Fast, the wheel is not let go so far.
+    let lock: f32 = 1.12 / (1.0 + nv.abs() * 0.16)
+    let turn = 0.0 - nv * (t.steer * lock).tan() / 1.45
+    let before = t.pos.add(h.scale(AXLE))
+    let side = t.vel.sub(h.scale(v))
+    let grip: f32 = if slick { 1.3 } else { 14.0 }
+    t.yaw = wrapped(t.yaw + turn * DT)
+    let nh = ahead(t.yaw)
+    // On a dry floor the speed follows the wheels; on a wet one it keeps its way.
+    let carried = h.scale(nv).add(side.scale((1.0 - grip * DT).max(0.0)))
+    let along = nh.scale(carried.dot(nh))
+    t.vel = along.add(carried.sub(along).scale((1.0 - grip * DT).max(0.0)))
+    t.pos = before.add(t.vel.scale(DT)).sub(nh.scale(AXLE))
+    // Glass does not like to be thrown about.
+    if t.load is .Some(l) {
+        let pull = (nv * turn).abs()
+        if pull > 6.5 && s.pallets[l].kind == .Glass { s.hurt(l, (pull - 6.5) * 0.05 * DT) }
+    }
+    s.truck = t
+    s.collide()
+}
+/// Pushes the truck out of what it runs into. The harder, the worse for the load.
+fn Shift.collide(mut s: Shift) {
+    let hit: f32 = 0.0
+    let where_ = P {}
+    let polisher = false
+    for _ in 0..2u64 {
+        let h = ahead(s.truck.yaw)
+        let loaded = s.truck.load.is_some()
+        let parts: [(f32, f32); 3] = [(-0.55, 0.6), (0.35, 0.58), if loaded { (REACH, 0.66) } else { (1.35, 0.3) }]
+        for n in 0..parts.len() { let part = parts[n];
+            let c = s.truck.pos.add(h.scale(part.0))
+            let r = part.1
+            let push = P {}
+            if c.x < r - HALF_X { push.x = r - HALF_X - c.x }
+            if c.x > HALF_X - r { push.x = HALF_X - r - c.x }
+            if c.z > SOUTH_Z - r { push.z = SOUTH_Z - r - c.z }
+            if c.z < LINE_Z + r { push.z = LINE_Z + r - c.z }
+            for b in BLOCKS { if touch(b.at, b.half, c, r) is .Some(p) { push = push.add(p) } }
+            // Forks go into a pallet, nothing else does.
+            if n < 2 || loaded { for p in s.pallets { if p.place == .Floor && touch(p.pos, P { x: 0.58, z: 0.58 }, c, r) is .Some(q) { push = push.add(q) } } }
+            if s.robot.on && touch(s.robot.pos, P { x: 0.1, z: 0.1 }, c, r + 0.35) is .Some(q) { push = push.add(q); polisher = true }
+            let l = push.len()
+            if l > 0.00001 {
+                s.truck.pos = s.truck.pos.add(push)
+                let n = push.scale(1.0 / l)
+                let into = 0.0 - s.truck.vel.dot(n)
+                if into > 0.0 {
+                    if into > hit { hit = into; where_ = c.sub(n.scale(r)) }
+                    s.truck.vel = s.truck.vel.add(n.scale(into))
+                }
+            }
+        }
+    }
+    if hit > 0.9 && s.bumped == 0.0 {
+        s.bumped = 0.35
+        s.events.push(.Bump { at: where_, hard: hit })
+        if polisher { s.robot.hurt = 2.5; s.robot.waits = 2.5; s.events.push(.Polisher { at: s.robot.pos }) }
+        if s.truck.load is .Some(l) { let b = s.pallets[l].kind.brittle(); s.hurt(l, (hit - 0.6) * 0.09 * b) }
+    }
+}
+fn Shift.hurt(mut s: Shift, i: u64, by: f32) {
+    let p = s.pallets[i]
+    s.pallets[i].whole = (p.whole - by).max(0.0)
+    if s.pallets[i].whole > 0.0 { return }
+    // Broken: gone from the forks, and another one of its kind is sent.
+    s.events.push(.Broken { at: p.pos, kind: p.kind })
+    s.streak = 0
+    if s.truck.load == .Some(i) { s.truck.load = .None; s.truck.up = false }
+    s.pallets[i].place = .Gone
+    if s.flights[p.flight].stage == .Loading || s.flights[p.flight].stage == .Coming { s.pallets.push(Pallet { kind: p.kind, flight: p.flight }) }
+}
+
+fn Shift.robot_step(mut s: Shift, horn: bool) {
+    if !s.robot.on { return }
+    let r = s.robot
+    r.hurt = (r.hurt - DT).max(0.0)
+    if horn && r.pos.sub(s.truck.pos).len() < 12.0 { r.waits = r.waits.max(3.0) }
+    // It sees well enough to stop for a pallet or a truck that stands in its way, and goes on when that is gone.
+    let way = ROUND[r.goal].sub(r.pos)
+    if way.len() < 0.15 { r.goal = (r.goal + 1) % ROUND.len(); s.robot = r; return }
+    let d = way.scale(1.0 / way.len())
+    let nose = r.pos.add(d.scale(1.1))
+    let blocked = s.pallets.any { p => p.place == .Floor && p.pos.sub(nose).len() < 1.0 }
+    if r.waits > 0.0 { r.waits = (r.waits - DT).max(0.0); s.robot = r; return }
+    if blocked { r.goal = if r.goal == 0 { ROUND.len() - 1 } else { r.goal - 1 }; r.waits = 0.6; s.robot = r; return }
+    let goal_yaw = (0.0 - d.x).atan2(0.0 - d.z)
+    let off = wrapped(goal_yaw - r.yaw)
+    r.yaw = wrapped(r.yaw + off.clamp(-2.0 * DT, 2.0 * DT))
+    if off.abs() < 0.3 {
+        r.pos = r.pos.add(d.scale(1.25 * DT))
+        // A wet patch every half metre, dry after some seconds.
+        let last = s.wet.len()
+        if last == 0 || s.wet[last - 1].pos.sub(r.pos).len() > 0.5 { s.wet.push(Wet { pos: r.pos, size: 0.5, left: 7.0 }) }
+    }
+    s.robot = r
+}
+
+/// The one button of the forks: lift what they are in, set down what they carry.
+fn Shift.use_forks(mut s: Shift) {
+    let t = s.truck
+    let .Some(l) = t.load else {
+        if s.within() is .Some(p) {
+            let h = ahead(t.yaw)
+            let d = s.pallets[p].pos.sub(t.forks())
+            s.pallets[p].off = P { x: d.x * h.z * -1.0 + d.z * h.x, z: d.dot(h) }
+            s.pallets[p].turn = wrapped((s.pallets[p].yaw - t.yaw) * 4.0) / 4.0
+            s.pallets[p].place = .Forks
+            s.truck.load = .Some(p)
+            s.truck.up = true
+            s.events.push(.Lifted { kind: s.pallets[p].kind })
+        } else { s.truck.up = !t.up }
+        return
+    }
+    if s.at_ramp() is .Some(bay) {
+        let f = s.pallets[l].flight
+        if s.flights[f].bay != bay || s.flights[f].stage != .Loading { s.events.push(.Wrong { bay }); return }
+        s.pallets[l].place = .Ramp
+        s.pallets[l].way = 0.0
+        s.pallets[l].slot = s.flights[f].loaded.to_u64()
+        s.pallets[l].yaw = 0.0
+        s.truck.load = .None
+        s.truck.up = false
+        s.pay_for(l)
+        return
+    }
+    if !s.free(t.forks(), 0.62, .Some(l)) { s.events.push(.NoRoom); return }
+    s.pallets[l].place = .Floor
+    s.pallets[l].pos = t.forks()
+    s.pallets[l].yaw = t.yaw
+    s.truck.load = .None
+    s.truck.up = false
+    s.events.push(.Lowered)
+}
+fn Shift.pay_for(mut s: Shift, l: u64) {
+    let p = s.pallets[l]
+    // A scratch is still clean.
+    let clean = p.whole > 0.93
+    let pay = (p.kind.pay() * p.whole * s.rate()).round().to_u32()
+    s.pay += pay
+    s.total += 1
+    if clean { s.streak += 1; s.clean += 1 } else { s.streak = 0 }
+    s.flights[p.flight].loaded += 1
+    s.events.push(.Loaded { bay: s.flights[p.flight].bay, pay, clean })
+}
+fn Shift.forks_step(mut s: Shift) {
+    let goal: f32 = if s.truck.up { 1.0 } else { 0.0 }
+    s.truck.lift += (goal - s.truck.lift).clamp(-1.6 * DT, 1.6 * DT)
+    let .Some(l) = s.truck.load else { return }
+    let h = ahead(s.truck.yaw)
+    let p = s.pallets[l]
+    p.off = p.off.scale(0.9)
+    p.turn = p.turn * 0.9
+    p.pos = s.truck.forks().add(h.scale(p.off.z)).add(P { x: 0.0 - h.z, z: h.x }.scale(p.off.x))
+    p.yaw = wrapped(s.truck.yaw + p.turn)
+    s.pallets[l] = p
+}
+fn Shift.cargo_step(mut s: Shift) {
+    for p in mut s.pallets {
+        if p.place == .Floor && p.way < 1.0 { p.way = (p.way + DT / 1.6).min(1.0) }
+        if p.place == .Ramp { p.way += DT / 2.2; if p.way >= 1.0 { p.way = 1.0; p.place = .Hold } }
+        // Cold for a while, then warmer and warmer: worth less, never gone.
+        if p.kind == .Cool && (p.place == .Floor || p.place == .Forks) && p.whole > 0.3 { p.whole -= DT * 0.0085 }
+    }
+    // The next one comes in when a gate is free.
+    s.next -= DT
+    if s.next > 0.0 { return }
+    let .Some(i) = s.first(.Waiting) else { return }
+    let f = s.flights[s.pallets[i].flight]
+    if f.stage == .Coming && f.opens > s.time + 12.0 { return }
+    let start = s.roll(GATES.len())
+    for n in 0..GATES.len() {
+        let at = P { x: GATES[(start + n) % GATES.len()], z: GATE_Z }
+        let busy = s.pallets.any { p => p.place == .Floor && p.pos.sub(at).len() < 2.0 }
+        if busy || s.truck.pos.sub(at).len() < 3.5 { continue }
+        s.pallets[i].place = .Floor
+        s.pallets[i].pos = at
+        s.pallets[i].way = 0.0
+        s.next = if s.time < 4.0 { 1.2 } else { 5.0 }
+        s.events.push(.Came { gate: at })
+        return
+    }
+}
+fn Shift.flights_step(mut s: Shift) {
+    let over = true
+    for i in 0..s.flights.len() {
+        let f = s.flights[i]
+        match f.stage {
+            .Coming => {
+                // In from the apron, tail first, as soon as the bay is free.
+                let taken = false
+                for j in 0..s.flights.len() { let o = s.flights[j]; if j != i && o.bay == f.bay && o.stage != .Coming && o.stage != .Away { taken = true } }
+                if s.time >= f.opens - 5.0 && !taken { f.out = (f.out - DT / 5.0).max(0.0) }
+                if f.out == 0.0 && s.time >= f.opens { f.stage = .Loading }
+            }
+            .Loading => {
+                let was = f.left
+                f.left = (f.left - DT).max(0.0)
+                if was > 20.0 && f.left <= 20.0 { s.events.push(.Hurry { bay: f.bay }) }
+                if f.loaded >= f.need {
+                    // The last one must be up the ramp first.
+                    let rolls = s.pallets.any { p => p.flight == i && p.place == .Ramp }
+                    if !rolls {
+                        let bonus = (f.left * 2.0).round().to_u32()
+                        s.pay += bonus
+                        f.stage = .Closing
+                        s.events.push(.Full { bay: f.bay, bonus })
+                    }
+                } else if f.left == 0.0 {
+                    f.stage = .Closing
+                    f.late = true
+                    s.missed += 1
+                    s.streak = 0
+                    s.events.push(.Late { bay: f.bay })
+                    for p in mut s.pallets { if p.flight == i && p.place != .Hold && p.place != .Ramp { p.place = .Gone } }
+                    if s.truck.load is .Some(l) && s.pallets[l].place == .Gone { s.truck.load = .None; s.truck.up = false }
+                }
+            }
+            .Closing => { f.shut = (f.shut + DT / 2.5).min(1.0); if f.shut == 1.0 { f.stage = .Rolling } }
+            // Slowly at first.
+            .Rolling => { f.out = (f.out + DT * (0.02 + f.out * 0.55).min(0.3)).min(1.0); if f.out == 1.0 { f.stage = .Away } }
+            .Away => {}
+        }
+        if f.stage != .Away { over = false }
+        s.flights[i] = f
+    }
+    if s.missed >= LIVES { s.phase = .Lost; return }
+    if over { s.phase = if s.kept.hour + 1 >= HOURS { .Won } else { .Report } }
+}
+/// Stars for the whole night: one for getting through, more for what was earned.
+pub fn stars(pay: u32) -> u32 { if pay >= 6200 { 3 } else if pay >= 4600 { 2 } else { 1 } }

@@ -1,0 +1,62 @@
+/// What one hears. Every sound is made by the engine from the words here; no file is loaded.
+namespace night_shift
+
+const SOUNDS: [(str, str); 15] = [
+    ("lift", "short metal hit"), ("lower", "heavy wooden thud"), ("loaded", "two bright bells"), ("scratched", "low dull bell"), ("full", "bright powerup"), ("wrong", "low error")
+    ("bump", "dull metal hit"), ("crash", "heavy metal hit"), ("broken", "wooden glass shatter"), ("horn", "short horn"), ("beep", "short high blip"), ("late", "two low alarm"), ("hurry", "soft high alarm")
+    ("radio", "short quiet static"), ("dark", "slow deep zap")
+]
+fn teach(mut k: kit.Kit) { for s in SOUNDS { k.sound(s.0, s.1) } }
+
+/// The sounds and the words that belong to what the rules just did.
+fn Game.tell(mut g: Game) {
+    let t = g.s.truck
+    let here = math.Vec3.new(t.forks().x, 1.0, t.forks().z)
+    for e in g.s.events.clone() {
+        match e {
+            .Bump { at, hard } => {
+                g.k.hear_at(if hard > 3.0 { "crash" } else { "bump" }, math.Vec3.new(at.x, 0.8, at.z))
+                g.k.shake("hit", (hard * 0.2).min(1.0))
+                g.jolt = (hard * 0.03).min(0.16)
+                if hard > 1.5 { let _ = g.k.burst("sparks", math.Vec3.new(at.x, 0.7, at.z)) }
+            }
+            .Lifted { kind } => g.k.hear_at("lift", here)
+            .Lowered => g.k.hear_at("lower", here)
+            .Loaded { bay, pay, clean } => {
+                g.k.hear(if clean { "loaded" } else { "scratched" })
+                g.k.number_at(math.Vec3.new(BAYS[bay], 2.6, RAMP_Z), pay.to_f32(), .Good, 1.3)
+            }
+            .Wrong { bay } => { g.k.hear("wrong"); if t.load is .Some(l) { g.say("Wrong plane. That one goes to ${letter(g.s.flights[g.s.pallets[l].flight].bay)}.") } }
+            .NoRoom => g.k.hear("wrong")
+            .Broken { at, kind } => { g.k.hear_at("broken", math.Vec3.new(at.x, 0.8, at.z)); g.say("${kind.label()} broken. A new one is on the way.") }
+            .Full { bay, bonus } => { g.k.hear("full"); g.say("Bay ${letter(bay)} is full and leaves early: +$$$bonus.") }
+            .Late { bay } => { g.k.hear("late"); g.say("Bay ${letter(bay)} had to leave. That was plane ${g.s.missed} of $LIVES.") }
+            .Hurry { bay } => { g.k.hear("hurry"); g.say("Bay ${letter(bay)} leaves in twenty seconds.") }
+            .Horn => g.k.hear_at("horn", here)
+            .Polisher { at } => g.say("Mind the polishing machine! Use the horn.")
+            .Dark => { g.k.hear("dark"); g.say("There go the lamps. Your headlamp will do.") }
+            .Came { gate } => g.k.hear_at("lower", math.Vec3.new(gate.x, 1.0, gate.z + 3.0))
+        }
+    }
+}
+fn Game.say(mut g: Game, words: str) { g.radio = words.clone(); g.radio_left = 5.0; g.k.hear("radio") }
+
+/// The motor of the truck, the beeper when it goes backwards, and the propellers of what taxies.
+fn Game.motors(mut g: Game) {
+    if g.motor.is_empty() {
+        // An electric truck: no cylinders worth hearing, much whine.
+        g.motor.push(g.k.mix.play_motor(mixer.MotorDesc { idle: 500.0, redline: 3200.0, muffler: 0.95, whine: 0.8, intake: 0.05, rough: 0.02, tyres: true }, mixer.Play { gain: 0.35 }))
+        g.motor.push(g.k.mix.play_motor(mixer.MotorDesc.propeller(), mixer.Play { gain: 0.0 }))
+    }
+    let t = g.s.truck
+    let v = t.speed().abs()
+    let work = g.s.phase == .Work
+    let slide = t.vel.len() - v
+    g.k.mix.drive(g.motor[0], mixer.Drive { rpm: 500.0 + v * 380.0, load: if work { (v * 0.12).min(0.8) } else { 0.0 }, throttle: (v * 0.15).min(1.0), speed: v, slip: (slide.abs() * 0.4).min(1.0) })
+    g.beep -= DT
+    if work && t.speed() < -0.4 && g.beep <= 0.0 { g.k.hear_at("beep", math.Vec3.new(t.pos.x, 1.0, t.pos.z)); g.beep = 0.62 }
+    let near: f32 = 0.0
+    for f in g.s.flights { if f.stage == .Rolling || f.stage == .Coming && f.out < 1.0 { near = near.max(0.7 * (1.0 - f.out)).max(0.08) } else if f.stage == .Closing { near = near.max(0.5 * f.shut) } }
+    g.k.mix.set_gain(g.motor[1], near, 0.2)
+    g.k.mix.drive(g.motor[1], mixer.Drive { rpm: 1500.0, load: 0.5, throttle: 0.5 })
+}

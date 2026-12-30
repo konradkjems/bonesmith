@@ -1,0 +1,7 @@
+# (run in this folder) sculta eval --strict --scene --out ../assets/letters.glb letters.sculta
+# The bay letters A, B and C, 1 m high, 0.02 thick, lying in the XY plane with their middle at the origin, readable from +Z, top toward +Y.
+# For the floor, the tags on the cargo and the signs. Code scales and colours them (material Letter).
+def ink(p) = p | mat("Letter",color=(0.95,0.95,0.95),roughness=0.3)
+a = ink(text3d("A",height=1.0,depth=0.02) | align(x,center,0) | align(y,center,0) | align_z0(0))
+b = ink(text3d("B",height=1.0,depth=0.02) | align(x,center,0) | align(y,center,0) | align_z0(0))
+c = ink(text3d("C",height=1.0,depth=0.02) | align(x,center,0) | align(y,center,0) | align_z0(0))

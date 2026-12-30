@@ -1,0 +1,279 @@
+/// Night Shift: one night in a cargo hangar. You drive the forklift; the planes will not wait.
+/// rules.blood decides everything. This file turns keys into its input and its state into pictures, sounds and words.
+/// Settings from outside, for tools: HOUR=0..5 starts there, BOT=good drives by itself (newcomer, reckless, idle), RAYS=1 traces reflections,
+/// SKIP=40 lets the BOT work that many seconds before the first picture,
+/// POSE=x,z,yaw then puts the truck there and leaves it (x,z,yaw,1 with a pallet on the forks): for the same view before and after a change.
+namespace night_shift
+
+pub struct Game {
+    pub k: kit.Kit
+    level: kit.Level
+    art: Art
+    /// Empty, or the one tracer.
+    rays: Vec<rays.Rays> = []
+    pub s: Shift
+    /// The tick before, to draw between two.
+    old_truck: Truck = Truck {}, old_robot: Robot = Robot {}
+    bot: Option<Bot> = .None, first_hour: u64 = 0, skip: u64 = 0, pose: Vec<f32> = []
+    /// What the dispatcher says, and for how long still.
+    radio: str = "", radio_left: f32 = 0.0, motor: Vec<mixer.Voice> = [], beep: f32 = 0.0, jolt: f32 = 0.0
+    kept: Keep = Keep {}, resume: bool = false
+    rolled: f32 = 0.0, spin: [f32; 3] = [0.0; 3], glance: f32 = 0.0, clock: f32 = 0.0
+    eye: math.Vec3 = math.Vec3.ZERO, look_at: math.Vec3 = math.Vec3.ZERO, fresh: bool = true, reading: f32 = 0.0
+}
+
+/// The save file: the night so far, if one is under way, and the best one.
+@derive(logic.State, Copy) pub struct Keep { pub live: bool = false, pub hour: u64 = 0, pub pay: u32 = 0, pub missed: u32 = 0, pub streak: u32 = 0, pub clean: u32 = 0, pub total: u32 = 0, pub seed: u64 = 1, pub best: u32 = 0 }
+fn Keep.night(k: Keep) -> Saved { Saved { hour: k.hour, pay: k.pay, missed: k.missed, streak: k.streak, clean: k.clean, total: k.total, seed: k.seed } }
+/// Writes the night down as it stands at the start of an hour, or without a night when it is over.
+fn Game.keep(mut g: Game, live: bool) needs { plat.Plat } {
+    // Drivers in code and hours chosen from outside leave the player's file alone.
+    if g.bot.is_some() || g.first_hour > 0 { return }
+    let s = g.s.ahead_of()
+    g.kept = Keep { live, hour: s.hour, pay: s.pay, missed: s.missed, streak: s.streak, clean: s.clean, total: s.total, seed: s.seed, best: std.num.max(g.kept.best, if g.s.phase == .Won { g.s.pay } else { 0 }) }
+    let wrong = logic.save("night", g.kept, 1)
+    if wrong != "" { g.say("Could not save: $wrong") }
+}
+
+pub fn init() -> Game needs { rhi.Host, plat.Plat } {
+    let k = kit.Kit.open(kit.KitDesc {
+        title: "Night Shift", tagline: "The planes will not wait", assets: "games/night_shift/assets", look: "night", theme: "Relay"
+        camera: "orbit distance 6 height 2 pitch -18", mouse_look: false
+        song: .Some(mixer.SongDesc { mood: .Noir, tempo: 76.0, seed: 7 })
+    })
+    teach(mut k)
+    k.effect("sparks", "small burst of orange sparks")
+    // Before anything is placed, or the rays stop the game.
+    let traced: Vec<rays.Rays> = if app.env("RAYS") == .Some("1") { [rays.Rays.with_mode(k.frame, mut k.batch, .Reflections, rays.RaysDesc { shadows: false, reflections: true, mirror_rays: 1 })] } else { [] }
+    k.bind("lift", "Lift / set down", app.KEY_SPACE, kit.PAD_A)
+    k.bind("horn", "Horn", app.KEY_H, kit.PAD_X)
+    k.ready()
+    let art = Art.load(mut k)
+    let level = kit.Level.open(k, "world")
+    let hour = std.num.parse_u64(app.env("HOUR") ?? "0") ?? 0
+    let bot: Option<Bot> = .None
+    if app.env("BOT") is .Some(name) { bot = .Some(Bot.of(name)) }
+    let kept = Keep {}
+    if logic.load("night", mut kept).problem != "" { kept = Keep {} }
+    if kept.live { k.desc.more = ["Continue ${clock_of(kept.hour)}"] }
+    if app.env("BOT").is_some() || hour > 0 { k.start() }
+    let pose: Vec<f32> = []
+    if app.env("POSE") is .Some(at) { for n in at.split(",") { pose.push(std.num.parse_f32(n) ?? 0.0) } }
+    Game { k, pose, kept, level, art, rays: traced, s: Shift.load(Saved { hour }), bot, first_hour: hour, skip: std.num.parse_u64(app.env("SKIP") ?? "0") ?? 0 }
+}
+fn Game.restart(mut g: Game) {
+    // "Continue", or the lost hour once more: from the file. Else a new night.
+    g.s = Shift.load(if g.resume { g.s.kept } else { Saved { hour: g.first_hour, seed: g.k.seed } })
+    g.resume = false
+    g.radio_left = 0.0
+    if g.bot is .Some(b) {
+        let d = b
+        for _ in 0..g.skip * 60 { if g.s.phase == .Work { let i = d.drive(g.s); g.s.step(i) } else { g.s.go() } }
+        g.bot = .Some(d)
+    }
+    if g.pose.len() >= 3 { g.s.truck.pos = P { x: g.pose[0], z: g.pose[1] }; g.s.truck.yaw = g.pose[2]; g.bot = .Some(Bot { idle: true })
+        if g.pose.len() > 3 && g.s.truck.load.is_none() && g.s.first(.Floor) is .Some(l) { g.s.pallets[l].place = .Forks; g.s.truck.load = .Some(l); g.s.truck.up = true; g.s.truck.lift = 1.0 }
+    }
+    g.fresh = true
+    g.old_truck = g.s.truck
+    g.old_robot = g.s.robot
+}
+/// From a note into the hour, from a report to the next note.
+fn Game.go_on(mut g: Game) {
+    let was = g.s.phase
+    g.s.go()
+    g.reading = 0.0
+    if was == .Report { g.fresh = true }
+}
+/// An hour is over: write it down, and show the end if it was the last.
+fn Game.turn_page(mut g: Game) needs { plat.Plat } {
+    match g.s.phase {
+        .Report => g.keep(true)
+        .Won => {
+            let best = g.s.pay > g.kept.best
+            g.keep(false)
+            g.k.desc.more = []
+            g.k.over("06:00  The sun is up", stars(g.s.pay), [
+                ui.Score { label: "Earned", value: "$$${g.s.pay}", best }, ui.Score { label: "Pallets loaded", value: "${g.s.total}" }
+                ui.Score { label: "Without a scratch", value: "${g.s.clean}" }, ui.Score { label: "Planes missed", value: "${g.s.missed}" }
+            ])
+        }
+        .Lost => {
+            // The hour can be tried again, with one plane to spare.
+            g.s.go()
+            g.keep(true)
+            g.resume = true
+            g.k.ended("Sent home", "Three planes left without their cargo. Take ${clock_of(g.s.kept.hour)} once more?", false, [ui.Score { label: "Earned so far", value: "$$${g.s.kept.pay}" }])
+        }
+        _ => {}
+    }
+}
+fn Game.step(mut g: Game) needs { plat.Plat, std.tasks.Tasks } {
+    if g.k.ticks == 1 { g.restart() }
+    g.old_truck = g.s.truck
+    g.old_robot = g.s.robot
+    let stick = g.k.move_stick()
+    let i = Input { drive: stick.y, steer: stick.x, lift: g.k.actions.pressed("lift"), horn: g.k.actions.pressed("horn") }
+    if g.bot is .Some(b) {
+        let d = b
+        i = d.drive(g.s)
+        g.bot = .Some(d)
+        // It reads a note for two seconds.
+        g.reading = if g.s.phase == .Work { 0.0 } else { g.reading + DT }
+        if g.reading > 2.0 { g.go_on() }
+    }
+    let was = g.s.phase
+    g.s.step(i)
+    g.tell()
+    g.motors()
+    if g.s.phase != was { g.turn_page() }
+    g.radio_left -= DT
+    g.jolt *= 0.86
+    g.rolled += g.s.truck.speed() * DT
+    g.clock += DT
+    g.glance += (g.s.truck.steer * -0.7 - g.glance) * 0.1
+    for f in g.s.flights { if f.stage == .Closing || f.stage == .Rolling || f.stage == .Coming { g.spin[f.bay] += DT * 26.0 * if f.stage == .Closing { f.shut } else { 1.0 } } }
+    g.level.step(mut g.k, math.Vec3.new(g.s.truck.pos.x, 0.0, g.s.truck.pos.z))
+}
+
+/// Behind the title: low over the floor, truck and open plane to the right of the words, drifting a little.
+fn Game.title_view(mut g: Game) {
+    let a = (g.k.app.time.to_f32() * 0.12).sin()
+    g.eye = math.Vec3.new(5.4 + a * 0.9, 1.35, 11.4)
+    g.k.view = seq.View.look(g.eye, math.Vec3.new(-7.4 + a * 0.5, 2.3, -5.0), 0.92)
+    for f in mut g.s.flights { if f.opens == 0.0 { f.out = 0.0 } }
+    g.fresh = true
+}
+/// The camera: behind the truck and above it, a little late, never through a wall.
+fn Game.film(mut g: Game) {
+    let t = g.k.alpha()
+    let p = between(g.old_truck.pos, g.s.truck.pos, t)
+    let yaw = g.old_truck.yaw + wrapped(g.s.truck.yaw - g.old_truck.yaw) * t
+    let h = ahead(yaw)
+    // A little to the right, or the cab hides what lies on the forks.
+    let right = P { x: 0.0 - h.z, z: h.x }
+    let back = p.sub(h.scale(5.9)).add(right.scale(1.75))
+    let eye = math.Vec3.new(back.x.clamp(-35.3, 35.3), 3.3, back.z.clamp(-23.0, 22.6))
+    let to = p.add(h.scale(3.0)).add(right.scale(0.55))
+    let look = math.Vec3.new(to.x, 0.95, to.z)
+    let e = if g.fresh { 1.0f32 } else { 1.0 - (0.0 - g.k.ease() * 0.0 - 0.09).exp() }
+    g.eye = g.eye.lerp(eye, e)
+    g.look_at = g.look_at.lerp(look, if g.fresh { 1.0 } else { (e * 1.6).min(1.0) })
+    if g.fresh { g.fresh = false; g.k.frame.cut() }
+    let shaken = math.Vec3.new(0.0, g.jolt * (g.clock * 70.0).sin(), 0.0)
+    g.k.view = seq.View.look(g.eye.add(shaken), g.look_at, 0.98)
+}
+const WARM: math.Vec3 = math.Vec3 { x: 1.0, y: 0.84, z: 0.64 }
+fn Game.lamps(mut g: Game) {
+    let on = !g.s.dark
+    for x in [-30.0f32, -18.0f32, -6.0f32, 6.0f32, 18.0f32, 30.0f32] { for z in [-10.0f32, 2.0f32, 14.0f32] {
+        g.k.batch.push(if on { g.art.lamp } else { g.art.lamp_off }, at(x, 10.0, z))
+        if on { g.k.batch.push(g.art.disc, at(x, LAMP_Y, z).mul(math.Mat4.from_rotation_x(std.f32.PI)).mul(math.Mat4.from_scale(math.Vec3.new(LAMP_R, 1.0, LAMP_R)))) }
+        if on && z > 0.0 { g.k.light(gfx.Light { pos: math.Vec3.new(x, 8.4, z), range: 19.0, color: WARM.scale(900.0), spot: true, dir: math.Vec3.new(0.0, -1.0, 0.0), angle: 0.82, shadow: true, hazy: true }) }
+    } }
+    // What walls and floor throw back, so that the racks and the roof do not drown in black.
+    if on { for x in [-24.0f32, -8.0f32, 8.0f32, 24.0f32] { g.k.light(gfx.Light { pos: math.Vec3.new(x, 6.2, 13.5), range: 20.0, color: math.Vec3.new(0.62, 0.78, 1.0).scale(42.0), shadow: false }) } }
+    // The engine's own reflections do not reach up to the lamps without rays. A flat floor shows a thing where the line from the eye to its
+    // mirror image goes through: each lamp glows there once more. shortcut: racks do not hide it, the rays do that right.
+    if on && g.rays.is_empty() { for x in [-30.0f32, -18.0f32, -6.0f32, 6.0f32, 18.0f32, 30.0f32] { for z in [-10.0f32, 2.0f32, 14.0f32] {
+        let f = g.eye.y / (LAMP_Y + g.eye.y)
+        let p = math.Vec3.new(g.eye.x + (x - g.eye.x) * f, 0.012, g.eye.z + (z - g.eye.z) * f)
+        // Drawn out towards the eye, as a floor that is not quite a mirror does, and paler with the distance.
+        let far = math.Vec3.new(x - g.eye.x, 0.0, z - g.eye.z)
+        let turned = math.Mat4.from_rotation_y(far.x.atan2(far.z))
+        let size = LAMP_R * f * 3.4
+        g.k.batch.push(g.art.glint[std.num.min((far.length() / 11.0).to_u64(), 3)], math.Mat4.from_translation(p).mul(turned).mul(math.Mat4.from_scale(math.Vec3.new(size, 1.0, size * (1.6 + far.length() * 0.05)))))
+    } } }
+    let t = g.s.truck
+    let h = ahead(t.yaw)
+    g.k.light(gfx.Light { pos: math.Vec3.new(t.pos.x + h.x * 1.05, 1.9, t.pos.z + h.z * 1.05), range: 24.0, color: math.Vec3.new(1.0, 0.94, 0.82).scale(if on { 160.0 } else { 520.0 }), spot: true, dir: math.Vec3.new(h.x, -0.34, h.z).normalize_or_zero(), angle: 0.62 })
+    for f in g.s.flights { if f.stage == .Away || f.out > 0.6 { continue }
+        g.k.light(gfx.Light { pos: math.Vec3.new(BAYS[f.bay], 2.9, RAMP_Z - 6.0 - f.out * 90.0), range: 9.0, color: math.Vec3.new(0.85, 0.93, 1.0).scale(26.0), shadow: false })
+    }
+}
+fn Game.world(mut g: Game) {
+    let t = g.k.alpha()
+    let p = between(g.old_truck.pos, g.s.truck.pos, t)
+    let yaw = g.old_truck.yaw + wrapped(g.s.truck.yaw - g.old_truck.yaw) * t
+    let blink = (g.clock * 2.2).floor().to_u64() % 2 == 0
+    let truck = stood(p, 0.0, yaw)
+    g.art.draw_truck(mut g.k.batch, truck, g.s.truck, g.rolled, g.glance, blink)
+    let planes: [Option<math.Mat4>; 3] = [.None; 3]
+    for f in g.s.flights {
+        if f.stage == .Away || f.stage == .Coming && f.out == 1.0 { continue }
+        planes[f.bay] = .Some(g.art.draw_plane(mut g.k.batch, f.bay, if f.stage == .Coming { 0.0 } else { f.shut }, f.out, g.spin[f.bay], blink))
+    }
+    for c in g.s.pallets {
+        let bay = g.s.flights[c.flight].bay
+        match c.place {
+            .Floor => {
+                let e = 1.0 - (1.0 - c.way) * (1.0 - c.way)
+                g.art.draw_cargo(mut g.k.batch, stood(P { x: c.pos.x, z: c.pos.z + (1.0 - e) * 5.2 }, 0.0, c.yaw), c.kind, bay)
+            }
+            .Forks => {
+                let up = 0.0 + g.s.truck.lift * CARRY
+                g.art.draw_cargo(mut g.k.batch, truck.mul(at(REACH + c.off.z, up, c.off.x)).mul(math.Mat4.from_rotation_y(c.turn)), c.kind, bay)
+            }
+            .Ramp | .Hold => { if planes[bay] is .Some(m) {
+                let seat = math.Vec3.new(10.4 - 1.4 * (c.slot / 2).to_f32(), 1.0, if c.slot % 2 == 0 { -0.66 } else { 0.66 })
+                let foot = math.Vec3.new(0.2, 0.12, 0.0)
+                let top = math.Vec3.new(4.2, 1.0, 0.0)
+                let w = c.way * c.way * (3.0 - 2.0 * c.way)
+                let where_ = if w < 0.5 { foot.lerp(top, w * 2.0) } else { top.lerp(seat, w * 2.0 - 1.0) }
+                g.art.draw_cargo(mut g.k.batch, m.mul(math.Mat4.from_translation(where_)), c.kind, bay)
+            } }
+            _ => {}
+        }
+    }
+    if g.s.robot.on {
+        let m = stood(between(g.old_robot.pos, g.s.robot.pos, t), 0.0, g.s.robot.yaw)
+        g.k.batch.push(g.art.robot, m)
+        g.k.batch.push(g.art.eyes, m)
+        g.k.batch.push(g.art.brush, m.mul(at(0.03, 0.0, 0.0)).mul(math.Mat4.from_rotation_y(g.clock * 9.0)))
+        if !blink { g.k.batch.push(g.art.siren, m.mul(at(-0.1, 0.93, 0.0))) }
+    }
+    for w in g.s.wet { let size = w.size * (w.left * 0.6).min(1.0); g.k.batch.push(g.art.puddle, at(w.pos.x, 0.009, w.pos.z).mul(math.Mat4.from_scale(math.Vec3.new(size, 1.0, size)))) }
+    // Letters: on the floor before every ramp and beside every tail.
+    for bay in 0..3u64 {
+        g.k.batch.push(g.art.letters[bay], at(BAYS[bay] + 4.6, 6.7, -5.0).mul(upright(1.7, 4.0)))
+        g.k.batch.push(g.art.white[bay], at(BAYS[bay] + 2.8, 0.0, 0.2).mul(math.Mat4.from_scale(math.Vec3.new(1.9, 0.3, 1.9))))
+    }
+}
+/// Where to go now: the ramp for what is on the forks, else the cargo of the plane that leaves first.
+fn Game.marks(mut g: Game) {
+    if g.s.truck.load is .Some(l) { let bay = g.s.flights[g.s.pallets[l].flight].bay; g.k.marker_at(math.Vec3.new(BAYS[bay], 2.2, RAMP_Z), .Flag, "ramp"); return }
+    let best: Option<u64> = .None
+    let least: f32 = 1.0e9
+    for i in 0..g.s.pallets.len() { let p = g.s.pallets[i]
+        if p.place != .Floor || g.s.flights[p.flight].stage != .Loading { continue }
+        let cost = g.s.flights[p.flight].left + p.pos.sub(g.s.truck.pos).len() * 0.5
+        if cost < least { least = cost; best = .Some(i) }
+    }
+    if best is .Some(i) { let p = g.s.pallets[i].pos; g.k.marker_at(math.Vec3.new(p.x, 1.9, p.z), .Bag, "cargo") }
+}
+
+pub fn frame(mut g: Game) needs { rhi.Host, plat.Plat, std.tasks.Tasks } {
+    if !g.k.begin() { return }
+    g.k.pads_page()
+    if g.k.picked.is_some() { g.resume = true; g.s.kept = g.kept.night(); g.k.start() }
+    if g.level.follow(mut g.k) { g.restart() }
+    if g.level.ready { while g.k.tick() { g.step() } }
+    if g.k.menu == .Title { g.title_view() } else { g.film() }
+    if !g.k.drawing() { return }
+    g.level.draw(mut g.k)
+    g.world()
+    g.lamps()
+    if g.k.playing() && g.s.phase == .Work { g.hud(); g.marks() }
+    // The way on through notes and reports.
+    if g.k.playing() && (g.s.phase == .Brief || g.s.phase == .Report) && g.note() { g.go_on() }
+    if g.rays.is_empty() { g.k.show(); return }
+    // What `Kit.show` does, with the rays brought up to date first.
+    for v in g.k.views() {
+        let c = g.k.open_view(v)
+        g.rays[0].update(mut g.k.batch, g.k.frame, mut c)
+        g.k.cast_shadows(mut c)
+        g.k.solids(mut c)
+        g.k.clear_things(mut c)
+        g.k.close_scene(mut c)
+    }
+}

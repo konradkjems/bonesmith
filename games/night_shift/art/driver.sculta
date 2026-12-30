@@ -1,0 +1,51 @@
+# sculta eval --strict --scene --out ../assets/driver.glb driver.sculta      (run in this folder)
+# Night worker sitting in forklift.glb, same origin and axes: place both at the same point and angle.
+# Metres, Z up, front +X. Hips on the seat at x -0.16, hands on the wheel rim at (0.36, +-0.155, 1.25), soles on the floor plate z 0.46.
+# Group `torso` (vest, arms, legs) does not move. Group `head` has its node origin at the neck (-0.215, 0, 1.51) and turns about Z (up),
+# clear to +-80 degrees; nod about Y -10 .. 15 degrees.
+def vest(p) = p | smooth(angle=50) | mat("Vest",color=(0.80,0.95,0.12),roughness=0.7) | vcolor(low=(0.72,0.72,0.6),high=(1,1,1))
+def tape(p) = p | smooth(angle=50) | mat("Tape",color=(0.86,0.88,0.90),metallic=0.2,roughness=0.3)
+def cloth(p) = p | smooth(angle=50) | mat("Cloth",color=(0.15,0.21,0.33),roughness=0.85)
+def skin(p) = p | smooth(angle=60) | mat("Skin",color=(0.78,0.56,0.43),roughness=0.6)
+def dark(p) = p | smooth(angle=45) | mat("Dark",color=(0.13,0.13,0.14),roughness=0.6)
+def hair(p) = p | smooth(angle=50) | mat("Hair",color=(0.24,0.15,0.09),roughness=0.8)
+def helmet(p) = p | smooth(angle=45) | mat("Helmet",color=(0.93,0.93,0.90),roughness=0.3)
+def muff(p) = p | smooth(angle=45) | mat("Muff",color=(0.80,0.10,0.07),roughness=0.4)
+
+# trunk: rounded sections stacked from the hips up and leaned back
+_sec = [(0.998,0.131),(0.968,0.401),(0.863,0.662),(0.662,0.863),(0.401,0.968),(0.131,0.998),(-0.131,0.998),(-0.401,0.968),(-0.662,0.863),(-0.863,0.662),(-0.968,0.401),(-0.998,0.131),(-0.998,-0.131),(-0.968,-0.401),(-0.863,-0.662),(-0.662,-0.863),(-0.401,-0.968),(-0.131,-0.998),(0.131,-0.998),(0.401,-0.968),(0.662,-0.863),(0.863,-0.662),(0.968,-0.401),(0.998,-0.131)]
+def _ov(z,cx,rx,ry) = (z,[(cx+rx*u,ry*v) for (u,v) in _sec])
+def _lean(p) = p | rot(0,-6,0) | move(-0.16,0,0.99)
+torso_hips = cloth(_lean(loft([_ov(0.01,0,0.09,0.15),_ov(0.03,0,0.12,0.18),_ov(0.12,0,0.12,0.175)]))) | group("torso",pivot=(0,0,0))
+torso_vest = vest(_lean(loft([_ov(0.075,0,0.13,0.185),_ov(0.085,0,0.14,0.195),_ov(0.24,0.006,0.135,0.185),_ov(0.36,0.008,0.135,0.20),_ov(0.44,0,0.12,0.205),_ov(0.485,-0.01,0.095,0.175),_ov(0.515,-0.015,0.07,0.10)]))) | group("torso")
+_grown = loft([_ov(0.075,0,0.133,0.188),_ov(0.085,0,0.143,0.198),_ov(0.24,0.006,0.138,0.188),_ov(0.36,0.008,0.138,0.203),_ov(0.44,0,0.123,0.208),_ov(0.487,-0.01,0.098,0.178),_ov(0.518,-0.015,0.073,0.103)])
+torso_belt = tape(_lean(_grown | intersect(box(1,1,0.05,at=(0,0,0.185))))) | group("torso")
+torso_straps = tape(_lean([_grown | intersect(box(1,0.045,0.60,at=(0,s*0.105,0.514))) for s in [-1,1]])) | group("torso")
+torso_collar = cloth(_lean(loft([_ov(0.50,-0.015,0.075,0.085),_ov(0.55,-0.022,0.063,0.066)]))) | group("torso")
+torso_zip = dark(_lean(_grown | intersect(box(0.3,0.010,0.38,at=(0.15,0,0.275))))) | group("torso")
+
+# limbs: one tapering sweep each, bent at the joint
+_c = [(cos(pi*i/6),sin(pi*i/6)) for i in range(12)]
+def _ring(r) = [(r*u,r*v) for (u,v) in _c]
+torso_arms = cloth([sweep(_ring(0.058),bezier([(-0.205,s*0.17,1.425),(-0.16,s*0.28,1.42),(-0.08,s*0.36,1.12),(0.12,s*0.27,1.19),(0.285,s*0.180,1.25)],segs=9),scale_end=0.62) for s in [-1,1]]) | group("torso")
+torso_cuffs = tape([sweep(_ring(0.048),[(0.150,s*0.247,1.2035),(0.190,s*0.229,1.2165)],scale_end=0.93) for s in [-1,1]]) | group("torso")
+torso_legs = cloth([sweep(_ring(0.083),[(-0.17,s*0.095,1.075),(0.08,s*0.11,1.075),(0.22,s*0.12,1.068),(0.285,s*0.123,1.03),(0.308,s*0.125,0.96),(0.31,s*0.125,0.78),(0.305,s*0.125,0.54)],scale_end=0.70) for s in [-1,1]]) | group("torso")
+_boot = loft([_ov(0.461,0.06,0.135,0.050),_ov(0.485,0.06,0.137,0.052),_ov(0.525,0.055,0.13,0.049),_ov(0.555,0.02,0.09,0.046),_ov(0.60,0,0.066,0.052)])
+torso_boots = dark([_boot | move(0.30,s*0.125,0) for s in [-1,1]]) | group("torso")
+_hand = [sphere(0.036,segs=12,rings=8) | scale(1.25,0.8,0.9) | move(0.318,s*0.170,1.262) for s in [-1,1]]
+torso_hands = dark(_hand) | group("torso")
+torso_fingers = dark([box(0.05,0.046,0.052) | bevel(all,0.014,segs=2) | rot(0,-30,0) | move(0.362,s*0.156,1.252) for s in [-1,1]]) | group("torso")
+
+def _dn(p) = p | move(0,0,-0.025)
+# head: neck, face, safety glasses, ear muffs, helmet. +X is where it looks.
+head_neck = skin(cyl(0.052,0.10,segs=16,at=(-0.212,0,1.56))) | group("head",pivot=(-0.215,0,1.51))
+_f = loft([_ov(0,0.018,0.045,0.036),_ov(0.02,0.012,0.074,0.056),_ov(0.06,0.004,0.092,0.070),_ov(0.12,0,0.096,0.077),_ov(0.17,-0.004,0.094,0.078),_ov(0.20,-0.004,0.08,0.066)])
+head_face = skin(_dn([_f | move(-0.20,0,1.575)])) | group("head")
+head_nose = skin(_dn(loft([_ov(0,0,0.018,0.014),_ov(0.035,-0.012,0.010,0.009)]) | move(-0.105,0,1.642))) | group("head")
+head_glasses = dark(_dn(box(0.05,0.142,0.034,at=(-0.122,0,1.695)) | bevel(all,0.012,segs=2))) | group("head")
+head_helmet = helmet(_dn(loft([_ov(0,0,0.118,0.098),_ov(0.03,0,0.117,0.097),_ov(0.075,0,0.102,0.084),_ov(0.105,0,0.075,0.062),_ov(0.12,0,0.035,0.028)]) | move(-0.205,0,1.722))) | group("head")
+head_brim = helmet(_dn(loft([_ov(0,0.028,0.158,0.106),_ov(0.010,0.026,0.153,0.104)]) | move(-0.205,0,1.717) | rot(0,0,0))) | group("head")
+head_ridge = helmet(_dn(box(0.19,0.026,0.10) | bevel(all,0.012,segs=2) | move(-0.205,0,1.80))) | group("head")
+head_muffs = muff(_dn([cyl(0.040,0.034,axis="y",segs=18,at=(-0.205,s*0.098,1.672)) | bevel(outer_rim,0.008) for s in [-1,1]])) | group("head")
+head_band = dark(_dn(tube([(-0.205,-0.110,1.675),(-0.205,-0.118,1.76),(-0.205,-0.095,1.825),(-0.205,-0.045,1.858),(-0.205,0.045,1.858),(-0.205,0.095,1.825),(-0.205,0.118,1.76),(-0.205,0.110,1.675)],r=0.007,segs=8))) | group("head")
+head_hair = hair(_dn(loft([_ov(0.045,-0.022,0.080,0.066),_ov(0.06,-0.022,0.087,0.074),_ov(0.12,-0.018,0.093,0.082),_ov(0.165,-0.012,0.093,0.083)]) | move(-0.205,0,1.575))) | group("head")

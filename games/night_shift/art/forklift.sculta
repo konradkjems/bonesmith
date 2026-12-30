@@ -1,0 +1,173 @@
+# sculta eval --strict --scene --out ../assets/forklift.glb forklift.sculta      (run in this folder)
+# Electric counterbalance forklift: 1.15 m over the front wheels, body x -1.08 .. 0.92, roof 2.10 m, mast 2.15 m.
+# Metres, Z up, front toward +X. Origin on the floor midway between the axles (axles at x = +0.60 and x = -0.60).
+# Moving parts (source axes; in the .glb Y is up and source Y is -Z):
+#   wheel_fl wheel_fr  roll about Y, centre (0.60, +-0.48, 0.30), r = 0.30          (left = +Y)
+#   wheel_rl wheel_rr  roll about Y, steer about Z, centre (-0.60, +-0.44, 0.24), r = 0.24, steer up to 45 degrees
+#   inner              slides up Z, 0 .. 0.8, node origin (0.92, 0, 0)
+#   carriage           slides up Z, 0 .. 1.6, node origin (0.92, 0, 0); inner goes half as far as the carriage
+#   steering           turns about its tilted axis (-0.5, 0, 0.866), node origin in the hub (0.36, 0, 1.25)
+# Group `body` holds the fixed pieces body_*; `lamps`, `tail`, `beacon` are glowing glass only.
+
+# --- materials. The Paint base colour is the worn edge; vcolor darkens the faces to the real paint and adds dirt low down.
+def paint_raw(p) = p | mat("Paint",color=(1.0,0.80,0.34),metallic=0.0,roughness=0.38)
+def paint(p) = paint_raw(p) | vcolor(low=(0.82,0.70,0.24),high=(0.97,0.80,0.18)) | vcolor(color=(1,0.94,0.75),faces="bevel")
+def dark_raw(p) = p | mat("Dark",color=(0.50,0.50,0.51),metallic=0.3,roughness=0.5)
+# as with Paint: base colour = worn edge, faces darkened to charcoal
+def dark(p) = dark_raw(p) | vcolor(color=(0.36,0.37,0.40)) | vcolor(color=(0.78,0.78,0.78),faces="bevel")
+def plain(p) = dark_raw(p) | vcolor(color=(0.36,0.37,0.40))
+def rubber(p) = p | mat("Rubber",color=(0.075,0.075,0.08),roughness=0.85)
+def metal(p) = p | mat("Metal",color=(0.62,0.63,0.65),metallic=0.85,roughness=0.38)
+def seat(p) = p | mat("Seat",color=(0.23,0.24,0.28),roughness=0.7)
+def soft(p) = p | smooth(angle=40)
+def xz(p) = p | rot(90,0,0)
+
+# --- counterweight: plan outline lofted through heights
+def _lv(z,xr,hw,rc) = (z,[(-0.33,hw)]+[(xr+rc-rc*sin(pi*i/12),hw-rc+rc*cos(pi*i/12)) for i in range(7)]+[(xr+rc-rc*cos(pi*i/12),-hw+rc-rc*sin(pi*i/12)) for i in range(7)]+[(-0.33,-hw)])
+_cw = loft([_lv(0.19,-0.94,0.47,0.16),_lv(0.215,-0.975,0.50,0.17),_lv(0.32,-1.055,0.54,0.19),_lv(0.36,-1.07,0.548,0.19),_lv(0.755,-1.08,0.55,0.19),_lv(0.77,-1.07,0.54,0.18),_lv(0.785,-1.05,0.522,0.17),_lv(0.95,-1.025,0.512,0.17),_lv(0.985,-1.005,0.495,0.16),_lv(1.0,-0.975,0.47,0.14)])
+body_weight = paint_raw(_cw | cut(cyl(0.3,0.4,axis="y",segs=36,at=[(-0.6,0.42,0.24),(-0.6,-0.42,0.24)])) | cut(box(0.08,0.56,0.27,at=(-1.08,0,0.565)) | bevel(all,0.02)) | cut(box(0.1,0.17,0.10,at=[(-1.06,0.255,0.87),(-1.06,-0.255,0.87)]))) | smooth(angle=32) | vcolor(low=(0.66,0.56,0.26),high=(0.97,0.80,0.18)) | group("body")
+
+# --- digits, unit height 1, drawn in x (right) and y (up)
+_o = [(0,0.16),(0.13,0),(0.45,0),(0.58,0.16),(0.58,0.84),(0.45,1),(0.13,1),(0,0.84)]
+_oh = [(0.17,0.22),(0.21,0.17),(0.37,0.17),(0.41,0.22),(0.41,0.78),(0.37,0.83),(0.21,0.83),(0.17,0.78)]
+_s = [(0.72,1),(0.72,0.83),(1.12,0.83),(0.86,0),(1.05,0),(1.3,0.86),(1.3,1)]
+_num = [extrude2d(_o,0,0.02,holes=[_oh]),extrude2d(_s,0,0.02)]
+def _num_at(h) = [p | move(-0.65,-0.5,0) | scale(h,h,0.2) for p in _num]
+
+body_number = dark(_num_at(0.15) | rot(0,0,-90) | move(-0.47,-0.2,2.0995)) | group("body")
+body_screws = metal(soft([cyl(0.009,0.006,axis="x",segs=8,at=(-1.054,0.245*(1-2*(i%2)),0.465+0.20*(i//2))) for i in range(4)])) | group("body")
+body_plate = dark(box(0.012,0.54,0.25,at=(-1.046,0,0.565)) | bevel(all,0.004)) | group("body")
+body_number_rear = paint(_num_at(0.17) | rot(90,0,-90) | move(-1.051,0,0.565)) | group("body")
+
+# --- rear face: tail lamp bezels, vent, tow pin, hazard band, scuffed lower lip
+_bez = box(0.035,0.166,0.096) | cut(box(0.03,0.14,0.07,at=(-0.012,0,0)))
+body_rear_dark = dark([_bez | move(-1.028,s*0.255,0.87) for s in [-1,1]]+[box(0.03,0.26,0.012,at=(-1.032,0,0.825+0.022*i),rot=(0,-6,0)) for i in range(5)]+[box(0.10,0.16,0.02,at=(-1.10,0,z0)) for z0 in [0.29,0.44]]) | group("body")
+body_pin = metal(soft([cyl(0.016,0.20,segs=12,at=(-1.115,0,0.37)),cyl(0.028,0.016,segs=12,at=(-1.115,0,0.474))])) | group("body")
+# dark bump belt round the casting, yellow chevrons on its flat rear part
+_arch = cyl(0.3,0.4,axis="y",segs=36,at=[(-0.6,0.42,0.24),(-0.6,-0.42,0.24)])
+body_belt = dark_raw(loft([_lv(0.345,-1.07,0.548,0.19),_lv(0.355,-1.09,0.558,0.19),_lv(0.435,-1.092,0.56,0.19),_lv(0.445,-1.07,0.548,0.19)]) | cut(_arch)) | smooth(angle=30) | vcolor(color=(0.36,0.37,0.40)) | group("body")
+_chev = extrude2d([(0,0),(0.045,0),(0.105,0.07),(0.06,0.07)],0,0.005) | rot(90,0,-90)
+body_hazard = paint([_chev | move(-1.089,0.36-0.09*i,0.36) for i in range(3)]+[_chev | move(-1.089,-0.06-0.09*i,0.36) for i in range(3)]) | group("body")
+# paint knocked off: thin skins that follow the casting, cut out of a slightly larger copy
+_skin = loft([_lv(0.21,-0.97,0.498,0.17),_lv(0.32,-1.057,0.542,0.19),_lv(0.36,-1.072,0.55,0.19),_lv(0.755,-1.082,0.552,0.19),_lv(0.772,-1.072,0.542,0.18)]) | cut(_arch)
+_scr = [(0,0),(0.35,-0.10),(1,0.05),(0.72,0.16),(0.40,0.12)]
+_nick = [(0,0.3),(0.3,0),(0.75,0.15),(1,0.6),(0.6,0.9),(0.25,0.8)]
+def _cut(p,cy,cz,w,h) = extrude2d([(cy+w*u,cz+h*v) for (u,v) in p],0.86,1.2) | rot(90,0,-90)
+_scr_set = [_cut(_scr,-0.545,0.475,0.15,0.05),_cut(_scr,-0.54,0.505,0.09,0.04),_cut(_scr,0.40,0.49,0.14,0.05),_cut(_scr,0.33,0.535,0.10,0.035),_cut(_scr,0.44,0.70,0.08,0.05)]
+_nick_set = [_cut(_nick,-0.52,0.735,0.05,0.032),_cut(_nick,0.47,0.735,0.035,0.03),_cut(_nick,-0.36,0.70,0.018,0.016),_cut(_nick,0.30,0.735,0.022,0.018)]
+body_scrapes = paint_raw([_skin | intersect(c) for c in _scr_set]) | vcolor(color=(1,1,1)) | group("body")
+body_chips = metal([_skin | intersect(c) for c in _nick_set]) | vcolor(color=(0.75,0.72,0.70)) | group("body")
+# number on both flanks
+_flank = _num_at(0.15) | rot(90,0,0)
+body_number_side = plain([_flank | move(-0.62,-0.5475,0.65),_flank | rot(0,0,180) | move(-0.62,0.5475,0.65)]) | group("body")
+
+# --- deck behind the seat: service cover, two lifting eyes, charging cap
+body_deck = dark([box(0.26,0.5,0.018,at=(-0.72,0,1.006)) | bevel(top_rim,0.006),box(0.05,0.09,0.03,at=(-0.86,0.33,1.01)) | bevel(top_rim,0.008)]+[box(0.012,0.4,0.01,at=(-0.80+0.032*i,0,1.018)) for i in range(6)]) | group("body")
+body_eyes = metal(soft([torus(0.026,0.008,segs=16,rings=8) | rot(90,0,0) | move(-0.72,s*0.38,1.022) for s in [-1,1]])) | group("body")
+
+# --- chassis: dark core seen between the painted panels and from below
+body_core = dark([box(1.56,0.4,0.24,at=(-0.01,0,0.27)) | bevel(all,0.02),box(0.55,0.98,0.21,at=(0.0,0,0.285)) | bevel(all,0.015)]) | group("body")
+body_axles = dark(soft([cyl(0.085,0.74,axis="y",segs=20,at=(0.6,0,0.3)),cyl(0.15,0.3,axis="y",segs=20,at=(0.6,0,0.3))])) | group("body")
+body_floor = dark(extrude2d([(0.07,-0.47),(0.28,-0.47),(0.28,-0.36),(0.57,-0.36),(0.57,0.36),(0.28,0.36),(0.28,0.47),(0.07,0.47)],0.43,0.46)) | group("body")
+body_tread = metal([box(0.012,0.07,0.004,at=(0.17+0.055*(i%7),-0.33+0.11*(i//7),0.4615),rot=(0,0,45-90*(i%2))) for i in range(49)]) | group("body")
+
+# side sills with a step each side
+_sill = xz(extrude2d([(-0.27,0.17),(0.23,0.17),(0.255,0.42),(0.17,0.42),(0.15,0.33),(-0.07,0.33),(-0.09,0.42),(-0.27,0.42)],-0.545,-0.47)) | bevel(sharp,0.008)
+body_sills = paint([_sill,_sill | mirror(y)]) | smooth(angle=30) | group("body")
+body_steps = metal([box(0.20,0.07,0.012,at=(0.04,s*0.507,0.336)) for s in [-1,1]]+[box(0.012,0.06,0.006,at=(-0.04+0.032*(i%6),-0.507+1.014*(i//6),0.344)) for i in range(12)]) | group("body")
+
+# --- battery box under the seat: panels stand 8 mm off the core, the gap is the seam
+body_box = dark(box(0.44,0.99,0.44,at=(-0.12,0,0.62))) | group("body")
+_side = box(0.43,0.02,0.375,at=(-0.115,0.505,0.625)) | bevel(all,0.007,segs=2)
+_hood = box(0.47,1.03,0.05,at=(-0.115,0,0.845)) | bevel(all,0.016,segs=2)
+_front = box(0.02,0.96,0.375,at=(0.112,0,0.625)) | bevel(all,0.007,segs=2)
+body_panels = paint([_side,_side | mirror(y),_hood,_front]) | smooth(angle=40) | group("body")
+body_louvres = dark([box(0.2,0.012,0.012,at=(-0.17,-0.517+1.034*(i//5),0.70-0.026*(i%5))) for i in range(10)]+[box(0.07,0.014,0.022,at=(0.03,s*0.517,0.74)) for s in [-1,1]]) | group("body")
+
+# --- front fenders and cowl
+_fend = xz(extrude2d([(0.6+0.335*cos(pi*(172-14*i)/180),0.3+0.335*sin(pi*(172-14*i)/180)) for i in range(11)]+[(0.915,0.50),(0.90,0.60),(0.82,0.70),(0.42,0.72),(0.27,0.60)],-0.565,-0.36)) | bevel(sharp,0.012)
+body_fenders = paint([_fend,_fend | mirror(y)]) | smooth(angle=32) | group("body")
+def _cl(z,x0,x1,w) = (z,[(x0,-w),(x1,-w+0.03),(x1,w-0.03),(x0,w)])
+body_cowl = paint(loft([_cl(0.46,0.50,0.755,0.34),_cl(0.70,0.50,0.755,0.36),_cl(0.72,0.50,0.755,0.50),_cl(0.95,0.53,0.755,0.50),_cl(1.02,0.60,0.74,0.48)]) | bevel(sharp,0.014,segs=2)) | smooth(angle=40) | group("body")
+body_dash = dark([box(0.10,0.80,0.02,at=(0.565,0,0.992),rot=(0,-45,0)) | bevel(all,0.006),soft(tube([(0.62,0,0.80),(0.366,0,1.24)],r=0.035,segs=14)),box(0.05,0.17,0.11,at=(0.565,-0.26,1.08),rot=(0,-25,0)) | bevel(all,0.01),box(0.09,0.09,0.02,at=(0.44,0.1,0.5),rot=(0,-35,0)),box(0.09,0.06,0.02,at=(0.44,-0.1,0.5),rot=(0,-35,0))]) | group("body")
+
+# --- seat
+_back = box(0.10,0.46,0.46,at=(0,0,0.23)) | bevel(all,0.035,segs=3)
+_bols = box(0.13,0.07,0.36,at=[(0.025,0.2,0.2),(0.025,-0.2,0.2)]) | bevel(all,0.025,segs=2)
+body_seat = seat([box(0.46,0.46,0.10,at=(-0.12,0,0.945)) | bevel(all,0.035,segs=3)]) | smooth(angle=40) | group("body")
+body_seatback = seat(_back | rot(0,-10,0) | move(-0.345,0,0.96)) | smooth(angle=40) | group("body")
+body_bolster = seat(_bols | rot(0,-10,0) | move(-0.345,0,0.96)) | smooth(angle=40) | group("body")
+body_shell = plain(box(0.03,0.40,0.38,at=(-0.06,0,0.24)) | bevel(all,0.012,segs=2) | rot(0,-10,0) | move(-0.345,0,0.96)) | smooth(angle=40) | group("body")
+body_arm = dark([box(0.30,0.07,0.05,at=(-0.02,-0.385,1.13)) | bevel(all,0.015,segs=2),box(0.06,0.05,0.24,at=(-0.10,-0.385,0.985))]+[soft(tube([(0.04+0.04*i,-0.385,1.15),(0.05+0.04*i,-0.385,1.21)],r=0.005,segs=6)) for i in range(3)]+[soft(sphere(0.014,segs=10,rings=6,at=(0.05+0.04*i,-0.385,1.222))) for i in range(3)]) | group("body")
+
+# warning sign and two ribs on the back of the seat
+def _sb(p) = p | rot(90,0,-90) | move(-0.0745,0,0.27) | rot(0,-10,0) | move(-0.345,0,0.96)
+body_sign = paint(_sb(extrude2d([(-0.075,-0.06),(0.075,-0.06),(0.083,-0.048),(0.008,0.08),(-0.008,0.08),(-0.083,-0.048)],0,0.004))) | group("body")
+body_bang = plain(_sb([extrude2d([(-0.007,-0.014),(0.007,-0.014),(0.011,0.044),(-0.011,0.044)],0.004,0.007),extrude2d([(-0.009,-0.042),(0.009,-0.042),(0.009,-0.025),(-0.009,-0.025)],0.004,0.007)])) | group("body")
+body_ribs = dark([box(0.014,0.30,0.02,at=(-0.078,0,z0)) | bevel(all,0.004) | rot(0,-10,0) | move(-0.345,0,0.96) for z0 in [0.09,0.12,0.15]]) | group("body")
+
+# --- overhead guard: one bent section each side from the counterweight over the roof to the cowl
+_sec = [(0.024*cos(pi*(2*i+1)/12)/0.966,0.036*sin(pi*(2*i+1)/12)/0.966) for i in range(12)]
+_path = [(-0.90,0.45,0.96),(-0.875,0.45,1.30),(-0.80,0.45,1.72),(-0.755,0.45,1.90),(-0.71,0.45,1.99),(-0.64,0.45,2.045),(-0.54,0.45,2.064),(0.30,0.45,2.064),(0.40,0.45,2.045),(0.455,0.45,1.99),(0.49,0.45,1.90),(0.665,0.45,1.0)]
+_rail = sweep(_sec,_path)
+body_guard = dark([_rail,_rail | mirror(y)]) | smooth(angle=40) | group("body")
+body_feet = dark([cyl(0.052,0.016,segs=16,at=(-0.90,s*0.45,1.003)) for s in [-1,1]]+[box(0.10,0.10,0.014,at=(0.655,s*0.45,1.018)) | bevel(all,0.004) for s in [-1,1]]) | group("body")
+body_roof = dark([box(0.05,0.87,0.05,at=(bx,0,2.05)) | bevel(all,0.006) for bx in [-0.60,0.33]]+[box(0.018,0.87,0.05,at=(-0.22+0.098*i,0,2.055),rot=(0,20,0)) | bevel(all,0.003) for i in range(6)]) | group("body")
+body_roofplate = paint(box(0.30,0.80,0.02,at=(-0.425,0,2.085)) | bevel(all,0.007,segs=2)) | smooth(angle=40) | group("body")
+body_grab = metal(soft(tube([(-0.835,-0.44,1.25),(-0.79,-0.40,1.25),(-0.775,-0.39,1.28),(-0.735,-0.39,1.50),(-0.75,-0.40,1.53),(-0.80,-0.44,1.53)],r=0.012,segs=10))) | group("body")
+body_housings = dark([box(0.09,0.15,0.11,at=(0.44,s*0.33,1.965)) | bevel(all,0.012) for s in [-1,1]]+[cyl(0.062,0.02,segs=20,at=(-0.425,0.28,2.10))]) | group("body")
+
+# --- mast: fixed outer channels, cross ties, lift and tilt cylinders
+_mr = extrude2d([(0.79,0.36),(0.79,0.298),(0.803,0.298),(0.803,0.346),(0.907,0.346),(0.907,0.298),(0.92,0.298),(0.92,0.36)],0.06,2.15) | bevel(vertical,0.003)
+body_mast = plain([_mr,_mr | mirror(y)]) | group("body")
+body_ties = dark([box(0.024,0.72,h,at=(0.7765,0,c)) | bevel(all,0.004) for (c,h) in [(2.10,0.09),(1.25,0.09),(0.17,0.14)]]) | group("body")
+body_cylinders = dark(soft([cyl(0.03,1.05,segs=14,at=(0.848,s*0.185,0.635)) for s in [-1,1]]+[tube([(0.40,s*0.31,0.6),(0.77,s*0.31,0.78)],r=0.025,segs=10) for s in [-1,1]])) | group("body")
+
+inner_rails = metal([box(0.10,0.05,2.0,at=(0.855,s*0.265,1.08)) | bevel(vertical,0.008) for s in [-1,1]]+[box(0.018,0.48,0.08,at=(0.903,0,z0)) for z0 in [0.3,1.1]]) | group("inner",pivot=(0.92,0,0))
+inner_top = dark([box(0.09,0.48,0.07,at=(0.86,0,2.045)),box(0.012,0.03,1.55,at=(0.921,0.09,1.24)),box(0.012,0.03,1.55,at=(0.921,-0.09,1.24))]) | group("inner")
+inner_rods = metal(soft([cyl(0.017,1.75,segs=12,at=(0.848,s*0.185,1.14)) for s in [-1,1]])) | group("inner")
+
+# --- carriage: two bars, backrest grate, forks 1.1 m from the shank face with their upper face at z = 0.10
+_fork = xz(extrude2d([(0.975,0.56),(0.975,0.075),(0.99,0.062),(1.30,0.062),(2.085,0.088),(2.11,0.094),(2.11,0.10),(1.03,0.10),(1.013,0.12),(1.01,0.56)],-0.06,0.06)) | bevel(sharp,0.004)
+carriage_forks = metal([_fork | move(0,s*0.28,0) for s in [-1,1]]) | smooth(angle=30) | group("carriage",pivot=(0.92,0,0))
+carriage_frame = dark([box(0.036,1.0,0.075,at=(0.954,0,z0)) | bevel(all,0.006) for z0 in [0.17,0.50]]+[box(0.03,0.07,0.30,at=(0.951,s*0.40,0.335)) for s in [-1,1]]) | group("carriage")
+carriage_rest = dark([soft(tube([(0.955,-0.48,0.52),(0.955,-0.48,1.17),(0.955,-0.45,1.20),(0.955,0.45,1.20),(0.955,0.48,1.17),(0.955,0.48,0.52)],r=0.018,segs=10))]) | group("carriage")
+carriage_bars = dark([box(0.014,0.02,0.67,at=(0.955,-0.36+0.12*i,0.86)) for i in range(7)]) | group("carriage")
+
+# --- wheels
+# Each wheel is drawn round the origin, outer side toward +Y, then set in place as one group with the hub as node origin.
+_ft = rubber(soft(revolve([(0.185,-0.09),(0.268,-0.095),(0.283,-0.08),(0.288,-0.05),(0.288,0.05),(0.283,0.08),(0.268,0.095),(0.185,0.09),(0.185,-0.09)],segs=36) | rot(90,0,0)))
+_lug = box(0.02,0.088,0.032)
+_fl = rubber([_lug | rot(22,0,0) | move(0.2885,0.045,0) | rot(0,20*i,0) for i in range(18)]+[_lug | rot(-22,0,0) | move(0.2885,-0.045,0) | rot(0,20*i+10,0) for i in range(18)])
+_fr = metal(soft(revolve([(0,-0.07),(0.187,-0.085),(0.187,0.085),(0.17,0.085),(0.155,0.05),(0.09,0.035),(0.085,0.06),(0.06,0.066),(0,0.066)],segs=36) | rot(-90,0,0)))
+_fb = plain(soft([cyl(0.016,0.020,axis="y",segs=8,at=(0.122*cos(pi*i/4),0.048,0.122*sin(pi*i/4))) for i in range(8)]+[cyl(0.034,0.014,axis="y",segs=16,at=(0,0.071,0))]))
+_rt = rubber(soft(revolve([(0.14,-0.07),(0.215,-0.075),(0.235,-0.06),(0.24,-0.03),(0.24,-0.012),(0.232,-0.008),(0.232,0.008),(0.24,0.012),(0.24,0.03),(0.235,0.06),(0.215,0.075),(0.14,0.07),(0.14,-0.07)],segs=32) | rot(90,0,0)))
+_rr = metal(soft(revolve([(0,-0.05),(0.142,-0.066),(0.142,0.066),(0.128,0.066),(0.118,0.04),(0.062,0.03),(0.055,0.055),(0,0.058)],segs=32) | rot(-90,0,0)))
+_rb = plain(soft([cyl(0.013,0.018,axis="y",segs=8,at=(0.09*cos(pi*i/3),0.038,0.09*sin(pi*i/3))) for i in range(6)]+[cyl(0.028,0.17,axis="y",segs=12,at=(0,-0.13,0))]))
+def _l(p,mx,my,mz) = p | move(mx,my,mz)
+def _r(p,mx,my,mz) = p | rot(0,0,180) | move(mx,-my,mz)
+fl_tyre = _l(_ft,0.6,0.48,0.3) | group("wheel_fl",pivot=(0.6,0.48,0.3))
+fl_lugs = _l(_fl,0.6,0.48,0.3) | group("wheel_fl")
+fl_rim = _l(_fr,0.6,0.48,0.3) | group("wheel_fl")
+fl_bolts = _l(_fb,0.6,0.48,0.3) | group("wheel_fl")
+fr_tyre = _r(_ft,0.6,0.48,0.3) | group("wheel_fr",pivot=(0.6,-0.48,0.3))
+fr_lugs = _r(_fl,0.6,0.48,0.3) | group("wheel_fr")
+fr_rim = _r(_fr,0.6,0.48,0.3) | group("wheel_fr")
+fr_bolts = _r(_fb,0.6,0.48,0.3) | group("wheel_fr")
+rl_tyre = _l(_rt,-0.6,0.44,0.24) | group("wheel_rl",pivot=(-0.6,0.44,0.24))
+rl_rim = _l(_rr,-0.6,0.44,0.24) | group("wheel_rl")
+rl_bolts = _l(_rb,-0.6,0.44,0.24) | group("wheel_rl")
+rr_tyre = _r(_rt,-0.6,0.44,0.24) | group("wheel_rr",pivot=(-0.6,-0.44,0.24))
+rr_rim = _r(_rr,-0.6,0.44,0.24) | group("wheel_rr")
+rr_bolts = _r(_rb,-0.6,0.44,0.24) | group("wheel_rr")
+
+# --- steering wheel, drawn flat, tilted 30 degrees toward the driver
+def _st(p) = p | rot(0,-30,0) | move(0.36,0,1.25)
+steering_rim = _st(rubber(soft(torus(0.155,0.013,segs=28,rings=8)))) | group("steering",pivot=(0.36,0,1.25))
+steering_hub = _st(dark([soft(cyl(0.035,0.03,segs=16)),box(0.11,0.024,0.01,at=[(0.092,0,0)]),box(0.024,0.11,0.01,at=[(0,0.092,0),(0,-0.092,0)])])) | group("steering")
+steering_knob = _st(dark(soft(cyl(0.017,0.045,segs=10,at=(0.078,0.134,0.03))))) | group("steering")
+
+# --- glowing glass only
+lamps = [cyl(0.043,0.014,axis="x",segs=20,at=(0.486,s*0.33,1.965)) for s in [-1,1]] | mat("Glow",color=(1.0,0.95,0.82),roughness=0.2,emissive=(1.0,0.93,0.76)) | smooth(angle=40)
+tail = [box(0.02,0.134,0.064,at=(-1.027,s*0.255,0.87)) | bevel(all,0.007) for s in [-1,1]]+[box(0.012,0.5,0.022,at=(-0.628,0,2.052)) | bevel(all,0.003)] | mat("GlowTail",color=(0.85,0.03,0.02),roughness=0.25,emissive=(1.0,0.06,0.03))
+beacon = revolve([(0,0),(0.048,0),(0.048,0.045),(0.042,0.066),(0.026,0.08),(0,0.085)],segs=20) | move(-0.425,0.28,2.11) | mat("GlowBeacon",color=(1.0,0.5,0.05),roughness=0.2,emissive=(1.0,0.45,0.04)) | smooth(angle=40) | pivot((-0.425,0.28,2.11))

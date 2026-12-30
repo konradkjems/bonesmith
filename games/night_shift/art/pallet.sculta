@@ -1,0 +1,13 @@
+# sculta eval --strict --scene --out ../assets/pallet.glb pallet.sculta   (run in this folder)
+# Wooden pallet, EUR-like, 1.2 x 1.2 x 0.144. Metres, Z up, origin on the floor in the middle. No moving parts.
+# Forks go in along X from both ends: free tunnels at |y| = 0.055 .. 0.455, z = 0.022 .. 0.100.
+def wood_a(p) = p | flat() | mat("WoodLight",color=(0.68,0.56,0.40),roughness=0.85)
+def wood_b(p) = p | flat() | mat("Wood",color=(0.55,0.43,0.29),roughness=0.88)
+def wood_c(p) = p | flat() | mat("WoodDark",color=(0.42,0.32,0.22),roughness=0.9)
+# Layers: skids 0-22 mm, blocks -100, cross boards -122, deck -144; 0.5 mm air between them keeps the shells apart.
+skids = wood_c([box(1.2,w,0.0215,at=(0,c,0.01075)) | bevel(vertical,0.02) for (c,w) in [(-0.5275,0.145),(0,0.11),(0.5275,0.145)]])
+blocks = wood_b([box(0.145,w,0.0775,at=(-0.5275+0.5275*(i//3),0,0.06075)) | move(0,0.5275*(i%3-1),0) for (i,w) in [(0,0.145),(1,0.11),(2,0.145),(3,0.145),(4,0.11),(5,0.145),(6,0.145),(7,0.11),(8,0.145)]])
+cross = wood_b([box(0.145,1.2,0.0215,at=(0.5275*i,0,0.11075)) for i in [-1,0,1]])
+# Seven deck boards, two broken-in tones, the ends a little uneven.
+deck = wood_a([box(1.2-e,0.145,0.0215,at=(d,0.1758*k,0.13325)) | bevel(top_rim,0.004) for (k,e,d) in [(-3,0,0),(-1,0.01,0.004),(0,0.006,-0.002),(3,0,0)]])
+deck_worn = wood_c([box(1.2-e,0.145,0.0215,at=(d,0.1758*k,0.13325)) | bevel(top_rim,0.004) for (k,e,d) in [(-2,0.008,0.003),(1,0.012,-0.004),(2,0.004,0.002)]])

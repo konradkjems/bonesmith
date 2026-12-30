@@ -1,0 +1,106 @@
+/// The words and boxes on the screen: the counters while driving, the note before an hour and the report after it.
+namespace night_shift
+
+/// What the dispatcher writes before each hour. The first line is the news, the second one a hint.
+const NOTES: [(str, str); 6] = [
+    ("One plane, three pallets. Take what comes through the gates and bring it to the ramp with the same letter.", "Drive the forks right under a pallet, then lift. At the foot of the ramp press the same key."),
+    ("Two planes at once. The one that leaves first is on top of the list.", "Glass breaks when you hit things. Every pallet without a scratch pays more than the one before."),
+    ("The polishing machine is out. It stops for the horn, and the floor behind it is wet.", "Cold boxes lose worth while they wait. Take them first."),
+    ("The mains are being repaired tonight. If the lamps go out, drive on: your headlamp works.", "The letters over the doors have their own power."),
+    ("Three planes, and the roof leaks. Look out for the puddles.", "On a wet floor the truck slides. Brake before the water, not in it."),
+    ("The last hour. Four planes before the sun is up.", "Bay A is used twice. The second plane waits outside until the first one is gone.")
+]
+fn tint(bay: u64) -> ui.Color { match bay { 0 => ui.rgb(0x5aa2ff), 1 => ui.rgb(0xffb52e), _ => ui.rgb(0xff62a5) } }
+fn big(mut u: ui.Ui, t: str, size: f32, color: ui.Color) { u.styled(t, ui.TextStyle { font: ui.HEAVY, size, color }, false) }
+/// Whole seconds, as m:ss.
+fn left_of(seconds: f32) -> str {
+    let n = seconds.max(0.0).ceil().to_u64()
+    "${n / 60}:${if n % 60 < 10 { "0" } else { "" }}${n % 60}"
+}
+
+/// While driving: planes at the top left, pay and warnings at the top right, what the key does now at the bottom.
+fn Game.hud(mut g: Game) {
+    g.k.ui.open("planes", ui.Area { anchor: .TopLeft, dx: 20.0, dy: g.k.corner(), gap: 8.0 })
+    // The one that leaves first stands on top.
+    let order: Vec<u64> = []
+    for _ in 0..g.s.flights.len() {
+        let next: Option<u64> = .None
+        for i in 0..g.s.flights.len() {
+            if g.s.flights[i].stage != .Loading || order.contains(i) { continue }
+            if next is .None || next is .Some(n) && g.s.flights[i].left < g.s.flights[n].left { next = .Some(i) }
+        }
+        if next is .Some(n) { order.push(n) }
+    }
+    for i in order {
+        let f = g.s.flights[i]
+        let hurry = f.left < 20.0
+        g.k.ui.open("plane$i", ui.Area { look: .Card, pad: 9.0, gap: 5.0, w: .Px(232.0) })
+        g.k.ui.row(9.0)
+        big(mut g.k.ui, letter(f.bay), 26.0, tint(f.bay))
+        g.k.ui.label(CITIES[f.city])
+        g.k.ui.open("gap$i", ui.Area { w: .Grow(1.0) })
+        g.k.ui.close()
+        big(mut g.k.ui, left_of(f.left), 22.0, if hurry { ui.rgb(0xff6a5a) } else { ui.rgb(0xffffff) })
+        g.k.ui.close()
+        g.k.ui.bar("load$i", f.loaded.to_f32() / f.need.to_f32(), .Bag, if hurry { .Danger } else { .Accent }, "${f.loaded} of ${f.need}", 214.0)
+        g.k.ui.close()
+    }
+    g.k.ui.close()
+
+    g.k.ui.open("pay", ui.Area { anchor: .TopRight, dx: 20.0, dy: g.k.corner(), gap: 4.0, align: .Some(.End) })
+    g.k.ui.scene_text("$$${g.s.pay}", 30.0)
+    if g.s.streak > 0 { g.k.ui.scene_text("clean x${g.s.streak}  +${std.num.min(g.s.streak, 10) * 10}%", 17.0) }
+    if g.s.missed > 0 { g.k.ui.scene_text("missed ${g.s.missed} of $LIVES", 17.0) }
+    g.k.ui.close()
+
+    if g.radio_left > 0.0 {
+        g.k.ui.open("radio", ui.Area { anchor: .Top, dy: g.k.corner(), look: .Card, pad: 10.0, max_w: 460.0, appear: true })
+        g.k.ui.label(g.radio)
+        g.k.ui.close()
+    }
+    g.k.ui.open("now", ui.Area { anchor: .Bottom, dy: 26.0, gap: 6.0, align: .Some(.Center) })
+    if g.s.truck.load is .Some(l) {
+        let p = g.s.pallets[l]
+        let bay = g.s.flights[p.flight].bay
+        let shape = if p.kind == .Cool { "  ${(p.whole * 100.0).round().to_u32()}% cold" } else if p.whole < 0.93 { "  ${(p.whole * 100.0).round().to_u32()}% whole" } else { "" }
+        g.k.ui.open("held", ui.Area { look: .Card, pad: 9.0, dir: .Row, gap: 10.0, align: .Some(.Center) })
+        g.k.ui.label("${p.kind.label()}$shape")
+        big(mut g.k.ui, "to ${letter(bay)}", 22.0, tint(bay))
+        g.k.ui.close()
+        if g.s.at_ramp() == .Some(bay) { g.k.ui.prompt(g.k.keys("lift"), "Load") }
+    } else if g.s.within() is .Some(p) {
+        g.k.ui.prompt(g.k.keys("lift"), "Lift ${g.s.pallets[p].kind.label()} for ${letter(g.s.flights[g.s.pallets[p].flight].bay)}")
+    } else if g.s.kept.hour == 0 && g.s.time < 12.0 { g.k.ui.scene_text("Drive with the arrow keys or WASD. The rear wheels steer.", 18.0) }
+    g.k.ui.close()
+}
+
+/// The note before an hour and the report after it. True when the player goes on.
+fn Game.note(mut g: Game) -> bool {
+    let go = false
+    let hour = g.s.kept.hour
+    g.k.ui.dialog("note${hour}${g.s.phase == .Report}", ui.Area { pad: 26.0, gap: 13.0, w: .Px(560.0) })
+    if g.s.phase == .Report {
+        g.k.ui.heading("${clock_of(hour + 1)}  Hour ${hour + 1} is done")
+        g.k.ui.text("Earned this hour: <b>$$${g.s.pay - g.s.kept.pay}</b>. The night so far: <b>$$${g.s.pay}</b>.")
+        g.k.ui.text(if g.s.missed == g.s.kept.missed { "<good>Every plane left full.</good>" } else { "<danger>A plane left without its cargo.</danger> The third one ends the shift." })
+        if g.s.streak > 0 { g.k.ui.text("${g.s.streak} pallets in a row without a scratch: the next one pays ${std.num.min(g.s.streak, 10) * 10}% more.") }
+        g.k.ui.small("Saved. You can stop here and continue another night.")
+        go = g.k.ui.button_as("Next hour", ui.Button { tone: .Accent, main: true, w: .Percent(100.0) })
+    } else {
+        g.k.ui.heading("${clock_of(hour)}  Hour ${hour + 1} of $HOURS")
+        g.k.ui.text(NOTES[hour].0)
+        for i in 0..g.s.flights.len() { let f = g.s.flights[i]
+            let kinds = ""
+            for p in g.s.pallets { if p.flight == i { kinds = "$kinds${if kinds == "" { "" } else { ", " }}${p.kind.label()}" } }
+            g.k.ui.row(12.0)
+            big(mut g.k.ui, letter(f.bay), 24.0, tint(f.bay))
+            g.k.ui.label("${CITIES[f.city]}  ${left_of(f.opens + f.time)}  $kinds")
+            g.k.ui.close()
+        }
+        g.k.ui.rule()
+        g.k.ui.small(NOTES[hour].1)
+        go = g.k.ui.button_as("Start the hour", ui.Button { tone: .Accent, main: true, w: .Percent(100.0) })
+    }
+    g.k.ui.close()
+    go
+}
