@@ -64,6 +64,10 @@ export BONES_STORE=my_name BONES_HEADLESS=1
 `sed '/^BONES_PACKED=1 tools\/build-web.sh/,$d' tools/pack.sh > tools/pack-desktop.sh`, then
 `BONES_WASM_LD=true sh tools/pack-desktop.sh my_game "My Game"`. Unpack the zip in an empty folder outside the checkout, with a space in its path, and
 play that: title, save, quit, Continue. Players' saves lie in `~/Library/Application Support/bones/TITLE` and `%APPDATA%\bones\TITLE`.
+Before giving it away, look for the builder's own paths: `strings -a "Title.app/Contents/MacOS/NAME" | grep /Users/`. A graphics library built here
+brings hundreds. Overwrite them with as many letters (`perl -0pi -e 's{/Users/me}{/build/x}g'`, same length), then `codesign --force -s -` and zip anew.
+Test the unpacked zip with the checkout out of reach: `sandbox-exec -p '(version 1)(allow default)(deny file-read* (subpath "CHECKOUT"))' PROGRAM`.
+Without a window and without `BONES_SAVE`, saves go to `bones/game`; with a window to `bones/Title`.
 
 ## The loop
 
