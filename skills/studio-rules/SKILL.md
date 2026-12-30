@@ -44,12 +44,14 @@ the plainest reading and write it in the hand-over.
 
 - **Players**: at least five that differ in kind: idle, random but legal, one plain rule, a careful planner, one that looks ahead or samples futures, and one for
   each "always do X" trick a lazy player would try. If a trick wins as often as thought, the game has no decision in it: change it.
+- **A game that did not finish is an error, not a loss**: the experiment stops and names player and seed.
 - **Tune and measure on different seeds.** Tune on one block, then measure once on a fresh, larger block (1,000 or more) and report that. If you tune
   again, take a fresh block again.
 - **Play the shipped program**, not only the library: one player outside, through the real commands, on some of the same seeds, must get the same results.
 - **The report** (`BALANCE.md`): the target; a table of players × win share with counts, seeds and an interval (at 1,000 games about ± 3 points); the
   spread of end results; *every* setting you tried and why it was dropped, with its numbers; which choices matter and how you know; the command
-  that makes the table again; and what it does not show. Never claim more than was measured: a search that gave up is not proof that a seed
+  that makes the table again; and what it does not show. Every sentence of the text points at a number in a table: "money rarely runs out" needs the count for each
+  player. Never claim more than was measured: a search that gave up is not proof that a seed
   cannot be won, and a bot is not a person.
 
 ## Before you hand over

@@ -48,7 +48,8 @@ Take pictures by key script at the title, the first ten seconds, the main action
 - **Any moment in the round**: is the next thing to do in words or an unmistakable sign; also when nothing is near, when full, when it is time to go home? No icon without
   a word the first time. No advice that is wrong at that moment: hold the action key too early, too long, in the wrong place.
 - **Obey the advice to the letter**: let a driver do exactly what the line on screen says, at the moment it says it, and nothing else. It must win. If the
-  advice sends it into the danger the rules punish, the advice is wrong. A message about a loss or a gain shows the true number.
+  advice sends it into the danger the rules punish, the advice is wrong. Advice that switches at one threshold flickers: use two, one to stop and a lower one to
+  go on. Advice about a target out of reach lets go of it. A message about a loss or a gain shows the true number.
 - **The player can always change their mind**: every action that holds them has a way out.
 - **Markers do not cover each other**: put two goals in one direction and look.
 - **The main action is the best picture of the game**: large enough, lit from the side, not against glare or behind the vehicle, with the hands, the load and the
@@ -60,7 +61,7 @@ Take pictures by key script at the title, the first ten seconds, the main action
 - **Second time round**: win, back to the title, start again; lose, press restart. Is the player's thing back at its place, on the title too?
 - **The end** tells why, shows the result against something (last, best, possible) and offers again with one key.
 
-Name the worst, mend it, take the same pictures again; three rounds. Then, if you can start a fresh agent, give it the brief, the pictures and the folder, not your story:
+Name the worst, mend it, take the same pictures again; three rounds. Then start a fresh agent and give it the brief, the pictures and the folder, not your story:
 "what is weakest for a new player, in the pictures, in the code?" Mend the top three. Test again after the last change, and take the delivered pictures last, from the
 delivered build.
 

@@ -36,9 +36,16 @@ triangulation, which got stuck; bake at 1024 while you work and at 2048 at the e
 5. **Compute, do not guess**: size, centre and ground; triangles; closed edges for each part; pieces that touch nothing; every moving part turned through
    its travel without running into something; its origin on its axis; no two faces in one plane.
    A fault you decide to keep goes into your hand-over with the reason.
-6. **Look like a buyer, three times at least.** All sides, then two or three close-ups, one of them from behind or below and
-   one into every opening. Name the worst thing, mend it, look again. Then give the pictures and the brief, nothing else, to a fresh
-   agent if you can start one, and ask for the five things that look least real. Mend those.
+6. **Look like a buyer, four rounds at least.** Six views from outside and four close-ups, at the size you will be judged at: from behind, from above, into every
+   opening, onto the main mechanism. In each round write down the two worst things *for every picture*, mend them, take the same pictures again. Ask each time:
+   - Can a stranger follow the mechanism with a finger, from the hand to the load, without a hidden step? If a plate hides it, cut a window or move it out.
+   - Where does each loose end go: rope, cable, chain, hose, rod, cover? An end in the air, a stub, or a fitting that lies on something is a fault.
+   - What holds each thing on: bracket, bolt, weld, pin? A guard, a plate or a box without a holder floats, even when it touches.
+   - Does a pattern change its size, direction or colour abruptly (rope layers, tread, chequer plate)?
+   - Would you see a repeat, an even sprinkle or a sticker-like patch in the wear?
+7. **A second pair of eyes is part of the work, not an extra.** Start a fresh agent with the pictures and the brief, nothing else: "A strict art lead will score this from
+   1 to 10. Name the five things that cost most, with the picture." Mend them, and ask a new one once more. With time left, go round again: the last quarter
+   of the time gives more than the first detail did.
 
 ## What separates good from very good
 
@@ -55,9 +62,10 @@ triangulation, which got stuck; bake at 1024 while you work and at 2048 at the e
 - **Controls can be reached**, face outward and are the right size for a hand (grip 30 to 40 mm thick, button 20 to 30).
 - **Curved and tapering shapes** (turned, swept, lofted, rounded); five stacked boxes are not a machine.
 - **Wear tells where it was used.** Bare corners, handles and undersides; quiet large faces. Even speckles over everything look
-  artificial: choose two to four places. Mud only for what stands outside.
+  artificial: choose two to four places, and keep sheltered faces, insides of frames and the middle of panels clean. Rust starts at edges, bolts and
+  welds and runs down from there. Mud only for what stands outside.
 - **Two paint colours, one dark and one bright**, and neutral metal, rubber and plastic. Vary shades a little between pieces.
-- **Lettering in one or two places**: a model name, a data plate, a warning. Invented names, no real brands.
+- **Lettering in one or two places**, small enough not to be the first thing one sees: a model name, a data plate, a warning. Invented names, no real brands.
 - **Spend triangles where the outline is**: 32 to 48 sides for the largest round, 16 for medium, 8 to 10 for tubes.
 
 ## Into the game
