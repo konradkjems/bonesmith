@@ -146,6 +146,8 @@ fn Game.step(mut g: Game) needs { plat.Plat, std.tasks.Tasks } {
     g.level.step(mut g.k, math.Vec3.new(g.s.truck.pos.x, 0.0, g.s.truck.pos.z))
 }
 
+/// The same number goes to tools/pack.sh as VERSION.
+pub const VERSION: str = "0.1.0"
 /// Behind the title: low over the floor, truck and open plane to the right of the words, drifting a little.
 fn Game.title_view(mut g: Game) {
     // Without the wide soft shadow the letters of the title begin where the buttons do.
@@ -307,6 +309,11 @@ pub fn frame(mut g: Game) needs { rhi.Host, plat.Plat, std.tasks.Tasks } {
     g.daybreak()
     if g.k.menu == .Title { g.title_view() } else { g.film() }
     if !g.k.drawing() { return }
+    if g.k.menu == .Title {
+        g.k.ui.open("version", ui.Area { anchor: .BottomLeft, dx: 20.0, dy: 14.0 })
+        g.k.ui.scene_text("Version $VERSION", 14.0)
+        g.k.ui.close()
+    }
     g.level.draw(mut g.k)
     if !g.mirror.is_empty() { g.mirrored() }
     g.world()

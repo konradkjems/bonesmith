@@ -97,7 +97,7 @@ fn Game.beds(mut g: Game) needs { plat.Plat } {
     let won = g.s.phase == .Won
     g.k.mix.set_gain(g.ears.beds[0], LOUD * (if won { 0.15 } else if g.s.dark { 0.35 } else { 0.75 }), 1.0)
     g.k.mix.set_gain(g.ears.beds[1], LOUD * (if won { 0.0 } else { 0.2 + out * 0.6 }), if won { 5.0 } else { 0.5 })
-    g.k.mix.set_gain(g.ears.beds[2], LOUD * (if won { 0.65 } else { 0.0 }), 2.0)
+    g.k.mix.set_gain(g.ears.beds[2], LOUD * (if won { 0.5 } else { 0.0 }), 2.0)
     g.k.mix.set_gain(g.ears.beds[3], LOUD * (if g.s.robot.on && g.s.phase == .Work { 0.6 } else { 0.0 }), 0.4)
     // The truck hums a little higher and louder the faster it goes: more than that wails, as one starts and stops all the time.
     let v = g.s.truck.speed().abs()

@@ -18,7 +18,7 @@ LIST = {
     # Over the rollers into the hold.
     "rolls": (2, -26, False, "room", [s("skateboard/roll", pitch=-6, cut=[1.0, 2.3], lowpass=2400, fade_in=0.12, fade_out=0.4), s("land/wood", pitch=-5, at=1.55, gain=-6, lowpass=1800)]),
     "bump": (3, -21, False, "room", [s("heavy_drop/floor", pitch=-3, cut=[0, 0.8], decay=0.35, lowpass=1700), s("hit/wood", pitch=-7, gain=-7, lowpass=1500)]),
-    "crash": (3, -18, False, "hall", [s("car_door/slam", pitch=-5, lowpass=5000), s("metal/drop", pitch=-5, gain=-5, at=0.03, lowpass=4000), s("break/crate", pitch=-3, gain=-11, at=0.05, lowpass=3000)]),
+    "crash": (3, -24, False, "room", [s("heavy_drop/floor", pitch=-5, cut=[0, 0.9], decay=0.4, lowpass=1500), s("car_door/slam", pitch=-8, lowpass=1600, gain=-4, fade_in=0.006), s("metal/drop", pitch=-8, gain=-10, at=0.04, lowpass=2000)]),
     "broken_glass": (2, -18, False, "hall", [s("break/glass"), s("break/crate", gain=-6)]),
     "broken": (2, -20, False, "hall", [s("land/wood", pitch=-5), s("break/crate", pitch=-4, gain=-4, at=0.02, fade_in=0.012, lowpass=3200)]),
     "horn": (1, -17, False, "hall", [s("car_horn/honk", pitch=3, lowpass=5000)]),
