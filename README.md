@@ -49,7 +49,7 @@ Optional patches for Bones v0.9.0. Bones works without them.
 |---|---|---|
 | Ray traced reflections and shadows | yes | yes |
 | Upscaling | built into Bones | FSR 3.1 or DLSS |
-| Frame generation | MetalFX, macOS 26 or later | not yet |
+| Frame generation | MetalFX, macOS 26 or later | FSR 3.1, not tried in a window yet |
 | Where | [`bones-0.9.0-macos.patch`](bones-0.9.0-macos.patch), steps in [`studio-bones`](skills/studio-bones/SKILL.md) | [`windows-upscalers`](../../tree/windows-upscalers/windows) branch |
 
 Tried on two computers only: an M3 Pro and an RTX 3070. On the RTX 3070, Night Shift with ray traced reflections takes 6.2 ms of
